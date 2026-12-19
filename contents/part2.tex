@@ -37,11 +37,11 @@ GAS 安全评审器的设计目标是对奖励黑客具有鲁棒性：它检查�
 面向语言模型的 RL 方法可大致划分为两类范式，分别适用于不同的目标：
 
 \paragraph{范式一：通过人类偏好实现对齐（RLHF/DPO）。}
-% The original motivation for applying RL to LLMs was \textbf{alignment}---making models helpful, harmless, and honest. \textbf{Reinforcement Learning from Human Feedback (RLHF)}~\cite{ouyang2022training, ziegler2019fine, christiano2017deep} trains a reward model from pairwise human judgments (``which response is better?'') and then optimizes the policy to maximize that learned reward. \textbf{DPO}~\cite{rafailov2023direct} simplifies this by eliminating the reward model entirely, converting preferences directly into a supervised loss. Both approaches produce aligned assistants that follow instructions and respect safety constraints.
+% The original motivation for applying RL to LLMs was \textbf{alignment}---making models helpful, harmless, and honest. In \textbf{Reinforcement Learning from Human Feedback (RLHF)}~\cite{ouyang2022training,ziegler2019fine,christiano2017deep}, a reward model is first fitted to pairwise human judgments (``which response is better?'') and the policy is then tuned to maximize that learned reward. \textbf{DPO}~\cite{rafailov2023direct} simplifies this by eliminating the reward model entirely, converting preferences directly into a supervised loss. Both approaches produce aligned assistants that follow instructions and respect safety constraints.
 将 RL 应用于大语言模型最初的动机是\textbf{对齐}——让模型变得有帮助、无害且诚实。\textbf{基于人类反馈的强化学习（Reinforcement Learning from Human Feedback, RLHF）}~\cite{ouyang2022training, ziegler2019fine, christiano2017deep} 利用人类两两比较的判断（“哪个回答更好？”）来训练 reward 模型，然后优化 policy 以最大化这一学到的 reward。\textbf{DPO}~\cite{rafailov2023direct} 通过彻底取消 reward 模型来简化这一过程，将偏好直接转化为有监督 loss。两种方法都能产出能够遵循指令且尊重安全约束的对齐助手。
 
 \paragraph{范式二：通过可验证奖励增强能力（RLVR）。}
-% More recently, RL has been used not just for alignment but for \textbf{teaching new capabilities}---particularly reasoning, mathematics, and code generation. Here the reward comes not from human preferences but from \textbf{verifiable outcomes}: did the model produce the correct answer? Did the code pass all tests? DeepSeek-R1~\cite{deepseek2025r1} demonstrated that GRPO with rule-based rewards (format correctness + answer accuracy) can train models to develop sophisticated chain-of-thought reasoning \emph{without any human preference data}. This paradigm---RL from Verifiable Rewards (RLVR)---is now the dominant approach for building reasoning models and agentic systems.
+% More recently, RL has been used not just for alignment but for \textbf{teaching new capabilities}---particularly reasoning, mathematics, and code generation. Here the reward comes not from human preferences but from \textbf{verifiable outcomes}: did the model produce the correct answer? Did the code pass all tests? DeepSeek-R1~\cite{deepseek2025r1} demonstrated, through its R1-Zero variant, that GRPO with rule-based rewards (format correctness + answer accuracy) can train models to develop sophisticated chain-of-thought reasoning \emph{without any human preference data}. This paradigm---RL from Verifiable Rewards (RLVR)---is now the dominant approach for building reasoning models and agentic systems.
 近期，RL 不仅被用于对齐，也被用于\textbf{教授新能力}——尤其是推理、数学和代码生成。此处的 reward 不再来自人类偏好，而来自\textbf{可验证的结果}：模型是否给出了正确答案？代码是否通过了所有测试？DeepSeek-R1~\cite{deepseek2025r1} 证明，配合基于规则的 reward（格式正确性 + 答案准确性）的 GRPO 能够在\emph{完全不使用人类偏好数据}的情况下，训练模型发展出复杂的思维链（Chain-of-Thought，CoT）推理。这一范式——可验证奖励的强化学习（Reinforcement Learning from Verifiable Rewards, RLVR）——如今已成为构建推理模型和 agentic 系统的主流路线。
 
 \begin{keybox}[共同的底层基础]
@@ -196,8 +196,8 @@ Advisor 将被训练使用 PPO，以最大化安全评审器的评分，同时�
 \begin{enumerate}
   % \item \textbf{TRPO}~\cite{schulman2015trust} (2015): Constrain KL divergence between old and new policy. Stable in practice, but requires expensive second-order optimization (Fisher information matrix, conjugate gradients).
   \item \textbf{TRPO}~\cite{schulman2015trust}（2015）：对新旧 policy 之间的 KL 散度施加约束。实践中稳定，但需要昂贵的二阶优化（Fisher 信息矩阵、共轭梯度）。
-  % \item \textbf{PPO} (2017)~\cite{schulman2017proximal}: Achieve similar stability with a simple first-order clipped objective. Much simpler to implement, matches or beats TRPO on most of the continuous-control tasks Schulman et al.\ tested, and scales to distributed training trivially.
-  \item \textbf{PPO}（2017）~\cite{schulman2017proximal}：用一个简单的一阶 clipped 目标实现类似的稳定性。实现起来简单得多，在 Schulman 等人测试的大多数连续控制任务上持平或优于 TRPO，且能轻松扩展到分布式训练。
+  % \item \textbf{PPO} (2017)~\cite{schulman2017proximal}: Achieve similar stability with a simple first-order clipped objective. Much simpler to implement, matches or beats TRPO on most of the continuous-control tasks Schulman et al.\ report, and is easy to parallelize across many actors.
+  \item \textbf{PPO}（2017）~\cite{schulman2017proximal}：用一个简单的一阶 clipped 目标实现类似的稳定性。实现起来简单得多，在 Schulman 等人报告的大多数连续控制任务上持平或优于 TRPO，并且易于在许多 actor 上并行化。
 \end{enumerate}
 
 \section{Clipped 目标}
@@ -224,7 +224,7 @@ $\min$ 算子构造了一个\textbf{悲观下界}：
   \item \textbf{坏的 action（$\hat{A} < 0$）}：我们希望降低其概率。$r\hat{A}$ 会随 $r$ 减小而改善，但 clip 将收益上限锁在 $r = 1 - \epsilon$。\emph{“别因为一个坏例子就遗忘得太激进。”}
 \end{itemize}
 
-% Net effect: with $\epsilon = 0.2$, the objective gives no incentive to push the probability ratio of a token beyond $[0.8, 1.2]$ within one update cycle (the ratio can still drift past these bounds, so this is a soft limit, not a hard clamp). Prevents both catastrophic collapse and overconfident specialization.
+% Net effect: with $\epsilon = 0.2$, the objective gives no incentive to push the probability ratio of a token beyond $[0.8, 1.2]$ within one update cycle (the ratio can still drift past these bounds, so this is a soft limit, not a hard one). Helps prevent both catastrophic collapse and overconfident specialization.
 净效应：当 $\epsilon = 0.2$ 时，目标函数不会激励在一个更新周期内把某个 token 的概率比率推到 $[0.8, 1.2]$ 之外（比率仍可能漂出这些界限，所以这是软限制而非硬截断）。它既能防止灾难性崩溃，也能防止过度自信地走向特化。
 \end{intuitionbox}
 
@@ -238,8 +238,8 @@ L = L^{\text{CLIP}} - c_1 \underbrace{(V_\theta(s_t) - V^{\text{target}}_t)^2}_{
 \begin{itemize}
   % \item \textbf{Value loss} ($c_1$, e.g.\ 0.1 in TRL; 0.5--1 in classic RL): Trains the critic to predict returns. Implementations such as TRL also clip it (\texttt{cliprange\_value}).
   \item \textbf{Value loss}（$c_1$，例如 TRL 中为 0.1，经典 RL 中为 0.5--1）：训练 critic 预测回报。TRL 等实现也会对它裁剪（\texttt{cliprange\_value}）。
-  % \item \textbf{Entropy bonus} ($c_2$, e.g.\ 0.01 in Schulman et al.s Atari runs; often 0 in RLHF, as in TRL): Prevents premature convergence to deterministic policy. Encourages exploration.
-  \item \textbf{熵奖励}（$c_2 = 0.01$）：防止过早收敛到确定性 policy，对探索至关重要。
+  % \item \textbf{Entropy bonus} ($c_2$, e.g.\ 0.01 in Schulman et al.'s Atari runs; often 0 in RLHF, as in TRL): Prevents premature convergence to deterministic policy. Encourages exploration.
+  \item \textbf{熵奖励}（$c_2$，例如 Schulman 等人的 Atari 实验取 0.01；在 RLHF 中通常为 0，如 TRL）：防止过早收敛到确定性 policy，鼓励探索。
 \end{itemize}
 
 \section{PPO Gradient 与更新规则的推导}
@@ -379,7 +379,7 @@ H[\pi_\theta] &= -\sum_a \pi_\theta(a|s_t)\log\pi_\theta(a|s_t) & &\text{(entrop
 \section{Rollout Buffer 与 Rollout}
 \label{rollout-buffer-and-rollouts}
 
-% In PPO, data management relies on a specialized, short-term storage system known as a \textbf{Rollout Buffer}. Unlike off-policy algorithms (DQN) that store experiences in a large, long-lived replay buffer, PPO requires an ephemeral structure to satisfy its on-policy mathematical constraints.licy mathematical constraints.
+% In PPO, data management relies on a specialized, short-term storage system known as a \textbf{Rollout Buffer}. Unlike off-policy algorithms (DQN) that store experiences in a large, long-lived replay buffer, PPO requires an ephemeral structure to satisfy its on-policy mathematical constraints.
 在 PPO 中，数据管理依赖一个被称为 \textbf{Rollout Buffer} 的专用短期存储系统。与把经验保存在大型、长期存活的 replay buffer 中的离策略算法（如 DQN）不同，PPO 需要一种短暂存在的结构，以满足其在策略的数学约束。
 
 \subsection{什么是 Rollout？}
@@ -512,7 +512,7 @@ Rollout buffer 临时存储 rollout 阶段收集到的全部数据。对每个�
 \begin{figure}[ht!]
 \centering
 \includegraphics[width=0.85\textwidth]{figures/fig_026_fig26.png}
-\caption{PPO 端到端流程：从 prompt batch 出发，经过生成、reward 打分、KL 计算、advantage 估计，到 clipped policy 更新。反馈环显示更新后的 policy 又被用于下一次生成。}
+\caption{PPO 端到端流程：从回答生成到 reward 打分、KL 计算、advantage 估计，再到 clipped policy 更新。反馈环显示更新后的 policy 被用于下一次生成步骤。}
 \end{figure}
 
 % PPO manages two distinct parameter states in memory, which share the same neural network topology but hold different weight values during optimization:
@@ -538,8 +538,8 @@ PPO 在内存中维护两份不同的参数状态，它们共享同一神经网�
   \item 环境给出当前 state/观测 $s_t$（对大语言模型而言：prompt + 到目前为止已生成的 token）。
   % \item State $s_t$ is passed through the current network snapshot ($\theta_{\text{old}}$).
   \item $s_t$ 被送入当前网络快照（$\theta_{\text{old}}$）。
-  % \item The network outputs raw unnormalized values --- \textbf{logits} $z_{\text{old}}$ --- a vector of size $|V|$ (vocabulary size 32K--128K).
-  \item 网络输出原始未归一化的值——\textbf{logits} $z_{\text{old}}$——一个长度为 $|V|$（词表大小 32K--128K）的向量。
+  % \item The network outputs raw unnormalized values --- \textbf{logits} $z_{\text{old}}$ --- a vector of size $|V|$ (vocabulary size roughly 32K--256K in current models).
+  \item 网络输出原始未归一化的值——\textbf{logits} $z_{\text{old}}$——一个长度为 $|V|$ 的向量（当前模型的词表大小约为 32K--256K）。
   % \item Probabilities are computed via Softmax:
   \item 通过 Softmax 计算概率：
 \begin{equation}
@@ -653,8 +653,8 @@ PPO 的核心比率衡量某个 action 在新 policy 下相对旧 policy 的概�
   \item 预测的标准差向量 $\sigma$
 \end{itemize}
 
-% Log-probabilities are computed via the Gaussian log-PDF:
-对数概率由高斯对数 PDF 计算：
+% Log-probabilities are computed via the Gaussian log-PDF, per action dimension (for a diagonal Gaussian, sum the terms over dimensions):
+对数概率由高斯对数 PDF 按 action 维度计算（对于对角高斯分布，再对各维度的项求和）：
 \begin{equation}
 \boxed{\log \pi(a_t \mid s_t) = -\frac{1}{2}\left(\frac{a_t - \mu}{\sigma}\right)^{\!2} - \log(\sigma) - \frac{1}{2}\log(2\pi)}
 \end{equation}
@@ -750,13 +750,13 @@ for batch in ppo_trainer.dataloader:
 DPO 为让 GAS Advisor 与临床偏好对齐提供了一种比 PPO 更简单的替代方案。本章 notebook \texttt{part2\_rl\_methods/ch06\_dpo/notebook.ipynb} 演示了在偏好数据上的 DPO。
 
 \textbf{DPO 目标（\hyperref[the-dpo-algorithm]{\S~数学推导}）}。
-DPO 直接在偏好对（被选建议、被拒建议）上优化策略，无需独立的奖励模型。对于 GAS Advisor，偏好对由安全评审器生成：\texttt{safety\_score $\geq$ 0.7} 的建议为“被选”，\texttt{safety\_score < 0.7} 的为“被拒”。这从现有 GAS 流水线中自然产生了一个 DPO 训练信号。
+DPO 直接在偏好对（被选建议、被拒建议）上优化策略，无需独立的奖励模型。对于 GAS Advisor，偏好对可以由安全评审器的裁决构建，采用 \texttt{safety\_node()} 的批准阈值：\texttt{safety\_score $\geq$ 0.7} 的建议为“被选”，\texttt{safety\_score < 0.7} 的为“被拒”。这会把现有 GAS 流水线变成 DPO 训练信号的来源（本章 notebook 本身使用 15 个手写偏好对）。
 
 \textbf{GAS 场景下 DPO 与 PPO 的对比}。
-DPO 比 PPO 更容易实现（无需价值函数、无需 rollout 缓冲区），并且非常适合 GAS 这类偏好数据充足的用例（安全评审器的每一次决策都会生成一个偏好对）。当需要在线探索时优先选择 PPO；当基于积累的反馈进行离线对齐时优先选择 DPO。GAS 原型使用基于规则的安全检查（\texttt{capstone\_gas/gas\_system.py} 中的 \texttt{safety\_node()}）；DPO 可用于在积累的（被选、被拒）对上对齐生产环境的 Advisor。
+DPO 比 PPO 更容易实现（无需价值函数、无需 rollout 缓冲区），并且非常适合 GAS 这类偏好数据充足的用例（安全评审器的每次裁决都会为一条建议打标签，而针对同一读数，一份被拒草稿后接一次获批准的改稿，便构成一个偏好对）。当需要在线探索时优先选择 PPO；当基于积累的反馈进行离线对齐时优先选择 DPO。GAS 原型使用基于规则的安全检查（\texttt{capstone\_gas/gas\_system.py} 中的 \texttt{safety\_node()}）；DPO 可用于在积累的（被选、被拒）对上对齐生产环境的 Advisor。
 
 \textbf{偏好数据生成}。
-GAS 会自然地生成偏好数据：每次流水线运行都会产生一个（患者状态、建议、安全判定）元组。\texttt{safety\_approved = True} 的建议为被选；\texttt{safety\_approved = False} 的为被拒。\texttt{capstone\_gas/gas\_system.py} 中的 \texttt{GASState} TypedDict 捕获了构造 DPO 训练样本所需的全部字段。
+GAS 会自然地生成偏好数据：每次流水线运行都会产生一个（患者状态、建议、安全判定）元组。\texttt{safety\_approved = True} 的建议将为被选；\texttt{safety\_approved = False} 的将为被拒。\texttt{capstone\_gas/gas\_system.py} 中的 \texttt{GASState} TypedDict 持有构造一个训练样本所需的字段，但它只保留最新的一条建议（\texttt{agent\_messages} 审计轨迹会把较早的草稿截断到 120 个字符），因此偏好对构建器必须在重试覆盖之前记录下每一份被拒草稿。
 
 \textbf{DPO 实践技巧（\hyperref[practical-dpo-tips]{\S~$\beta$ 选择指南}）}。
 本章 notebook 以 TRL 配置展示关键 DPO 超参数：$\beta$（KL 惩罚强度）与学习率；本章则解释为何参考模型质量同样重要。一个训练良好的 SFT 检查点（来自 \texttt{part2\_rl\_methods/ch04\_rl\_for\_lms/notebook.ipynb}）对于稳定的 DPO 训练至关重要。
@@ -846,8 +846,8 @@ $\log\pi_\theta(y_l|x) = -12.8$，$\log\pi_\text{ref}(y_l|x) = -12.5$
 % \textbf{Loss}: $-\log(0.527) = 0.64$ --- The model barely prefers the chosen. Gradient will push hard.
 \textbf{Loss}：$-\log(0.527) = 0.64$——模型仅略微偏好被选回答。Gradient 会用力推动。
 
-% During training the margin widens, often mainly because the rejected log-probability falls (the chosen one can fall as well; see NCA below). The logistic loss has no fixed target, so on a finite dataset it keeps pushing until other terms in the objective balance it.
-训练过程中 margin 会扩大，往往主要是因为被拒回答的对数概率下降（被选回答也可能下降；见下文 NCA）。Logistic loss 没有固定目标值，因此在有限数据集上它会持续推动，直到目标中的其他项与之平衡。
+% During training the margin widens, often mainly because the rejected log-probability falls (the chosen one can fall as well; see NCA below). The logistic loss has no fixed target, so on a finite dataset it keeps pushing the margin up; IPO's squared loss~\cite{azar2024general}, by contrast, aims at a log-ratio gap of $1/(2\beta)$.
+训练过程中 margin 会扩大，往往主要是因为被拒回答的对数概率下降（被选回答也可能下降；见下文 NCA）。Logistic loss 没有固定目标，因此在有限数据集上它会持续推高 margin；相比之下，IPO 的平方 loss~\cite{azar2024general} 以 $1/(2\beta)$ 的对数比率差为目标。
 \end{examplebox}
 
 \section{TRL 实现}
@@ -1004,14 +1004,14 @@ h_\theta(x, y_w, y_l) = \underbrace{\log \frac{\pi_\theta(y_w|x)}{\pi_{\text{ref
 % \textbf{Effect on rejected tokens}: Probability is \emph{decreased} (log-prob pushed down).\\
 \textbf{对被拒 token 的影响}：概率被\emph{降低}（对数概率被压低）。\\
 
-% \textbf{Relative to reference}: Only the \emph{difference} from $\pi_{\text{ref}}$ matters. If the model already assigns high probability to the chosen response (matching the reference), there’s little gradient.
-\textbf{相对 reference}：只有相对 $\pi_{\text{ref}}$ 的\emph{差值}才重要。如果模型本就给被选回答高概率（与 reference 一致），那么 gradient 就几乎为零。
+% \textbf{Relative to reference}: Only the \emph{difference} from $\pi_{\text{ref}}$ matters. A high absolute probability for the chosen response does not by itself shrink the gradient: at initialisation ($\pi_\theta = \pi_{\text{ref}}$) $h_\theta = 0$ and every pair gets the full scaling of 0.5. The gradient fades only once the policy has raised the chosen response relative to the rejected one, compared with the reference.
+\textbf{相对 reference}：只有相对 $\pi_{\text{ref}}$ 的\emph{差值}才重要。被选回答的绝对概率高并不会单独缩小 gradient：在初始化时（$\pi_\theta = \pi_{\text{ref}}$）$h_\theta = 0$，每一对样本都获得完整的 0.5 缩放。只有当 policy 相对 reference 提高了被选回答相对于被拒回答的概率后，gradient 才会衰减。
 
 \subsection{逐 Token vs. 序列级：长度归一化}
 \label{per-token-vs.-sequence-level-length-normalization}
 
-% A subtle issue: longer sequences naturally have lower log-probabilities (more terms summed, each $\leq 0$). In DPO the summed log-ratios also grow in magnitude with length, so when $|y_w|$ and $|y_l|$ differ a lot the loss can be biased by length rather than preference.
-一个微妙问题：越长的序列对数概率天然越低（求和的项更多，且每项 $\leq 0$）。在 DPO 中，求和的对数比率其幅度也会随长度增长，因此当 $|y_w|$ 与 $|y_l|$ 相差很大时，loss 可能受长度而非偏好影响。
+% A subtle issue: longer sequences naturally have lower log-probabilities (more terms summed, each $\leq 0$). In DPO the summed log-ratios also grow in magnitude with length, so when $|y_w|$ and $|y_l|$ differ a lot the longer response can dominate the margin, and DPO-trained models can drift toward longer outputs.
+一个微妙问题：越长的序列对数概率天然越低（求和的项更多，且每项 $\leq 0$）。在 DPO 中，求和的对数比率其幅度也会随长度增长，因此当 $|y_w|$ 与 $|y_l|$ 相差很大时，较长的回答可能主导 margin，经 DPO 训练的模型可能逐渐偏向更长的输出。
 
 % \textbf{Solutions}:
 \textbf{解决方案}：
@@ -1021,8 +1021,8 @@ h_\theta(x, y_w, y_l) = \underbrace{\log \frac{\pi_\theta(y_w|x)}{\pi_{\text{ref
 \item \textbf{长度归一化的 DPO}：把 margin 中每个回答的对数概率替换为其逐 token 平均值 $\frac{1}{|y|}\sum_t \log\pi_\theta(y_t|\cdot)$（最著名的例子是 SimPO）。
 % \item \textbf{Standard DPO}: Uses raw sum (no normalization). The log-ratio against the reference partly offsets length effects, as Meng et al. observe~\cite{meng2024simpo}, but it does not remove them.
 \item \textbf{标准 DPO}：使用原始求和（不归一化）。正如 Meng 等人~\cite{meng2024simpo} 所观察到的，相对于 reference 的对数比率会部分抵消长度效应，但并未消除它们。
-% \item \textbf{Practical impact}: Length-normalised objectives can help: SimPO~\cite{meng2024simpo} relies on them, and the Tülu~3 team used length-normalised DPO for its final models~\cite{lambert2024tulu3}, although Meng et al.\ still recommend the length-normalised ORPO/DPO variants only as a starting point and note that over-length-normalising can hurt.
-\item \textbf{实际影响}：长度归一化目标可能有帮助：SimPO~\cite{meng2024simpo} 依赖它，Tülu~3 团队也在最终模型中使用了长度归一化 DPO~\cite{lambert2024tulu3}；不过 Meng 等人仍仅建议把长度归一化的 ORPO/DPO 变体作为起点，并指出过度长度归一化可能有害。
+% \item \textbf{Practical impact}: Length-normalised objectives can help: SimPO~\cite{meng2024simpo} relies on them, and the Tülu~3 team used length-normalised DPO for its final models~\cite{lambert2024tulu3}, although Meng et al.\ find that adding length normalisation to DPO itself helps only in some settings~\cite{meng2024simpo}. Standard (unnormalized) DPO remains the library default (\texttt{loss\_type="sigmoid"} in TRL).
+\item \textbf{实际影响}：长度归一化目标可能有帮助：SimPO~\cite{meng2024simpo} 依赖它，Tülu~3 团队也在最终模型中使用了长度归一化 DPO~\cite{lambert2024tulu3}；不过 Meng 等人发现，给 DPO 本身加入长度归一化只在部分设置中有帮助~\cite{meng2024simpo}。标准（未归一化）DPO 仍是库的默认选择（TRL 中 \texttt{loss\_type="sigmoid"}）。
 \end{itemize}
 
 \subsection{标签掩码：哪些 token 会收到 Gradient}
@@ -1036,8 +1036,8 @@ h_\theta(x, y_w, y_l) = \underbrace{\log \frac{\pi_\theta(y_w|x)}{\pi_{\text{ref
   \item \textbf{被选回答 token}（$y_w$）：\textbf{所有 token 都收到 gradient}。每个 $y_w^t$ 都贡献到求和；gradient 推高它们的概率。
   % \item \textbf{Rejected response tokens} ($y_l$): \textbf{ALL tokens get gradient}. Each $y_l^t$ contributes to the sum. Gradient pushes their probabilities down.
   \item \textbf{被拒回答 token}（$y_l$）：\textbf{所有 token 都收到 gradient}。每个 $y_l^t$ 都贡献到求和；gradient 压低它们的概率。
-  % \item \textbf{Padding tokens}: \textbf{NO gradient}. Masked out with attention mask.
-  \item \textbf{Padding token}：\textbf{无 gradient}。通过 attention mask 屏蔽掉。
+  % \item \textbf{Padding tokens}: \textbf{NO gradient}. Masked out of the log-prob sum by the loss mask (label $-100$), and ignored by attention via the attention mask.
+  \item \textbf{Padding token}：\textbf{无 gradient}。由 loss mask（标签 $-100$）排除在对数概率求和之外，并通过 attention mask 被注意力忽略。
 \end{itemize}
 \end{keybox}
 
@@ -1046,10 +1046,13 @@ h_\theta(x, y_w, y_l) = \underbrace{\log \frac{\pi_\theta(y_w|x)}{\pi_{\text{ref
 
 \begin{examplebox}[DPO Forward + Backward（PyTorch 风格）]
 \begin{lstlisting}[style=pythonstyle]
+import torch
+import torch.nn.functional as F
+
 def dpo_loss(model, ref_model, batch, beta=0.1):
     """一个 DPO 训练步。"""
-    # batch 包含：input_ids_chosen、input_ids_rejected、
-    #            labels_chosen、labels_rejected（prompt 被掩为 -100）
+    # batch["chosen"]、batch["rejected"]：各含 input_ids、mask、
+    #   labels（prompt 与 padding 均掩为 -100）的字典
 
     # 1. Forward pass：得到逐 token 对数概率
     logps_chosen = get_sequence_logprob(model, batch["chosen"])
@@ -1076,10 +1079,10 @@ def get_sequence_logprob(model, sequences):
     # 收集实际 token 的对数概率
     labels = sequences["labels"][:, 1:]  # 位移后的标签
     log_probs = F.log_softmax(logits, dim=-1)
-    token_logps = log_probs.gather(-1, labels.unsqueeze(-1)).squeeze(-1)
-
     # 掩码：只对回答 token 求和（labels != -100）
     mask = (labels != -100).float()
+    safe_labels = labels.clamp(min=0)  # -100 不是合法索引
+    token_logps = log_probs.gather(-1, safe_labels.unsqueeze(-1)).squeeze(-1)
     return (token_logps * mask).sum(dim=-1)  # 形状：[batch_size]
 \end{lstlisting}
 \end{examplebox}
@@ -1149,24 +1152,24 @@ $\beta$ & \textbf{风格} & \textbf{使用场景} \\
 \subsection{全局 Batch Size 目标}
 \label{global-batch-size-target}
 
-% Empirical evidence across DPO implementations establishes an optimal global batch size range:
-跨多种 DPO 实现的经验证据给出了一个最佳全局 batch size 范围：
+% Common DPO recipes use a global batch size in the range (Rafailov et al. use 64~\cite{rafailov2023direct}):
+常见 DPO 配方采用的全局 batch size 范围如下（Rafailov 等人使用 64~\cite{rafailov2023direct}）：
 \begin{equation}
 \boxed{B_{\text{global}} \in [32, 128]}
 \end{equation}
 
 \begin{itemize}
-  % \item $B_{\text{global}} < 32$: Severe gradient noise in implicit reward estimation $\rightarrow$ policy oscillates destructively between alignment goals (helpfulness vs. safety).
-  \item $B_{\text{global}} < 32$：隐式 reward 估计中的 gradient 噪声严重 $\rightarrow$ policy 在多个对齐目标之间（如有用 vs 安全）破坏性振荡。
-  % \item $B_{\text{global}} > 128$: Diminishing returns on convergence velocity; high communication overhead across distributed compute.
-  \item $B_{\text{global}} > 128$：收敛速度边际收益递减；分布式算力间通信开销巨大。
+  % \item $B_{\text{global}} < 32$: Noisier gradient estimates of the implicit reward margin, which can make training unstable.
+  \item $B_{\text{global}} < 32$：隐式 reward margin 的 gradient 估计更嘈杂，可能使训练不稳定。
+  % \item $B_{\text{global}} > 128$: Diminishing returns on convergence velocity, and on a fixed preference dataset fewer optimizer updates per epoch.
+  \item $B_{\text{global}} > 128$：收敛速度的收益递减；而且在固定偏好数据集上，每个 epoch 的优化器更新次数更少。
 \end{itemize}
 
 \subsection{数学分解}
 \label{mathematical-decomposition}
 
-% Because DPO loads \textbf{two} model copies simultaneously (active policy $\pi_\theta$ + frozen reference $\pi_{\text{ref}}$), per-sequence memory is doubled. The global batch size is decomposed as:
-由于 DPO 同时加载\textbf{两份}模型副本（活动 policy $\pi_\theta$ + 冻结 reference $\pi_{\text{ref}}$），每条序列的显存翻倍。全局 batch size 可分解为：
+% Because DPO loads \textbf{two} model copies simultaneously (active policy $\pi_\theta$ + frozen reference $\pi_{\text{ref}}$) and runs two sequences per example, memory per preference pair is well above that of an SFT example (the frozen reference adds weights and activations, but no gradients or optimizer state). The global batch size is decomposed as:
+由于 DPO 同时加载\textbf{两份}模型副本（活动 policy $\pi_\theta$ + 冻结 reference $\pi_{\text{ref}}$），且每个样本要运行两条序列，每个偏好对的显存开销远高于一个 SFT 样本（冻结的 reference 会增加权重与激活，但不增加梯度或优化器状态）。全局 batch size 可分解为：
 \begin{equation}
 \boxed{B_{\text{global}} = B_{\text{micro}} \times N_{\text{GPUs}} \times K_{\text{accum}}}
 \end{equation}
@@ -1186,8 +1189,8 @@ $\beta$ & \textbf{风格} & \textbf{使用场景} \\
 T_{\text{sequences}} = 2 \times B_{\text{micro}}
 \end{equation}
 
-% For models $>$7B parameters on 80GB GPUs with context lengths 4096--8192 tokens, the physical limit is rigidly constrained to $B_{\text{micro}} \in [1, 2]$.
-对于在 80GB GPU 上、上下文长度 4096--8192 token 的 $>$7B 参数模型，物理上限被刚性约束在 $B_{\text{micro}} \in [1, 2]$。
+% For models $>$7B parameters on 80GB GPUs with context lengths 4096--8192 tokens, the physical limit is typically $B_{\text{micro}} \in [1, 2]$.
+对于在 80GB GPU 上、上下文长度 4096--8192 token 的 $>$7B 参数模型，物理上限通常为 $B_{\text{micro}} \in [1, 2]$。
 
 \subsection{分布式扩展配置}
 \label{distributed-scaling-configurations}
@@ -1230,18 +1233,18 @@ DPO loss：
   \item \textbf{把 $\pi_{\text{ref}}$ 完全从 GPU 显存中驱逐。}
 \end{enumerate}
 
-% \textbf{Result}: Available GPU memory doubles $\rightarrow$ can increase $B_{\text{micro}}$ from 1--2 to 4--8, maximizing hardware utilization and training throughput.
-\textbf{效果}：可用 GPU 显存翻倍 $\rightarrow$ $B_{\text{micro}}$ 可从 1--2 提升到 4--8，从而最大化硬件利用率与训练吞吐。
+% \textbf{Result}: The memory held by the reference weights (and its forward passes) is freed $\rightarrow$ often allowing a larger $B_{\text{micro}}$, which improves hardware utilization and training throughput.
+\textbf{效果}：reference 权重所占的显存（以及其前向传播的显存）被释放 $\rightarrow$ 常常可以增大 $B_{\text{micro}}$，从而提高硬件利用率与训练吞吐。
 
-% \emph{Implementation}: In TRL, set \texttt{precompute\_ref\_log\_probs=True} in \texttt{DPOConfig}. For 70B models, this saves $\sim$140GB of GPU memory across the cluster.
-\emph{实现}：在 TRL 中，于 \texttt{DPOConfig} 设置 \texttt{precompute\_ref\_log\_probs=True}。对 70B 模型，这能在整个集群上节省约 140GB 的 GPU 显存。
+% \emph{Implementation}: In TRL, set \texttt{precompute\_ref\_log\_probs=True} in \texttt{DPOConfig}. For 70B models, this saves $\sim$140GB of GPU memory across the cluster (the bf16 reference weights).
+\emph{实现}：在 TRL 中，于 \texttt{DPOConfig} 设置 \texttt{precompute\_ref\_log\_probs=True}。对 70B 模型，这能在整个集群上节省约 140GB 的 GPU 显存（bf16 reference 权重）。
 \end{keybox}
 
 \section{DPO 扩展与变体}
 \label{sec:dpo-variants}
 
-% Direct Preference Optimization (DPO) reformulates RLHF as a supervised learning problem by deriving a closed-form mapping between the reward function and the optimal policy. The standard DPO loss is:
-直接偏好优化（Direct Preference Optimization, DPO）通过推导 reward 函数与最优 policy 之间的解析映射，把 RLHF 重新表述为一个有监督学习问题。标准 DPO loss 为：
+% Direct Preference Optimization (DPO) reformulates RLHF as a supervised learning problem by writing the reward in closed form as a function of the optimal policy, so the policy can be fitted to preferences directly. The standard DPO loss is:
+直接偏好优化（Direct Preference Optimization, DPO）把 reward 写成最优 policy 的闭式函数，从而将 RLHF 重新表述为一个有监督学习问题，使 policy 能直接拟合偏好。标准 DPO loss 为：
 
 \[
 \mathcal{L}_{\text{DPO}}(\theta) = -\mathbb{E}_{(q,y_w,y_l)}\!\left[
@@ -1278,14 +1281,14 @@ f-DPO loss 用 f-散度生成器的导数替换对数比：
 
 \begin{keybox}[TRL 中的 f-Divergence 选项]
 \begin{itemize}
-  % \item \textbf{reverse\_kl}: $f'(u) = \log u$. Standard DPO. Mode-seeking.
-  \item \textbf{reverse\_kl}：$f'(u) = \log u$。即标准 DPO。寻峰。
+  % \item \textbf{reverse\_kl}: $f'(u) = \log u{}+1$ (the constant cancels). Standard DPO. Mode-seeking.
+  \item \textbf{reverse\_kl}：$f'(u) = \log u{}+1$（常数会抵消）。即标准 DPO。寻峰。
   % \item \textbf{forward\_kl}: $f'(u) = -1/u$. Mode-covering. Better diversity.
   \item \textbf{forward\_kl}：$f'(u) = -1/u$。覆盖式。多样性更好。
   % \item \textbf{js\_divergence}: $f'(u) = \log(2u/(u+1))$. Balanced mode-seeking/covering.
   \item \textbf{js\_divergence}：$f'(u) = \log(2u/(u+1))$。寻峰/覆盖之间的平衡。
-  % \item \textbf{alpha\_divergence}: $f'(u) = u^{\alpha-1}$. Interpolates between forward and reverse KL.
-  \item \textbf{alpha\_divergence}：$f'(u) = u^{\alpha-1}$。在前向 KL 与反向 KL 之间插值。
+  % \item \textbf{alpha\_divergence}: $f'(u) = (u^{\alpha-1}-1)/(\alpha-1)$ in TRL's parameterisation ($\alpha \to 1$: reverse KL; $\alpha = 0$: forward KL; Wang et al. write the same family with $1-\alpha$ in place of $\alpha$). Interpolates between forward and reverse KL.
+  \item \textbf{alpha\_divergence}：在 TRL 的参数化中 $f'(u) = (u^{\alpha-1}-1)/(\alpha-1)$（$\alpha \to 1$：反向 KL；$\alpha = 0$：前向 KL；Wang 等人用 $1-\alpha$ 代替 $\alpha$ 来表达同一族）。在前向 KL 与反向 KL 之间插值。
 \end{itemize}
 \end{keybox}
 
@@ -1352,8 +1355,8 @@ trainer = DPOTrainer(
 其中 $\mathcal{L}_{\text{DPO}}(y_w, y_l)$ 是把 $y_w$ 视为被偏好的标准 DPO loss，而 $\mathcal{L}_{\text{DPO}}(y_l, y_w)$ 是把标签翻转后的 loss。该修正去除了标签噪声引入的偏置。
 
 \begin{keybox}[Robust DPO 的直觉]
-% The formula is a linear combination that ``subtracts out'' the contribution of flipped labels. When $\epsilon=0$, it reduces to standard DPO. When $\epsilon=0.5$, the denominator goes to zero -- the labels are pure noise and no learning is possible. In practice, $\epsilon \in [0.05, 0.2]$ covers most real annotation noise levels.
-该公式是一个线性组合，把翻转标签的贡献“减掉”。当 $\epsilon=0$ 时，它退化为标准 DPO；当 $\epsilon=0.5$ 时，分母趋于零——标签纯属噪声，无法学习。实际中，$\epsilon \in [0.05, 0.2]$ 覆盖了大多数真实标注噪声水平。
+% The formula is a linear combination that “subtracts out” the contribution of flipped labels. When $\epsilon=0$, it reduces to standard DPO. When $\epsilon=0.5$, the denominator goes to zero -- the labels are pure noise and no learning is possible. In practice, $\epsilon$ is an estimate of the flip rate; TRL's documentation gives 0.1 as a typical value.
+该公式是一个线性组合，把翻转标签的贡献“减掉”。当 $\epsilon=0$ 时，它退化为标准 DPO；当 $\epsilon=0.5$ 时，分母趋于零——标签纯属噪声，无法学习。实践中，$\epsilon$ 是对翻转率的估计；TRL 文档给出的典型值为 0.1。
 \end{keybox}
 
 \begin{examplebox}[TRL 中的 Robust DPO]
@@ -1380,20 +1383,20 @@ trainer = DPOTrainer(
 \label{sec:tr-dpo}
 
 \begin{intuitionbox}[过期 Reference 模型问题]
-% Standard DPO uses a fixed reference model $\pi_{\text{ref}}$ throughout training. As the policy $\pi_\theta$ improves, the KL penalty $\beta \log(\pi_\theta/\pi_{\text{ref}})$ grows, eventually dominating the loss and preventing further improvement. TR-DPO~\cite{gorbatenko2024trdpo} periodically updates the reference model to track the current policy.
-标准 DPO 在整个训练过程中使用固定的 reference 模型 $\pi_{\text{ref}}$。随着 policy $\pi_\theta$ 改进，KL 惩罚 $\beta \log(\pi_\theta/\pi_{\text{ref}})$ 不断增长，最终会主导 loss 并阻止进一步改进。TR-DPO~\cite{gorbatenko2024trdpo} 周期性地更新 reference 模型，使其跟随当前 policy。
+% Standard DPO uses a fixed reference model $\pi_{\text{ref}}$ throughout training. Gorbatovski et al. link the overoptimization of offline methods (sample quality falling as the policy drifts far from the reference) to this fixed anchor. TR-DPO~\cite{gorbatenko2024trdpo} updates the reference model during training to track the current policy.
+标准 DPO 在整个训练过程中使用固定的 reference 模型 $\pi_{\text{ref}}$。Gorbatovski 等人将离线方法的过度优化（随着 policy 远离 reference，样本质量下降）归因于这一固定锚点。TR-DPO~\cite{gorbatenko2024trdpo} 在训练期间更新 reference 模型，使其跟随当前 policy。
 \end{intuitionbox}
 
-% TR-DPO updates the reference model using an exponential moving average (EMA):
-TR-DPO 使用指数滑动平均（EMA）更新 reference 模型：
+% TR-DPO offers a soft update, an exponential moving average (EMA) of the parameters:
+TR-DPO 提供一种软更新，即对参数做指数移动平均（EMA）：
 
 \[
-\pi_{\text{ref}}^{(t+1)} \leftarrow
-    \alpha \cdot \pi_\theta^{(t)} + (1-\alpha) \cdot \pi_{\text{ref}}^{(t)},
+\theta_{\text{ref}}^{(t+1)} \leftarrow
+    \alpha \cdot \theta^{(t)} + (1-\alpha) \cdot \theta_{\text{ref}}^{(t)},
 \]
 
-% where $\alpha \in (0,1)$ is the mixup coefficient. This is applied every $T_{\text{sync}}$ gradient steps.
-其中 $\alpha \in (0,1)$ 是混合系数。每 $T_{\text{sync}}$ 个 gradient 步执行一次。
+% where $\alpha \in [0,1]$ is the mixup coefficient, applied at every step, and a hard update that copies $\theta$ into the reference every $\tau$ steps. TRL combines the two: it applies the $\alpha$-mix every $T_{\text{sync}}$ (\texttt{ref\_model\_sync\_steps}) steps.
+其中 $\alpha \in [0,1]$ 是混合系数，每一步都会施加该混合；此外还有一种硬更新，每隔 $\tau$ 步把 $\theta$ 复制到 reference。TRL 将两者结合：每隔 $T_{\text{sync}}$（\texttt{ref\_model\_sync\_steps}）步执行一次 $\alpha$-mix。
 
 \begin{examplebox}[TRL 中的 TR-DPO]
 \begin{lstlisting}[style=pythonstyle]
@@ -1421,8 +1424,8 @@ trainer = DPOTrainer(
 \begin{itemize}
   % \item Long training runs where the policy drifts far from the initial reference.
   \item Policy 已偏离初始 reference 较远的长训练任务。
-  % \item When you observe the DPO loss plateauing early due to KL penalty domination.
-  \item 当观察到 DPO loss 因 KL 惩罚主导而过早平台化时。
+  % \item When you observe signs of overoptimization: sample quality falls as the implicit rewards keep rising.
+  \item 当观察到过度优化的迹象：隐式 reward 持续上升，而样本质量下降时。
   % \item Iterative DPO pipelines where new preference data is collected from the current policy.
   \item 从当前 policy 收集新偏好数据的迭代 DPO 流水线。
   % \item Set $\alpha$ close to 1 for fast reference updates; close to 0 for slow updates.
@@ -1434,8 +1437,8 @@ trainer = DPOTrainer(
 \label{sec:exo}
 
 \begin{intuitionbox}[DPO 的 KL 方向问题]
-% DPO is derived by solving for the optimal policy under a reverse KL constraint. However, the resulting loss actually optimises a \emph{forward} KL objective in the reward space, which is the wrong direction. EXO~\cite{ji2024exo} corrects this by using reverse KL probability matching, which is the theoretically correct objective for alignment.
-DPO 是在反向 KL 约束下求解最优 policy 而推导出的。然而，由此得到的 loss 实际上在 reward 空间中优化的是一个\emph{前向} KL 目标，这个方向是错的。EXO~\cite{ji2024exo} 通过使用反向 KL 概率匹配修正了这一点，这正是对齐在理论上正确的目标。
+% DPO is derived by solving for the optimal policy under a reverse KL constraint. However, Ji et al. show that the resulting loss corresponds to minimising the \emph{forward} KL $D_{\text{KL}}(\pi^*\|\pi_\theta)$, which is mean-seeking, whereas the alignment objective is equivalent to the reverse KL $D_{\text{KL}}(\pi_\theta\|\pi^*)$, which is mode-seeking. EXO~\cite{ji2024exo} corrects this by using reverse KL probability matching, which is the theoretically correct objective for alignment.
+DPO 是在反向 KL 约束下求解最优 policy 推导出的。然而，Ji 等人指出，由此得到的 loss 对应的是最小化\emph{前向} KL $D_{\text{KL}}(\pi^*\|\pi_\theta)$，它倾向均值覆盖（mean-seeking）；而对齐目标等价于反向 KL $D_{\text{KL}}(\pi_\theta\|\pi^*)$，它倾向寻峰（mode-seeking）。EXO~\cite{ji2024exo} 通过使用反向 KL 概率匹配修正了这一点，这才是理论正确的对齐目标。
 \end{intuitionbox}
 
 % EXO minimises the reverse KL between the model distribution and the target (reward-optimal) distribution:
@@ -1447,20 +1450,18 @@ EXO 最小化模型分布与目标（reward 最优）分布之间的反向 KL：
   \right],
 \]
 
-% where $p^*(y|q) \propto \pi_{\text{ref}}(y|q) \exp(r(y,q)/\beta)$ is the optimal policy. In practice, EXO approximates this using the available preference pairs:
-其中 $p^*(y|q) \propto \pi_{\text{ref}}(y|q) \exp(r(y,q)/\beta)$ 即最优 policy。实践中，EXO 利用可用的偏好对来近似该量：
+% where $p^*(y|q) \propto \pi_{\text{ref}}(y|q) \exp(r(y,q)/\beta)$ is the optimal policy. In practice, EXO approximates this using the available preference pairs, with $h_\theta$ the log-ratio margin defined earlier and the binary label smoothed to $(1-\varepsilon, \varepsilon)$:
+其中 $p^*(y|q) \propto \pi_{\text{ref}}(y|q) \exp(r(y,q)/\beta)$ 即最优 policy。实践中，EXO 利用可用的偏好对来近似该量，其中 $h_\theta$ 是前面定义的对数比率 margin，二元标签被平滑为 $(1-\varepsilon, \varepsilon)$：
 
 \[
-\mathcal{L}_{\text{EXO}} \approx -\mathbb{E}\!\left[
-    \log \sigma\!\left(
-      \beta \log \frac{\pi_{\text{ref}}(y_w|q)}{\pi_\theta(y_w|q)}
-      - \beta \log \frac{\pi_{\text{ref}}(y_l|q)}{\pi_\theta(y_l|q)}
-    \right)
+\mathcal{L}_{\text{EXO-pref}} = \mathbb{E}\!\left[
+    \sigma(\beta h_\theta)\log\frac{\sigma(\beta h_\theta)}{1-\varepsilon}
+    + \sigma(-\beta h_\theta)\log\frac{\sigma(-\beta h_\theta)}{\varepsilon}
   \right].
 \]
 
-% Note the \emph{swapped} roles of $\pi_\theta$ and $\pi_{\text{ref}}$ compared to DPO.
-注意：相对于 DPO，$\pi_\theta$ 与 $\pi_{\text{ref}}$ 的角色被\emph{对调}了。
+% This is the KL divergence from the model's pair distribution to the smoothed label distribution. DPO's loss is the cross-entropy taken in the opposite order, with the data labels first.
+这是从模型的成对分布到平滑标签分布的 KL 散度。DPO 的 loss 则是按相反顺序取的交叉熵——数据标签在前。
 
 \begin{examplebox}[TRL 中的 EXO]
 \begin{lstlisting}[style=pythonstyle]
@@ -1469,6 +1470,7 @@ from trl import DPOConfig, DPOTrainer
 
 config = DPOConfig(
     loss_type="exo_pair",
+    label_smoothing=1e-3,   # epsilon；对 EXO 必须大于 0
     beta=0.1,
 )
 
@@ -1501,8 +1503,8 @@ NCA 把对齐重新表述为噪声对比估计。Loss 包含三项：
   }
 \]
 
-% where $r_y = \beta \log(\pi_\theta(y|q)/\pi_{\text{ref}}(y|q))$ is the implicit reward. The first term encourages high reward for $y_w$; the second and third terms penalise high reward for both $y_w$ and $y_l$ (preventing collapse).
-其中 $r_y = \beta \log(\pi_\theta(y|q)/\pi_{\text{ref}}(y|q))$ 是隐式 reward。第一项鼓励 $y_w$ 获得高 reward；第二、三项则同时惩罚 $y_w$ 与 $y_l$ 上的高 reward（防止崩塌）。
+% where $r_y = \beta \log(\pi_\theta(y|q)/\pi_{\text{ref}}(y|q))$ is the implicit reward. The first term encourages high reward for $y_w$ on its own, not relative to $y_l$, which is what keeps the chosen likelihood from falling; the second and third terms are a regulariser that penalises high reward for both $y_w$ and $y_l$ (for $y_w$ the two forces balance at $r_w = \log 2$).
+其中 $r_y = \beta \log(\pi_\theta(y|q)/\pi_{\text{ref}}(y|q))$ 是隐式 reward。第一项单独鼓励 $y_w$ 获得高 reward，而不是相对于 $y_l$ 的高 reward，这正是防止被选回答似然下降的机制；第二、三项构成正则项，同时惩罚 $y_w$ 与 $y_l$ 的高 reward（对 $y_w$ 而言，两种力量在 $r_w = \log 2$ 处平衡）。
 
 \begin{examplebox}[TRL 中的 NCA]
 \begin{lstlisting}[style=pythonstyle]
@@ -1511,7 +1513,7 @@ from trl import DPOConfig, DPOTrainer
 
 config = DPOConfig(
     loss_type="nca_pair",
-    beta=0.01,   # beta 较小：绝对似然项占主导
+    beta=0.01,   # 示例值；像 DPO 一样调参
 )
 
 trainer = DPOTrainer(
@@ -1529,8 +1531,8 @@ trainer = DPOTrainer(
   \item 当观察到 DPO 训练过程中被选回答的概率在下降时。
   % \item For tasks where absolute response quality matters, not just relative ranking.
   \item 对于看重绝对回答质量、而不仅仅是相对排序的任务。
-  % \item Use small $\beta$ (e.g., 0.01) to give the absolute likelihood term more weight.
-  \item 使用较小的 $\beta$（如 0.01）让绝对似然项获得更高权重。
+  % \item Tune $\beta$ as for DPO; Chen et al. report that NCA is less sensitive than DPO to $\beta$ and to drifting far from the SFT policy.
+  \item 像 DPO 一样调节 $\beta$；Chen 等人报告，NCA 对 $\beta$ 以及偏离 SFT policy 的敏感度都低于 DPO。
 \end{itemize}
 \end{keybox}
 
@@ -1538,8 +1540,8 @@ trainer = DPOTrainer(
 \label{sec:slic}
 
 \begin{intuitionbox}[作为简化替代的 Hinge Loss]
-% The log-sigmoid loss in DPO is smooth but can be slow to converge when the margin is large. SLiC-HF~\cite{zhao2023slichf} uses a hinge loss, which is zero when the margin exceeds a threshold and linear otherwise. This is simpler, faster, and surprisingly competitive.
-DPO 中的 log-sigmoid loss 虽然平滑，但当 margin 较大时收敛缓慢。SLiC-HF~\cite{zhao2023slichf} 使用 hinge loss：当 margin 超过阈值时为零，否则为线性。它更简单、更快，且效果出乎意料地有竞争力。
+% The log-sigmoid loss in DPO is smooth and never reaches zero, so it keeps pushing on pairs that are already ranked correctly. SLiC-HF~\cite{zhao2023slichf} uses a hinge loss, which is zero when the margin exceeds a threshold and linear otherwise. Zhao et al. report that it is simpler to implement, easier to tune and cheaper to run than PPO-based RLHF, while staying competitive with it.
+DPO 中的 log-sigmoid loss 平滑且永远不会降到零，因此即使某些样本对已经排序正确，它仍会继续推动它们。SLiC-HF~\cite{zhao2023slichf} 使用 hinge loss：当 margin 超过阈值时为零，否则为线性。Zhao 等人报告，与基于 PPO 的 RLHF 相比，它实现更简单、更易调参、运行成本更低，同时保持竞争力。
 \end{intuitionbox}
 
 % The SLiC-HF loss is:
@@ -1552,8 +1554,8 @@ SLiC-HF loss 为：
   \right),
 \]
 
-% where $\delta$ is the margin threshold. When the model already assigns a margin of $\delta$ between winning and losing responses, the loss is zero.
-其中 $\delta$ 是 margin 阈值。当模型在被选与被拒回答之间已经赋予 $\delta$ 大小的 margin 时，loss 为零。
+% where $\delta$ is the margin threshold. When the model already assigns a margin of $\delta$ between winning and losing responses, the loss is zero. This reference-normalised form is what TRL's \texttt{hinge} loss computes (with $\delta = 1$, so $\beta$ acts as the inverse margin); the original SLiC-HF calibration loss uses raw sequence log-likelihoods without a reference model, and Zhao et al. add a cross-entropy regularisation term.
+其中 $\delta$ 是 margin 阈值。当模型在被选与被拒回答之间已经赋予 $\delta$ 大小的 margin 时，loss 为零。这种经 reference 归一化的形式正是 TRL 的 \texttt{hinge} loss 所计算的（取 $\delta=1$，因此 $\beta$ 充当 margin 的倒数）；原始的 SLiC-HF 校准 loss 直接使用未经 reference 归一化的序列对数似然，且 Zhao 等人还加入了一个交叉熵正则项。
 
 \begin{examplebox}[TRL 中的 SLiC-HF]
 \begin{lstlisting}[style=pythonstyle]
@@ -1587,12 +1589,12 @@ RPO loss 将 DPO 与 SFT 结合：
 
 \[
 \mathcal{L}_{\text{RPO}} =
-    \lambda_1 \mathcal{L}_{\text{DPO}}(y_w, y_l)
-    + \lambda_2 \mathcal{L}_{\text{NLL}}(y_w),
+    \mathcal{L}_{\text{DPO}}(y_w, y_l)
+    + \alpha \mathcal{L}_{\text{NLL}}(y_w),
 \]
 
-% where $\mathcal{L}_{\text{NLL}}(y_w) = -\log \pi_\theta(y_w|q)$ is the standard language modelling loss on the winning response.
-其中 $\mathcal{L}_{\text{NLL}}(y_w) = -\log \pi_\theta(y_w|q)$ 是作用于被选回答的标准语言建模 loss。
+% where $\mathcal{L}_{\text{NLL}}(y_w) = -\log \pi_\theta(y_w|q)/|y_w|$ is the standard language modelling loss on the winning response, normalised by its length; Pang et al.~\cite{pang2024iterative} use $\alpha = 1$ and take the previous iteration's model as the reference.
+其中 $\mathcal{L}_{\text{NLL}}(y_w) = -\log \pi_\theta(y_w|q)/|y_w|$ 是作用于被选回答的标准语言建模 loss，按其长度归一化；Pang 等人~\cite{pang2024iterative} 使用 $\alpha = 1$，并以上一轮迭代的模型作为 reference。
 
 \begin{examplebox}[TRL 中的 Iterative RPO]
 \begin{lstlisting}[style=pythonstyle]
@@ -1600,8 +1602,8 @@ import torch
 from trl import DPOConfig, DPOTrainer
 
 config = DPOConfig(
-    loss_type="sigmoid",            # 标准 DPO loss
-    rpo_alpha=1.0,                  # NLL 正则权重（RPO）
+    loss_type=["sigmoid", "sft"],   # DPO loss + 被选回答上的 NLL
+    loss_weights=[1.0, 1.0],        # 第二个权重 = alpha（RPO）
     beta=0.1,
 )
 
@@ -1658,15 +1660,15 @@ r_{\text{SimPO}}(y|q) = \frac{\beta}{|y|} \log \pi_\theta(y|q),
   }
 \]
 
-% where $\gamma > 0$ is a target reward margin that ensures the winning response has strictly higher reward than the losing response by at least $\gamma$.
-其中 $\gamma > 0$ 是目标 reward margin，确保被选回答的 reward 至少比被拒回答高出 $\gamma$。
+% where $\gamma > 0$ is a target reward margin that encourages the winning response to out-score the losing response by at least $\gamma$.
+其中 $\gamma > 0$ 是目标 reward margin，鼓励被选回答的 reward 比被拒回答至少高出 $\gamma$。
 
 \begin{keybox}[SimPO vs DPO vs ORPO]
 \begin{itemize}
   % \item \textbf{DPO}: uses reference model; ratio-based implicit reward.
   \item \textbf{DPO}：使用 reference 模型；基于比率的隐式 reward。
-  % \item \textbf{ORPO}: reference-free; adds odds-ratio term to SFT loss.
-  \item \textbf{ORPO}：无 reference；在 SFT loss 上加入 odds-ratio 项。
+  % \item \textbf{ORPO}~\cite{hong2024orpo}: reference-free; adds odds-ratio term to SFT loss.
+  \item \textbf{ORPO}~\cite{hong2024orpo}：无 reference；在 SFT loss 上加入 odds-ratio 项。
   % \item \textbf{SimPO}: reference-free; length-normalised log-prob reward + margin.
   \item \textbf{SimPO}：无 reference；长度归一化的对数概率 reward + margin。
   % \item SimPO is simpler than DPO (no reference model) and more principled than ORPO.
@@ -1678,19 +1680,18 @@ r_{\text{SimPO}}(y|q) = \frac{\beta}{|y|} \log \pi_\theta(y|q),
 
 \begin{examplebox}[TRL 中的 SimPO]
 \begin{lstlisting}[style=pythonstyle]
-import torch
-from trl import DPOConfig, DPOTrainer
+from trl.experimental.cpo import CPOConfig, CPOTrainer
 
-config = DPOConfig(
+config = CPOConfig(
     loss_type="simpo",
+    cpo_alpha=0.0,     # 关闭 CPO 的 NLL 项：纯 SimPO
     simpo_gamma=0.5,   # 目标 reward margin gamma
-    beta=2.5,          # 长度归一化系数
-    # 无需 ref_model！
+    beta=2.5,          # reward 缩放系数 beta
+    # 无 ref_model：CPOTrainer 没有 reference model
 )
 
-trainer = DPOTrainer(
+trainer = CPOTrainer(
     model=model,
-    ref_model=None,    # SimPO 是无 reference 的
     args=config,
     train_dataset=dataset,
 )
