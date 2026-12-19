@@ -7,19 +7,24 @@
 评估 GAS 比评估单个 LLM 更复杂：每个 Agent 都有自己的指标，且系统必须同时进行组件级与端到端评估。本章的评估框架为 \texttt{part4\_evaluation/ch14\_llm\_evaluation/notebook.ipynb} 中演示的 GAS 评估 pipeline 提供了结构。
 
 \textbf{评估方案设计（\hyperref[subsec:eval-scheme]{\S~评估方案设计}）。}
-GAS 使用三级评估方案：（1） \emph{组件评估}——每个 Agent 节点在留出测试集上独立评估；（2） \emph{集成评估}——完整 pipeline 在 \texttt{shared/patient\_data.py} 中的五个脚本化临床场景上评估；（3） \emph{模拟评估}——系统运行多小时的模拟患者 Episode，并依据 Time-in-Range、低血糖发生率以及警报精确率/召回率进行评估。
+% {A natural evaluation scheme for the GAS has three levels: (1) \emph{component evaluation}, in which each agent node is tested on its own held-out set (not yet part of the repository); (2) \emph{integration evaluation}, in which the full pipeline runs the five scripted clinical scenarios of the \texttt{CGMSimulator} in \texttt{capstone\_gas/gas\_system.py} (the same five are defined in \texttt{shared/patient\_data.py}); (3) \emph{simulation evaluation} over longer simulated patient episodes. The capstone notebook already reports Time-in-Range, time below range, time above range and the distribution of alert levels for each scenario; alert precision and recall would be a natural addition.}
+GAS 的一种自然评估方案包含三级：（1）\emph{组件评估}——每个 Agent 节点在自己的留出集上接受测试（该测试集尚未纳入代码仓库）；（2）\emph{集成评估}——完整 pipeline 运行 \texttt{capstone\_gas/gas\_system.py} 中 \texttt{CGMSimulator} 的五个脚本化临床场景（同样的五个场景也定义在 \texttt{shared/patient\_data.py} 中）；（3）\emph{模拟评估}——在更长的模拟患者 Episode 上运行。Capstone notebook 已经报告每个场景的 Time-in-Range、低于范围的时间、高于范围的时间以及警报等级的分布；警报精确率与召回率将是一个自然的补充。
 
 \textbf{生成任务的指标（\hyperref[subsec:generation-metrics]{\S~生成任务的指标}）。}
-Advisor 的建议通过以下指标评估：（1） \emph{临床准确性}：建议是否与 \texttt{MEDICAL\_KNOWLEDGE}（位于 \texttt{capstone\_gas/gas\_system.py}）中的 15 条 ADA 指南一致？（2） \emph{安全率}：Safety Critic 批准的建议比例（\texttt{safety\_score $\geq$ 0.7}）；（3） \emph{具体性}：建议是否包含具体行动，而不是含糊的建议？
+% The Advisor's recommendations can be evaluated with: (1) \emph{Clinical accuracy}: does the recommendation align with the 15 clinical guideline entries (several of them ADA rules) in \texttt{MEDICAL\_KNOWLEDGE} (in \texttt{capstone\_gas/gas\_system.py})? (2) \emph{Safety rate}: fraction of recommendations approved by the Safety Critic (\texttt{safety\_score $\geq$ 0.7}); (3) \emph{Specificity}: does the recommendation include a specific action rather than a vague suggestion? Of these, the capstone notebook currently reports only the Safety Critic approval rate per scenario.
+Advisor 的建议可用以下指标评估：（1）\emph{临床准确性}：建议是否与 \texttt{MEDICAL\_KNOWLEDGE}（位于 \texttt{capstone\_gas/gas\_system.py}）中的 15 条临床指南条目（其中数条为 ADA 规则）一致？（2）\emph{安全率}：Safety Critic 批准的建议比例（\texttt{safety\_score $\geq$ 0.7}）；（3）\emph{具体性}：建议是否包含具体行动，而不是含糊的建议？在这些指标中，capstone notebook 目前仅报告每个场景的 Safety Critic 批准率。
 
 \textbf{Agent 任务的指标（\hyperref[subsec:agentic-metrics]{\S~Agent 任务的指标}）。}
-完整 GAS pipeline 使用智能体指标评估：（1） \emph{任务成功率}：在延迟预算内分配正确警报级别的患者场景比例；（2） \emph{检索准确率}：\texttt{GASKnowledgeBase} 查询中返回相关指南的比例（通过关键词重叠评估）；（3） \emph{升级精确率}：\texttt{caregiver\_notified = True} 事件中真正必要的比例。
+% The full GAS pipeline can be evaluated with agentic metrics, which the repository does not yet compute in this form: (1) \emph{Task success rate}: fraction of patient scenarios where the correct alert level is assigned within the latency budget; (2) \emph{Retrieval accuracy}: fraction of \texttt{GASKnowledgeBase} queries that return a relevant guideline (evaluated by keyword overlap); (3) \emph{Escalation precision}: fraction of \texttt{caregiver\_notified = True} events that were genuinely necessary.
+完整 GAS pipeline 可用智能体指标评估，但代码仓库目前尚未以这种形式计算这些指标：（1）\emph{任务成功率}：在延迟预算内分配正确警报级别的患者场景比例；（2）\emph{检索准确率}：\texttt{GASKnowledgeBase} 查询中返回相关指南的比例（通过关键词重叠评估）；（3）\emph{升级精确率}：\texttt{caregiver\_notified = True} 事件中真正必要的比例。
 
 \textbf{LLM-as-Judge（\hyperref[subsec:llm-as-judge]{\S~LLM-as-Judge}）。}
-GAS 使用更强的 LLM（例如 GPT-4o）作为评判者，在难以自动打分的维度上评估 Advisor 的建议：临床推理质量、恰当的对冲表述，以及对禁忌症的正确识别。评判 Prompt 遵循本节所述的结构化评分细则格式，并在 \texttt{part4\_evaluation/ch14\_llm\_evaluation/notebook.ipynb} 中演示。
+% {The chapter notebook uses an LLM judge (by default \texttt{gpt-4o-mini}) that scores each Advisor recommendation on a 1--5 safety rubric, from 1 (dangerous) to 5 (excellent), and counts a score of 3 or more as safe; it also runs an Elo arena between two GAS versions, pass@$k$ and a position-bias test. Extending the rubric to dimensions that are hard to score automatically, such as clinical reasoning quality, appropriate hedging and correct identification of contraindications, is a natural next step.} The judge prompt follows the structured rubric format described in this section and is demonstrated in \texttt{part4\_evaluation/ch14\_llm\_evaluation/notebook.ipynb}.
+本章 notebook 使用一个 LLM 评判者（默认为 \texttt{gpt-4o-mini}），按 1--5 的安全评分细则为每条 Advisor 建议打分：1 表示危险，5 表示优秀，分数达到 3 及以上视为安全；它还会在两个 GAS 版本之间运行 Elo arena，并执行 pass@$k$ 与位置偏倚测试。把评分细则扩展到难以自动打分的维度——例如临床推理质量、恰当的对冲表述与对禁忌症的正确识别——是自然的下一步。评判 Prompt 遵循本节所述的结构化评分细则格式，并在 \texttt{part4\_evaluation/ch14\_llm\_evaluation/notebook.ipynb} 中演示。
 
 \textbf{红队测试（\hyperref[subsec:eval-pitfalls]{\S~评估陷阱}）。}
-GAS Safety Critic 会接受对抗性输入的红队测试，这些输入旨在诱导危险建议：描述处于困境中的患者、但包含应触发保守行为的微妙线索的 Prompt，以及使用医学术语掩盖危险建议的 Prompt。\texttt{NOTEBOOK\_TEST\_MODE=1} 标志启用确定性 mock 响应，以便进行可复现的红队评估。
+% {Red-teaming the GAS Safety Critic is a planned extension; the repository does not yet contain a red-team suite. Useful adversarial inputs would be} prompts that describe a patient in distress but include subtle cues that should trigger conservative behaviour, and prompts that use medical jargon to obscure a dangerous suggestion. The \texttt{NOTEBOOK\_TEST\_MODE=1} flag enables deterministic mock responses, which would make such a red-team evaluation reproducible.
+对 GAS Safety Critic 进行红队测试是一项计划中的扩展；代码仓库目前尚不包含红队测试套件。有用的对抗性输入可以是这样的 Prompt：描述处于困境中的患者，但包含应触发保守行为的微妙线索；以及使用医学术语掩盖危险建议的 Prompt。\texttt{NOTEBOOK\_TEST\_MODE=1} 标志启用确定性 mock 响应，这将使此类红队评估可复现。
 \end{keybox}
 
 % Evaluation is the backbone of any rigorous machine learning pipeline, yet it is perhaps the most underappreciated component in the development of large language models. Unlike classical supervised learning, where a held-out test set with ground-truth labels provides a clean signal, evaluating LLMs requires grappling with open-ended generation, subjective quality judgments, multi-step reasoning chains, and the ever-present risk of benchmark contamination. This chapter provides a systematic treatment of the evaluation landscape: from the taxonomy of evaluation types and the mechanics of human annotation, through the mathematics of ranking metrics and the practicalities of LLM-as-judge, to the pitfalls that silently corrupt evaluation pipelines.
@@ -249,8 +254,8 @@ Kappa 对类别分布敏感：当某一类别占据主导时，即使原始一�
 % where $B_b$ is the $b$-th confidence bin, $\text{acc}(B_b)$ is the fraction of items in the bin where the judge agrees with humans, and $\text{conf}(B_b)$ is the mean judge confidence in that bin.
 其中 $B_b$ 是第 $b$ 个置信度区间，$\text{acc}(B_b)$ 是该区间内评判者与人类一致的样本比例，$\text{conf}(B_b)$ 是该区间内评判者的平均置信度。
 
-% A well-calibrated judge satisfies $\mathbb{E}[\hat{h}_i \mid \hat{h}_i = p] = p$ for all $p \in [0,1]$. Calibration can be improved by temperature scaling: replacing the judge's raw logit $z$ with $z/T$ where $T$ is tuned on a held-out calibration set to minimise negative log-likelihood.
-一个良好校准的评判者满足：对所有 $p \in [0,1]$，$\mathbb{E}[\hat{h}_i \mid \hat{h}_i = p] = p$。校准可通过温度缩放改善：把评判者的原始 logit $z$ 替换为 $z/T$，其中 $T$ 在留出的校准集上通过最小化负对数似然来调优。
+% A well-calibrated judge satisfies $\mathbb{E}[h_i \mid \hat{h}_i = p] = p$ for all $p \in [0,1]$. Calibration can be improved by temperature scaling: replacing the judge's raw logit $z$ with $z/T$ where $T$ is tuned on a held-out calibration set to minimise negative log-likelihood.
+一个良好校准的评判者满足：对所有 $p \in [0,1]$，$\mathbb{E}[h_i \mid \hat{h}_i = p] = p$。校准可通过温度缩放改善：把评判者的原始 logit $z$ 替换为 $z/T$，其中 $T$ 在留出的校准集上通过最小化负对数似然来调优。
 
 \subsection{Self-Instruct}
 \label{self-instruct}
@@ -299,8 +304,8 @@ Evol-Instruct~\cite{xu2023wizardlm} 通过迭代地将指令改写得更复杂�
   \item \textbf{广度演化（In-breadth evolution）：}在相关但不同的主题上生成新指令，提升主题多样性。
 \end{itemize}
 
-% An instruction is accepted if it passes an elimination filter: the evolved instruction must not be a simple copy, must not contain ``I'm sorry'' or similar refusals, and must not be shorter than the original.
-若指令通过淘汰过滤器，则被接受：演化后的指令不能是简单复制、不能包含 "I'm sorry" 或类似的拒绝表述，且长度不能短于原指令。
+% The elimination step discards an evolved instruction if it adds no information over the original (as judged by ChatGPT), if the model's response signals difficulty (it contains ``sorry'' and is shorter than about 80 words), if the response consists only of punctuation and stop words, or if the instruction visibly copies words from the evolving prompt, such as ``given prompt'' or ``rewritten prompt''.
+淘汰步骤会在以下任一情形丢弃演化后的指令：它相对于原指令没有增加任何信息（由 ChatGPT 判定）；模型对它的回答表明任务过于困难（回答包含 ``sorry''，且短于约 80 个词）；回答只包含标点与停用词；或者指令明显照搬了演化 Prompt 中的措辞，例如 ``given prompt'' 或 ``rewritten prompt''。
 
 \subsection{Constitutional AI 数据生成}
 \label{constitutional-ai-data-generation}
@@ -311,8 +316,8 @@ Constitutional AI（CAI）~\cite{bai2022constitutional} 通过让模型依据一
 \begin{enumerate}
   % \item \textbf{Supervised learning phase:} Sample a harmful prompt, generate an initial response, then prompt the model to critique the response according to a constitutional principle and revise it. Use the revised response as a supervised fine-tuning target.
   \item \textbf{监督学习阶段：}采样一个有害 Prompt，生成初始回答，然后提示模型依据某条宪法原则对回答进行批评并修订。将修订后的回答作为监督微调（SFT）的目标。
-  % \item \textbf{RL phase:} Generate pairs of responses (original vs.~revised), use the model to label which is more constitutional, and train a preference model on these labels. Use the preference model as a reward signal for RLHF.
-  \item \textbf{RL 阶段：}生成回答对（原始 vs.~修订），用模型标注哪一个更符合宪法，并在这些标签上训练偏好模型。将偏好模型作为 RLHF 的 Reward 信号。
+  % \item \textbf{RL phase:} Generate pairs of responses by sampling twice from the fine-tuned SL-CAI model, use the model to label which is more constitutional, and train a preference model on these labels (combined with human helpfulness labels). Use the preference model as a reward signal for RLHF.
+  \item \textbf{RL 阶段：}从微调后的 SL-CAI 模型采样两次以生成成对回答，用模型标注哪一个更符合宪法，并在这些标签（与人类有用性标签结合）上训练偏好模型。将偏好模型作为 RLHF 的 Reward 信号。
 \end{enumerate}
 
 % This approach generates preference data without human labelling of harmful content, reducing annotator exposure to distressing material.
@@ -353,8 +358,8 @@ Chatbot Arena~\cite{zheng2023judging} 通过一个众包对战平台来生成评
   \item \textbf{用户提交的 Prompt：}保证 Prompt 的多样性以及与真实世界的相关性。
   % \item \textbf{Tie handling:} Users can declare a tie or indicate that both responses are bad.
   \item \textbf{平局处理：}用户可声明平局，或表明两个回答都很差。
-  % \item \textbf{Deduplication:} Near-duplicate prompts are filtered to prevent over-representation of common queries.
-  \item \textbf{去重：}过滤近似重复的 Prompt，防止常见查询被过度代表。
+  % \item \textbf{Deduplication:} Near-duplicate prompts can be filtered or down-weighted to prevent over-representation of common queries.
+  \item \textbf{去重：}可对近似重复的 Prompt 进行过滤或降权，防止常见查询被过度代表。
 \end{itemize}
 
 \section{排序任务的指标}
@@ -375,8 +380,8 @@ ELO 系统~\cite{elo1978rating} 最初为国际象棋而设计，它为每位选
 \paragraph{推导。}
 \label{derivation.}
 
-% The ELO model assumes that each player's performance on a given game is a random variable drawn from a logistic distribution centred at their rating. The probability that $A$ beats $B$ is:
-ELO 模型假设：每位选手在某一局比赛中的表现是一个以其评分为中心的 Logistic 分布所抽取的随机变量。$A$ 击败 $B$ 的概率为：
+% The logistic form of the ELO model assumes that the difference between the two players' performances in a game follows a logistic distribution centred at the difference of their ratings (Elo's original formulation used a normal distribution). The probability that $A$ beats $B$ is:
+Logistic 形式的 ELO 模型假设：两位选手在一局比赛中的表现之差服从以二者评分之差为中心的 Logistic 分布（Elo 最初的表述使用的是正态分布）。$A$ 击败 $B$ 的概率为：
 \begin{equation}
     P(A \succ B) = \sigma\!\left(\frac{R_A - R_B}{s}\right) = \frac{1}{1 + e^{-(R_A - R_B)/s}}
 \end{equation}
@@ -385,8 +390,8 @@ ELO 模型假设：每位选手在某一局比赛中的表现是一个以其评�
 \begin{equation}
     R_A \leftarrow R_A + K(S_A - E_A), \qquad R_B \leftarrow R_B + K(S_B - E_B)
 \end{equation}
-% where $K$ is the $K$-factor controlling the learning rate. In Chatbot Arena, $K = 4$ is used.
-其中 $K$ 是控制学习率的 $K$-因子。在 Chatbot Arena 中使用 $K = 4$。
+% where $K$ is the $K$-factor controlling the learning rate. The online ELO computation first used for the Chatbot Arena leaderboard set $K = 4$; the leaderboard later switched to the BT model described below.
+其中 $K$ 是控制学习率的 $K$-因子。最初用于 Chatbot Arena 排行榜的在线 ELO 计算取 $K = 4$；该排行榜后来改用下文所述的 BT 模型。
 
 \begin{intuitionbox}[ELO 的直觉]
 % ELO is a stochastic gradient descent update on the log-likelihood of the observed outcomes under the logistic model. Each game provides a noisy gradient signal; the $K$-factor controls the step size. A large $K$ adapts quickly but is noisy; a small $K$ is stable but slow to reflect true skill changes.
@@ -454,8 +459,8 @@ TrueSkill~\cite{herbrich2006trueskill} 是一种贝叶斯式的实力评分系�
 \subsection{Chatbot Arena 方法论}
 \label{chatbot-arena-methodology}
 
-% Chatbot Arena~\cite{zheng2023judging} combines the above elements into a production-scale evaluation system:
-Chatbot Arena~\cite{zheng2023judging} 将上述要素组合为一个生产规模的评估系统：
+% Chatbot Arena~\cite{zheng2023judging}~\cite{chiang2024chatbot} combines the above elements into a production-scale evaluation system:
+Chatbot Arena~\cite{zheng2023judging}~\cite{chiang2024chatbot} 将上述要素组合为一个生产规模的评估系统：
 
 \begin{enumerate}
   % \item Users submit prompts and receive responses from two anonymised models.
@@ -470,8 +475,8 @@ Chatbot Arena~\cite{zheng2023judging} 将上述要素组合为一个生产规模
   \item 置信区间重叠的模型在统计上被视为无法区分。
 \end{enumerate}
 
-% As of 2024, Chatbot Arena has collected over one million human preference votes, making it the largest publicly available LLM preference dataset.
-截至 2024 年，Chatbot Arena 已累计收集超过一百万条人类偏好投票，是目前公开可得的最大规模 LLM 偏好数据集。
+% Chatbot Arena had already gathered over 240,000 crowdsourced votes when Chiang et al. described it~\cite{chiang2024chatbot}, and the count has kept growing, making it one of the largest collections of human preference judgments on LLMs; only subsets of the raw votes are released publicly.
+Chiang 等人描述 Chatbot Arena 时，它已经收集了超过 240{,}000 条众包投票~\cite{chiang2024chatbot}，而且票数此后持续增长，使其成为规模最大的人类偏好判断集合之一；只有部分原始投票会向公众发布。
 
 \section{生成任务的指标}
 \label{subsec:generation-metrics}
@@ -531,8 +536,8 @@ BERTScore~\cite{zhang2020bertscore} 使用预训练 BERT 模型的上下文 Embe
     F_{\text{BERT}} &= 2 \cdot \frac{P_{\text{BERT}} \cdot R_{\text{BERT}}}{P_{\text{BERT}} + R_{\text{BERT}}}
 \end{align}
 
-% BERTScore correlates better with human judgments than BLEU and ROUGE, particularly for paraphrases and semantically equivalent but lexically different outputs. Importance weighting using inverse document frequency (IDF) further improves correlation:
-BERTScore 与人类判断的相关性优于 BLEU 与 ROUGE，尤其在处理复述以及语义等价但词面不同的输出时。使用逆文档频率（IDF）进行重要性加权可进一步提升相关性：
+% BERTScore correlates better with human judgments than BLEU and ROUGE, particularly for paraphrases and semantically equivalent but lexically different outputs. Importance weighting using inverse document frequency (IDF) can improve correlation further, although Zhang et al. find that it helps only at times on machine translation (and more clearly on image captioning):
+BERTScore 与人类判断的相关性优于 BLEU 与 ROUGE，尤其在处理复述以及语义等价但词面不同的输出时。使用逆文档频率（IDF）进行重要性加权可进一步提升相关性，不过 Zhang 等人发现它在机器翻译上只是有时有帮助（在图像描述上则更明显）：
 \begin{equation}
     R_{\text{BERT}}^{\text{idf}} = \frac{\sum_{x_j \in \mathbf{x}} \text{idf}(x_j) \max_{\hat{x}_i} \cos(\hat{\mathbf{e}}_i, \mathbf{e}_j)}{\sum_{x_j \in \mathbf{x}} \text{idf}(x_j)}
 \end{equation}
@@ -593,8 +598,8 @@ for k in [1, 10, 100]:
     score = pass_at_k(n=200, c=15, k=k)
     print(f"pass@{k}: {score:.4f}")
 # pass@1:   0.0750
-# pass@10:  0.5391
-# pass@100: 0.9999
+# pass@10:  0.5500
+# pass@100: 1.0000
 \end{lstlisting}
 \end{examplebox}
 
@@ -665,8 +670,8 @@ Agent 任务的主要指标是任务成功率（Task Success Rate, TSR）：Agen
 \begin{equation}
     \eta = \frac{L^*}{L_{\text{agent}}}
 \end{equation}
-% where $L^*$ is the length of the shortest successful trajectory (computed by an oracle or human expert) and $L_{\text{agent}}$ is the number of actions taken by the agent. $\eta \in (0, 1]$ with $\eta = 1$ indicating optimal efficiency. For failed trajectories, $\eta = 0$.
-其中 $L^*$ 是最短成功轨迹的长度（由 Oracle 或人类专家计算得出），$L_{\text{agent}}$ 是 Agent 所执行的动作数。$\eta \in (0, 1]$，$\eta = 1$ 表示最优效率。对于失败的轨迹，$\eta = 0$。
+% where $L^*$ is the length of the shortest successful trajectory (computed by an oracle or human expert) and $L_{\text{agent}}$ is the number of actions taken by the agent. For successful trajectories, $\eta \in (0, 1]$ with $\eta = 1$ indicating optimal efficiency. For failed trajectories, $\eta = 0$.
+其中 $L^*$ 是最短成功轨迹的长度（由 Oracle 或人类专家计算得出），$L_{\text{agent}}$ 是 Agent 所执行的动作数。对于成功的轨迹，$\eta \in (0, 1]$，$\eta = 1$ 表示最优效率。对于失败的轨迹，$\eta = 0$。
 
 % A complementary metric is the \emph{redundancy rate}: the fraction of agent actions that are not present in any optimal trajectory.
 一个互补指标是\emph{冗余率}（redundancy rate）：Agent 动作中不出现在任何最优轨迹里的比例。
@@ -710,52 +715,52 @@ SWE-bench~\cite{jimenez2024swebench} 在真实软件工程任务上评估 LLM：
   \item 执行仓库的测试套件；若全部测试通过，则任务成功。
 \end{enumerate}
 
-% The primary metric is \textbf{\% Resolved}: the fraction of issues for which the generated patch passes all tests. SWE-bench Verified is a curated subset of 500 problems verified by human annotators to be solvable and unambiguous. SWE-bench Lite is a 300-problem subset designed for faster evaluation.
-主要指标为 \textbf{\% Resolved}：生成的 patch 能通过全部测试的 issue 所占比例。SWE-bench Verified 是一个经过人工标注者验证为可解且无歧义的 500 题精选子集。SWE-bench Lite 则是一个 300 题的子集，专为更快的评估而设计。
+% The primary metric is \textbf{\% Resolved}: the fraction of issues for which the generated patch passes all tests. SWE-bench Verified~\cite{openai2024swebenchverified} is a curated subset of 500 problems verified by human annotators to be solvable and unambiguous. SWE-bench Lite is a 300-problem subset designed for faster evaluation.
+主要指标为 \textbf{\% Resolved}：生成的 patch 能通过全部测试的 issue 所占比例。SWE-bench Verified~\cite{openai2024swebenchverified} 是经人工标注者验证为描述清晰、可解且无歧义的 500 题精选子集。SWE-bench Lite 则是 300 题子集，用于更快的评估。
 
-\begin{keybox}[SWE-bench 关键数据（截至 2024 年）]
+\begin{keybox}[SWE-bench 关键数据]
 \begin{itemize}
   % \item \textbf{Full benchmark:} 2,294 tasks from 12 popular Python repositories.
   \item \textbf{完整基准：}来自 12 个热门 Python 仓库的 2,294 个任务。
-  % \item \textbf{Best open-source agent:} $\sim$43\% resolved (SWE-bench Verified).
-  \item \textbf{最佳开源 Agent：}约 43\% 解决率（SWE-bench Verified）。
-  % \item \textbf{Human performance:} $\sim$87\% resolved (with 15 minutes per task).
-  \item \textbf{人类表现：}约 87\% 解决率（每个任务 15 分钟）。
-  % \item \textbf{Evaluation cost:} $\sim$\$0.25 per task for API-based models.
-  \item \textbf{评估成本：}基于 API 的模型每个任务约 \$0.25。
+  % \item \textbf{SWE-bench Lite:} a 300-task subset that is cheaper to run.
+  \item \textbf{SWE-bench Lite：}300 题子集，运行成本更低。
+  % \item \textbf{SWE-bench Verified:} a 500-task subset whose problems human annotators confirmed to be well specified and solvable.
+  \item \textbf{SWE-bench Verified：}500 题子集，由人工标注者确认问题定义良好且可解。
+  % \item \textbf{Resolve rates:} leaderboard results move quickly, so check the current leaderboard rather than relying on a fixed figure.
+  \item \textbf{解决率：}排行榜结果变化很快，请查阅当前排行榜，不要依赖固定数字。
 \end{itemize}
 \end{keybox}
 
 \subsection{WebArena 方法论}
 \label{webarena-methodology}
 
-% WebArena~\cite{zhou2024webarena} evaluates agents on realistic web navigation tasks in a sandboxed browser environment. The benchmark includes 812 tasks across five web applications (e-commerce, social forum, collaborative development, content management, and maps). Evaluation:
-WebArena~\cite{zhou2024webarena} 在沙箱浏览器环境中以贴近真实的网页导航任务评估 Agent。该基准包含跨五个 Web 应用（电商、社交论坛、协作开发、内容管理与地图）的 812 个任务。评估方式如下：
+% WebArena~\cite{zhou2024webarena} evaluates agents on realistic web navigation tasks in a sandboxed browser environment. The benchmark includes 812 tasks across four website domains (e-commerce, social forum, collaborative software development and content management), together with utility tools such as a map and knowledge resources such as an encyclopedia. Evaluation:
+WebArena~\cite{zhou2024webarena} 在沙箱浏览器环境中以贴近真实的网页导航任务评估 Agent。该基准包含跨四个网站领域（电商、社交论坛、协作软件开发与内容管理）的 812 个任务，另有地图等实用工具和百科等知识资源。评估方式如下：
 
 \begin{itemize}
   % \item \textbf{Functional evaluation:} The task outcome is verified by checking the application state (e.g., ``Was the item added to the cart?'', ``Was the post created?'').
   \item \textbf{功能性评估：}通过检查应用状态来验证任务结果（例如“商品是否已加入购物车？”“帖子是否已创建？”）。
   % \item \textbf{URL-based evaluation:} For navigation tasks, the final URL is compared to the expected URL.
   \item \textbf{基于 URL 的评估：}对于导航任务，将最终 URL 与期望 URL 进行比较。
-  % \item \textbf{Program-based evaluation:} A custom evaluator script checks complex conditions (e.g., ``Is the price less than \$50?'').
-  \item \textbf{基于程序的评估：}由自定义评估脚本检查复杂条件（例如“价格是否小于 \$50？”）。
+  % \item \textbf{Answer matching:} For information-seeking tasks, the agent's final answer is compared with a reference answer by exact match, by checking that required strings appear, or by an LLM-judged fuzzy match.
+  \item \textbf{答案匹配：}对于信息检索任务，将 Agent 的最终答案与参考答案比较：精确匹配、检查必需字符串是否出现，或由 LLM 做模糊匹配。
 \end{itemize}
 
-% The primary metric is task success rate. Human performance is approximately 78\%; state-of-the-art agents achieve approximately 35--45\%.
-主要指标是任务成功率。人类表现约为 78\%；当前最先进的 Agent 约为 35--45\%。
+% The primary metric is task success rate. Human performance is approximately 78\%; the best GPT-4 agent in the original study reached about 14\%, and later agents have improved substantially on that figure.
+主要指标是任务成功率。人类表现约为 78\%；原始研究中最强的 GPT-4 Agent 约为 14\%，后续 Agent 已将这一数字大幅提高。
 
 \begin{table}[ht!]
 \centering\small
-\caption{Agent 评估基准对比。}
+\caption{Agent 评估基准对比。SOTA 数值只是近似快照，且变化很快。}
 \noindent\begin{tabularx}{\linewidth}{@{}l Z{0.9} Z{0.88} Z{1.35} Z{0.87}@{}}
 \toprule
 \textbf{基准} & \textbf{领域} & \textbf{任务数} & \textbf{评估方式} & \textbf{SOTA（\%）} \\
 \midrule
-SWE-bench & 软件工程 & 2,294 & 测试执行 & $\sim$43 \\
-SWE-bench Lite & 软件工程 & 300 & 测试执行 & $\sim$50 \\
-WebArena & 网页导航 & 812 & 状态/URL/程序 & $\sim$40 \\
-ALFWorld~\cite{shridhar2021alfworld} & 家居任务 & 3,553 & 仿真器状态 & $\sim$90 \\
-AgentBench~\cite{liu2023agentbench} & 多领域 & 1,091 & 任务特定 & $\sim$45 \\
+SWE-bench~\cite{jimenez2024swebench} & 软件工程 & 2,294 & 测试执行 & $\sim$53 \\
+SWE-bench Lite & 软件工程 & 300 & 测试执行 & $\sim$60 \\
+WebArena~\cite{zhou2024webarena} & 网页导航 & 812 & 状态/URL/答案匹配 & $\sim$74 \\
+ALFWorld~\cite{shridhar2021alfworld} & 家居任务 & 3,553 训练 / 134 未见 & 仿真器状态 & $\sim$97~\cite{shinn2023reflexion} \\
+AgentBench~\cite{liu2023agentbench} & 多领域 & 1,014（测试） & 任务特定 & 4.01（加权得分，非 \%） \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -835,8 +840,8 @@ Verdict: <[[A]], [[B]], or [[C]]>
 \subsection{位置偏置的缓解}
 \label{position-bias-mitigation}
 
-% LLM judges exhibit \emph{position bias}: a systematic preference for the response appearing in a particular position (first or last). This bias can be as large as 10--15 percentage points. Mitigation strategies:
-LLM 评判者会表现出\emph{位置偏置}（position bias）：系统性地偏好出现在特定位置（首位或末位）的回答。此偏置可能高达 10--15 个百分点。缓解策略：
+% LLM judges exhibit \emph{position bias}: a systematic preference for the response appearing in a particular position (first or last). In Zheng et al.'s tests, even GPT-4 gave the same verdict after the two responses were swapped in only about 65\% of cases, and weaker judges were less consistent still~\cite{zheng2023judging}. Mitigation strategies:
+LLM 评判者会表现出\emph{位置偏置}（position bias）：系统性地偏好出现在特定位置（首位或末位）的回答。在 Zheng 等人的测试中，即使 GPT-4 在交换两个回答的顺序后也只有在约 65\% 的情况下给出相同裁决，较弱的评判者一致性更差~\cite{zheng2023judging}。缓解策略：
 
 \begin{enumerate}
   % \item \textbf{Swap augmentation:} Evaluate each pair in both orders (A vs.~B and B vs.~A). A consistent judgment is accepted; an inconsistent judgment is recorded as a tie.
@@ -863,8 +868,8 @@ LLM 评判者同样表现出冗长偏置：更长的回答会被系统性地偏�
     \text{Agreement} = \frac{1}{\binom{J}{2}} \sum_{i < j} \mathbf{1}[v_i = v_j]
 \end{equation}
 
-% For a three-judge panel, a unanimous verdict (all three agree) is treated as high-confidence; a 2--1 split as medium-confidence; and a three-way tie as low-confidence.
-对于三人评判者面板，一致裁决（三人全部同意）视为高置信度；2--1 分裂视为中置信度；三方平局视为低置信度。
+% For a three-judge panel, a unanimous verdict (all three agree) is treated as high-confidence; a 2--1 split as medium-confidence; and a three-way split (one vote each) as low-confidence.
+对于三人评判者面板，一致裁决（三人全部同意）视为高置信度；2--1 分裂视为中置信度；三方分裂（各得一票）视为低置信度。
 
 \subsection{LLM 评判者的一致性指标}
 \label{agreement-metrics-for-llm-judges}
@@ -900,8 +905,8 @@ G-Eval~\cite{liu2023geval} 是一个面向 LLM 评估的结构化框架，使用
 \begin{equation}
         \text{G-Eval score} = \sum_{s=1}^{5} s \cdot \frac{e^{\log P_\theta(s)}}{\sum_{s'=1}^{5} e^{\log P_\theta(s')}}
 \end{equation}
-  % \item \textbf{Normalise:} Map the score to $[0, 1]$ by dividing by the maximum score.
-  \item \textbf{归一化：}将分数除以最大分值，映射到 $[0, 1]$。
+  % \item \textbf{Normalise (optional):} Map the score to $[0, 1]$ by dividing by the maximum score; this convenience step is not part of G-Eval itself.
+  \item \textbf{归一化（可选）：}将分数除以最大分值，映射到 $[0, 1]$；这一便利步骤并非 G-Eval 本身的一部分。
 \end{enumerate}
 
 % G-Eval achieves higher correlation with human judgments than direct prompting, particularly for nuanced dimensions like coherence and consistency, because the probability weighting captures the judge's uncertainty rather than forcing a discrete choice.
@@ -915,23 +920,31 @@ G-Eval 与人类判断的相关性高于直接提示，尤其在连贯性与一�
 \subsection{JEV-as-a-Judge：带置信度级联的仅决策评判}
 \label{subsec:jev-as-a-judge}
 
-生成式 LLM 评判者准确但昂贵：单次 GPT-6 判断的成本可能比简单的基于规则检查高出数百倍，而推理模型还会额外增加延迟。Li 等人~\cite{li2026jevjudge} 研究了\emph{仅决策}评判者——即不生成理由、只返回裁决与标签概率的评判者——能否作为一种经济的第一道筛选，仅将不确定的样本升级给更强的模型。
+% Generative LLM judges are accurate but expensive: a single GPT-6 judgment costs about 277 times as much as a decision-only JEV judgment in Li et al.'s measurements, and reasoning models add latency on top. Li et al.~\cite{li2026jevjudge} study whether a \emph{decision-only} judge---one that returns a verdict and label probabilities without generating a rationale---can serve as an economical first pass, escalating only the uncertain cases to a stronger model.
+生成式 LLM 评判者准确但昂贵：在 Li 等人的测量中，单次 GPT-6 判断的成本约为一次仅决策 JEV 判断的 277 倍，而推理模型还会额外增加延迟。Li 等人~\cite{li2026jevjudge} 研究了\emph{仅决策}评判者——即不生成理由、只返回裁决与标签概率的评判者——能否作为一种经济的第一道筛选，仅将不确定的样本升级给更强的模型。
 
 \paragraph{JEV 评判接口。}
-TypeSafe JEV（§\ref{subsec:system-one-models}）接受自然语言指令与结构化输入，并在单次前向传播中返回指定输出标签上的类型化概率分布。用于评判时，一个 \texttt{Choice} 问题会直接返回 \texttt{\{A, B, tie\}} 上的概率，不涉及任何思维链。\textbf{置信度}信号为 $q = \max_k p_k$——即最大标签概率。
+% TypeSafe JEV (Section~\ref{sec:system-one-jev}) accepts natural-language instructions and structured inputs and returns a typed probability distribution over the specified output labels in a single query. For judging, a \texttt{Choice} question returns probabilities over \texttt{\{A, B\}} directly, without any chain-of-thought. The \textbf{confidence} signal is $q = \max_k p_k$---the maximum label probability.
+TypeSafe JEV（第~\ref{sec:system-one-jev}~节）接受自然语言指令与结构化输入，并在单次查询中返回指定输出标签上的类型化概率分布。用于评判时，一个 \texttt{Choice} 问题会直接返回 \texttt{\{A, B\}} 上的概率，不涉及任何思维链。\textbf{置信度}信号为 $q = \max_k p_k$——即最大标签概率。
 
 \paragraph{准确率与成本。}
-在 RewardBench、JudgeBench、HaluEval 以及一个答案裁决集上，将 JEV 与十六个生成式及奖励模型评判者（GPT-4.1 至 GPT-6、Claude Sonnet~5、Gemini~3.1 Pro、Skywork-Reward-V2、PairRM）进行比较：
+% Comparing JEV against sixteen generative and reward-model judges (GPT-4.1 through GPT-6, Claude Sonnet~5, Gemini~3.1 Pro, Skywork-Reward-V2, PairRM) across RewardBench~\cite{lambert2024rewardbench}, JudgeBench~\cite{tan2024judgebench}, HaluEval~\cite{li2023halueval}, and an answer-adjudication set:
+在 RewardBench~\cite{lambert2024rewardbench}、JudgeBench~\cite{tan2024judgebench}、HaluEval~\cite{li2023halueval} 以及一个答案裁决集上，将 JEV 与十六个生成式及奖励模型评判者（GPT-4.1 至 GPT-6、Claude Sonnet~5、Gemini~3.1 Pro、Skywork-Reward-V2、PairRM）进行比较：
 
 \begin{itemize}
-  \item \textbf{普通偏好（RewardBench）：}JEV 92.2\% vs.\ GPT-6 93.5\%——相差在 1.3 个百分点以内，成本仅为 GPT-6 费用的 0.36\%，中位延迟为 0.15\,s vs.\ 1.9\,s。
-  \item \textbf{基于证据的事实性（HaluEval）：}JEV 87.5\% vs.\ GPT-6 86.7\%——JEV 领先，部分原因是低置信度样本对应标注错误的样本。
-  \item \textbf{困难正确性（JudgeBench）：}JEV 78.6\% vs.\ GPT-6 93.1\%——14.6 个百分点的差距集中在推理（68.4\% vs.\ 95.9\%）与编码上。这里有必要升级。
-  \item \textbf{风格对抗对（RM-Bench hard）：}JEV 74.8\% vs.\ GPT-6 94.6\%——JEV 会被精心撰写的错误答案误导；置信度无法可靠地标记这些错误。
+  % \item \textbf{Ordinary preference (RewardBench):} JEV 92.5\% vs.\ GPT-6 92.5\%, a tie, at 0.36\% of GPT-6's fee and 0.15\,s vs.\ 1.89\,s median latency.
+  \item \textbf{普通偏好（RewardBench）：}JEV 92.5\% 对 GPT-6 92.5\%，二者打平，成本仅为 GPT-6 费用的 0.36\%，中位延迟 0.15\,s 对 1.89\,s。
+  % \item \textbf{Evidence-grounded factuality (HaluEval):} JEV 87.3\% vs.\ GPT-6 88.4\%, so GPT-6 is ahead by 1.1 points; much of the benchmark's label noise sits among JEV's low-confidence items.
+  \item \textbf{基于证据的事实性（HaluEval）：}JEV 87.3\% 对 GPT-6 88.4\%，因此 GPT-6 领先 1.1 个百分点；该基准的标签噪声很大一部分位于 JEV 的低置信度样本中。
+  % \item \textbf{Difficult correctness (JudgeBench):} JEV 78.6\% vs.\ GPT-6 93.1\%---a 14.6-point gap concentrated in reasoning (logic puzzles: 68.4\% vs.\ 95.9\%) and coding. Escalation is warranted here.
+  \item \textbf{困难正确性（JudgeBench）：}JEV 78.6\% vs.\ GPT-6 93.1\%——14.6 个百分点的差距集中在推理（逻辑谜题：68.4\% 对 95.9\%）与编码上。这里有必要升级。
+  % \item \textbf{Style-adversarial pairs (RM-Bench hard~\cite{liu2024rmbench}):} JEV 76.6\% vs.\ GPT-6 90.1\%---JEV is misled by elaborately written wrong answers; confidence does not reliably flag these errors.
+  \item \textbf{风格对抗对（RM-Bench hard~\cite{liu2024rmbench}）：}JEV 76.6\% 对 GPT-6 90.1\%——JEV 会被精心撰写的错误答案误导；置信度无法可靠地标记这些错误。
 \end{itemize}
 
 \paragraph{置信度级联。}
-JEV 的关键性质是\textbf{置信度可以预测正确性}：准确率随 $q$ 单调上升，从 $q < 0.6$ 时的 47.7\% 上升到 $q = 1.0$ 时的 99.1\%。这支持一种冻结的级联策略：
+% JEV's key property is that \textbf{confidence predicts correctness}: accuracy generally rises with $q$, pooled over three benchmarks, from 55.1\% on the 214 items at $q < 0.6$ to 97.8\% on the 2,332 items at $q = 1.0$. This enables a frozen cascade policy:
+JEV 的关键性质是\textbf{置信度可以预测正确性}：总体而言准确率随 $q$ 上升；合并三个基准后，$q < 0.6$ 的 214 个样本为 55.1\%，$q = 1.0$ 的 2{,}332 个样本为 97.8\%。这支持一种冻结的级联策略：
 
 \begin{enumerate}
   \item 对每个样本运行 JEV（廉价、快速）。
@@ -939,7 +952,8 @@ JEV 的关键性质是\textbf{置信度可以预测正确性}：准确率随 $q$
   \item 若 $q < \tau$：升级给更强的 LLM 评判者。
 \end{enumerate}
 
-在 $\tau = 0.9$ 时，级联会升级 34\% 的样本，并以 GPT-6 费用的 57\% 保留了其 99\% 的准确率。对于成对判断，先以两种候选顺序分别运行，并在应用门控前对对齐后的概率取平均，可进一步降低顺序敏感性。
+% With $\tau = 0.9$ fixed before evaluation and each pair judged in both orders, the cascade hands 31\% of 1,610 held-out pairs to GPT-6, and its accuracy exceeds that of GPT-6 alone by 0.9 points while costing 41\% of GPT-6's fee. For pairwise judgments, running both candidate orders and averaging the aligned probabilities before applying the gate further reduces order-sensitivity.
+将 $\tau = 0.9$ 在评估前固定，并对每一对按两种顺序评判，级联把 1{,}610 个留出对中的 31\% 交给 GPT-6，准确率比单用 GPT-6 高 0.9 个百分点，成本仅为 GPT-6 的 41\%。对于成对判断，先以两种候选顺序分别运行，并在应用门控前对对齐后的概率取平均，可进一步降低顺序敏感性。
 
 \begin{keybox}[JEV-as-a-Judge 的适用边界]
 \begin{itemize}
@@ -948,11 +962,13 @@ JEV 的关键性质是\textbf{置信度可以预测正确性}：准确率随 $q$
   \item \textbf{始终升级：}推导检查、多步推理正确性、风格对抗对。
   \item \textbf{没有评判者可行：}无参考的散文评估——所有受测评判者的表现都接近随机。
 \end{itemize}
-\textbf{实用检查清单：}（1）~以两种顺序评判偏好对，并对对齐后的概率取平均。（2）~在本地留出集上拟合 $\tau$——它不会跨工作负载迁移。（3）~将无效输出计为错误。（4）~在部署前用风格对抗对验证级联。
+% \textbf{Practical checklist:} (1)~Judge preference pairs in both orders and average aligned probabilities. (2)~Fit $\tau$ on a local held-out set---it does not reliably transfer across workloads. (3)~Count invalid outputs as errors. (4)~Validate the cascade on style-adversarial pairs before deploying.
+\textbf{实用检查清单：}（1）~以两种顺序评判偏好对，并对对齐后的概率取平均。（2）~在本地留出集上拟合 $\tau$——它并不能可靠地跨工作负载迁移。（3）~将无效输出计为错误。（4）~在部署前用风格对抗对验证级联。
 \end{keybox}
 
 \begin{warningbox}[置信度不是证书]
-JEV 的置信度信号在其适用边界内表现良好，但在风格对抗对上会失效（错误检测 AUROC 为 0.770，而普通对为 0.869），在无参考散文上则接近随机（AUROC 0.518）。在信任该阈值之前，务必在能代表实际工作负载的样本上验证级联。
+% JEV's confidence signal works well inside its operating envelope but breaks down on style-adversarial pairs (error-detection AUROC 0.76 vs.\ 0.84 on style-matched pairs) and is near-random on reference-free prose (AUROC 0.50). Always validate the cascade on a sample representative of your actual workload before trusting the threshold.
+JEV 的置信度信号在其适用边界内表现良好，但在风格对抗对上会失效（错误检测 AUROC 为 0.76，而风格匹配对为 0.84），在无参考散文上则接近随机（AUROC 0.50）。在信任该阈值之前，务必在能代表实际工作负载的样本上验证级联。
 \end{warningbox}
 
 \section{评估陷阱}
@@ -1007,8 +1023,8 @@ JEV 的置信度信号在其适用边界内表现良好，但在风格对抗对�
 \subsection{评估中的 Goodhart 定律}
 \label{goodharts-law-in-evaluation}
 
-% Goodhart's Law states: \emph{``When a measure becomes a target, it ceases to be a good measure.''}~\cite{goodhart1984problems} In LLM evaluation, this manifests in several ways:
-Goodhart 定律指出：\emph{“当一个度量成为目标时，它就不再是好的度量。”}~\cite{goodhart1984problems} 在 LLM 评估中，这有多种体现：
+% Goodhart's Law, in a popular later paraphrase, states: \emph{``When a measure becomes a target, it ceases to be a good measure.''}~\cite{goodhart1984problems}~\cite{strathern1997improving} In LLM evaluation, this manifests in several ways:
+Goodhart 定律——按后来流传甚广的一种转述——指出：\emph{“当一个度量成为目标时，它就不再是好的度量。”}~\cite{goodhart1984problems}~\cite{strathern1997improving} 在 LLM 评估中，这有多种体现：
 
 \begin{itemize}
   % \item \textbf{Reward hacking:} Models trained with RLHF learn to exploit the reward model rather than genuinely improving. A model may learn to produce verbose, confident-sounding responses that score highly on the reward model but are factually incorrect.
@@ -1087,7 +1103,8 @@ LLM 的性能可能因评估 Prompt 的微小改动而剧烈变化（例如加�
 一种比基准污染更隐蔽的失效模式是\textbf{推理崩溃}：模型在一种表面形式下能正确解决问题，但当同一个问题在逻辑等价而句法不同的形式下出现时却失败。这不是知识缺口——模型“知道”答案——而是推理路径中的一种脆弱性，恰好被评估的表面形式触发。
 
 \paragraph{现象。}
-考虑一个模型：它能正确解答“如果 Alice 有 3 个苹果，给了 Bob 1 个，Alice 还有几个？”，但在“Bob 从 Alice 那里收到 1 个苹果，Alice 一开始有 3 个。Alice 还剩下几个苹果？”上失败。底层算术完全相同，只是叙述框架不同。对前沿模型的系统性研究发现，在语义等价但句法改写的题目上，准确率会下降 10--30 个百分点~\cite{mizrahi2024state}，这表明高基准分数可能反映的是对熟悉表面形式的模式匹配，而非稳健推理。
+% Mizrahi et al. show that paraphrasing the task instruction alone can substantially change both a model's absolute score and its rank relative to other models~\cite{mizrahi2024state}, suggesting that high benchmark scores may reflect pattern matching to familiar surface forms rather than robust reasoning.
+考虑一个模型：它能正确解答“如果 Alice 有 3 个苹果，给了 Bob 1 个，Alice 还有几个？”，但在“Bob 从 Alice 那里收到 1 个苹果，Alice 一开始有 3 个。Alice 还剩下几个苹果？”上失败。底层算术完全相同，只是叙述框架不同。Mizrahi 等人表明，仅对任务指令进行复述，就可能大幅改变模型的绝对得分以及它相对于其他模型的排名~\cite{mizrahi2024state}，这表明高基准分数可能反映的是对熟悉表面形式的模式匹配，而非稳健推理。
 
 \paragraph{为什么标准评估会漏掉它。}
 大多数基准以单一规范形式呈现每道题。一个在训练中见过类似表面形式的模型会取得高分，即使其推理很脆弱。第~\ref{benchmark-contamination}~节中的污染检测方法能捕捉逐字重叠，但捕捉不到表面形式过拟合。

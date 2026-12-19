@@ -82,3 +82,37 @@
 - **禁止无边界短词替换**：`时延` 本身是 `同时延迟` 的子串。若对 `时延` 做全局替换，会把“同时延迟”改成“同延迟迟”；第五轮曾出现该回归。应匹配独立词形（如“首 Token 时延”）或先加边界，替换后搜索 `延迟迟`、`同延迟` 复查。
 - **英文术语加词边界**：替换 `Agent`、`Prompt` 等短词时避免命中 `Agentic`、`Agents`、`Promptflow` 等更长词。
 - **替换后检查 diff**：扫描重复字、中文间空格、跨词断句与异常标点，并核对受影响 PDF 页面。
+
+
+## v1.5 新增章节与专题术语（2026-12-16）
+
+同步英文 v1.5 时，新章及新增小节按下列写法处理；仍以所在章节既有用法优先。
+
+| 英文 | 中文写法 / 处理 |
+|---|---|
+| System One Models / System 1 / System 2 | `System One 模型`（章标题《System One 模型：决策智能》）/ `System~1`、`System~2`；沿用第 8 章旧译，不新造“系统一/系统二” |
+| decision model / calibrated decision / calibration | 决策模型 / 校准决策 / 校准 |
+| typed probability distributions / typed decisions | 类型化概率分布 / 类型化决策 |
+| proper scoring rule / Brier score | 恰当评分规则 / Brier 分数 |
+| reranker / relevance fine-tuning / decision fine-tuning | 重排器 / 相关性微调 / 决策微调 |
+| LLM-as-Jev / JEV-as-a-Judge | 保留英文；`Jev`、`RLCD`、`RLCR`、`CLM` 保留 |
+| Synthetic Data Engines and Automated Curricula for Agentic RL | 章标题《面向智能体 RL 的合成数据引擎与自动化课程》 |
+| data engine / synthetic data / task and environment synthesis | 数据引擎 / 合成数据 / 任务与环境合成 |
+| programmatic verifier / verifier exploit / false pass | 程序化验证器 / 验证器漏洞利用 / 假通过 |
+| difficulty calibration / failure-driven curriculum / self-play | 难度校准 / 失败驱动的课程 / 自博弈 |
+| proposer / solver / distribution collapse / model collapse | 提议者 / 求解者 / 分布坍缩 / 模型坍缩 |
+| contamination / decontamination / deduplication | 污染 / 去污染 / 去重 |
+| Context Engineering and Enterprise Semantics | 章标题《上下文工程与企业语义》 |
+| context assembly / semantic layer / governed metrics | 上下文装配 / 语义层 / 受治理的指标 |
+| ontology / knowledge graph / ontology matching / shared world model | 本体 / 知识图谱 / 本体匹配 / 共享世界模型 |
+| Durable Agent Runtimes and Production AgentOps | 章标题《持久化 Agent 运行时与生产级 AgentOps》 |
+| durable execution / replay / idempotent side effects / checkpointing | 持久化执行 / 重放 / 幂等副作用 / 检查点 |
+| chaos engineering / fault injection / release engineering | 混沌工程 / 故障注入 / 发布工程 |
+| FinOps / SLO / observability / incident response | `FinOps`、`SLO` 保留英文 / 可观测性 / 事件响应 |
+| harness continual learning / model-driven context management / Freehand | harness 持续学习 / 模型驱动的上下文管理 / `Freehand` 保留 |
+| self-improvement memory / end-of-conversation compaction / single-action compaction | 自我改进记忆 / 对话结束压缩 / 单动作压缩 |
+| cache-to-cache communication / coordinator-executor prompt optimization | 缓存到缓存通信（C2C）/ 协调者—执行者 Prompt 优化（CEPO） |
+| Dev-Primitives / HERMES / Harness-R1 / HarnessTax | 保留英文名称 |
+
+- 新增章标题及缩写条目以 `book.tex` 实际译文为准；`C2C`、`CEPO`、`EoCC`、`LSA`、`MTP`、`NTP`、`RLM`、`SAC`、`SIM` 与本体/运维类缩写的首现中文见 `book.tex` 缩略语表。
+- 严禁对 `第 N 章` 做无序全局替换：v1.5 的章号顺延是多对一映射（例如旧 9→10、旧 10→11…），脚本替换必须一次性映射并人工抽查 GAS 关联框、测验“复习”行与速查表。

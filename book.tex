@@ -117,7 +117,7 @@
 \hypersetup{
   pdftitle={智能体 AI 漫游指南：从基础到系统},
   pdfauthor={Haggai Roitman（原著）；Jiancong Zhu（中文翻译）},
-  pdfsubject={The Hitchhiker's Guide to Agentic AI 中文版（对应英文 Version 1.4，arXiv:2606.24937v3）},
+  pdfsubject={The Hitchhiker's Guide to Agentic AI 中文版（对应英文 Version 1.5，arXiv:2606.24937v4）},
   pdfkeywords={智能体 AI, Agentic AI, 大语言模型, LLM, 强化学习, RAG, MCP, 图工程}
 }
 % --- Running headers ---
@@ -310,7 +310,7 @@
 \vspace{0.5cm}
 {\large 2026\par}
 \vfill
-{\normalsize Version 1.4\par}
+{\normalsize Version 1.5\par}
 \vspace{1cm}
 \end{titlepage}
 
@@ -376,7 +376,7 @@
 
 Dr.\ Dafna Sheinwald 的离世，意味着计算机科学领域失去了一位真正的远见者——她以数十年的研究，默默构筑了现代数字生活的基石。作为 IBM Research——海法实验室（Haifa Lab）的资深研究员，Sheinwald 博士在计算领域的各个方向之间从容穿行，解决了那些深刻而复杂的数学与架构问题，塑造了人类存储、检索与交互信息的方式。
 
-她一生对智识卓越的追求，始于学术史上的巅峰之地。她在 Technion——以色列理工学院获得理学博士学位（Doctor of Science, D.Sc.），博士研究深深扎根于信息论与数据压缩。她曾与传奇的 Abraham Lempel 和 Jacob Ziv——全球尊崇的信息论奠基人——并肩研究，掌握了关于数据如何被组织、约简与传输的基础数学。这段非凡的学术谱系，赋予她一套深刻而世界级的分析框架，而她在余下的职业生涯中将其发挥到了极致。
+她一生对智识卓越的追求，始于学术史上的巅峰之地。她在 Technion——以色列理工学院获得理学博士学位（Doctor of Science, D.Sc.），博士研究深深扎根于信息论与数据压缩。她曾与传奇的 Abraham Lempel 和 Jacob Ziv——全球尊崇的通用数据压缩先驱——并肩研究，掌握了关于数据如何被组织、约简与传输的基础数学。这段非凡的学术谱系，赋予她一套深刻而世界级的分析框架，而她在余下的职业生涯中将其发挥到了极致。
 
 21 世纪初，互联网正经历第一次大规模扩张，Sheinwald 博士将这些信息论的核心概念应用于全球网络协议。她参与合著的基础性工作——包括 IETF RFC 3385 标准——确保海量数据流经由 IP 网络穿越全球时能够完好无损地抵达，并由她优雅的增量式差错校验计算保护，免受损坏。随着技术演进，她的好奇心也不断延伸。她转向高级信息检索，并在近年为 Unitxt 等开源工具包以及面向大语言模型（LLM）的数据准备框架做出了重要贡献。
 
@@ -408,24 +408,24 @@ Sheinwald 博士留下的遗产，是安静而坚定的奉献。她代表了现�
 % Over the following years, I tracked each wave of AI progress as it arrived: neural networks and heuristic search for combinatorial optimization; deep learning and representation learning; information retrieval and personalization at scale; and most recently, the revolution of large language models. Each wave brought powerful new tools, but the dream remained the same: systems that \emph{understand}, \emph{reason}, and \emph{act} autonomously in complex environments.
 在随后的岁月里，我亲历了 AI 进步的每一次浪潮：用于组合优化的神经网络与启发式搜索；深度学习与表征学习；大规模信息检索与个性化；以及最近的大语言模型革命。每一波浪潮都带来强大的新工具，但梦想始终未变：构建能在复杂环境中自主\emph{理解}、\emph{推理}与\emph{行动}的系统。
 
-% What makes 2024--2026 remarkable is that these threads have finally converged. LLMs provide the language understanding and generation; reinforcement learning teaches them to reason and align with human intent; tool-use protocols (MCP) give them hands to act in the world; and agent orchestration frameworks provide the coordination layer that JADE envisioned twenty years ago---now powered by foundation models instead of hand-coded ontologies. This guide is, in many ways, the reference I wish I had at each step of that journey.
-2024--2026 年之所以非凡，是因为这些线索终于汇合在一起。LLM 提供语言理解与生成能力；强化学习教会它们推理并与人类意图对齐；工具使用协议（Model Context Protocol, MCP）赋予它们在世界中行动的“手”；智能体编排框架提供了二十年前 JADE 曾设想过的协作层——只是现在由基础模型驱动，而非手工编写的本体。在很多意义上，本指南正是我希望自己在那段旅程的每一步都能拥有的参考。
+% What makes 2024--2026 remarkable is that these threads have finally converged. LLMs provide the language understanding and generation; reinforcement learning teaches them to reason and align with human intent; tool-use protocols (MCP~\cite{anthropic-mcp-2024}) give them hands to act in the world; and agent orchestration frameworks provide the coordination layer that JADE envisioned twenty years ago---now powered by foundation models instead of hand-coded ontologies. This guide is, in many ways, the reference I wish I had at each step of that journey.
+2024--2026 年之所以非凡，是因为这些线索终于汇合在一起。LLM 提供语言理解与生成能力；强化学习教会它们推理并与人类意图对齐；工具使用协议（Model Context Protocol, MCP）~\cite{anthropic-mcp-2024}赋予它们在世界中行动的“手”；智能体编排框架提供了二十年前 JADE 曾设想过的协作层——只是现在由基础模型驱动，而非手工编写的本体。在很多意义上，本指南正是我希望自己在那段旅程的每一步都能拥有的参考。
 
 \section*{2026 年的全景}
 \label{the-landscape-in-2026}
 
-% The journey to today’s agentic AI systems spans three decades of compounding breakthroughs across architecture, training, and deployment:
-通向今天智能体 AI 系统的旅程，横跨三十年间在架构、训练与部署上不断累积的突破：
+% The journey to today’s agentic AI systems spans nearly a decade of compounding breakthroughs across architecture, training, and deployment:
+通向今天智能体 AI 系统的旅程，横跨近十年在架构、训练与部署上不断累积的突破：
 
 \begin{enumerate}
-  % \item \textbf{Architectural foundations (2017--2020)}: The Transformer~\cite{vaswani2017attention} introduced self-attention as a universal sequence-processing primitive. Scaling laws revealed that larger models trained on more data reliably improve. GPT-2 and GPT-3 demonstrated that decoder-only transformers, scaled sufficiently, become capable few-shot learners.
-  \item \textbf{架构基础（2017--2020）}：Transformer~\cite{vaswani2017attention} 把 self-attention 引入为一种通用的序列处理原语。Scaling Laws 揭示：用更多数据训练的更大模型会稳定地变好。GPT-2 与 GPT-3 证明，仅 decoder 结构的 Transformer 在足够规模化之后，会成为有能力的 few-shot learner。
-  % \item \textbf{Systems and efficiency (2020--2023)}: FlashAttention~\cite{dao2022flashattention} made training 2--4$\times$ faster by eliminating memory bottlenecks. LoRA~\cite{hu2021lora} enabled fine-tuning 70B+ models on a single node. Mixture-of-Experts (MoE) decoupled model capacity from compute cost. Inference engines like vLLM brought throughput within reach of real-time applications.
-  \item \textbf{系统与效率（2020--2023）}：FlashAttention~\cite{dao2022flashattention} 通过消除显存瓶颈让训练加速 2--4$\times$。LoRA~\cite{hu2021lora} 让在单个节点上微调 70B+ 模型成为可能。专家混合（Mixture-of-Experts, MoE）将模型容量与算力成本解耦。vLLM 这类推理引擎把吞吐量带到了实时应用可触及的范围。
+  % \item \textbf{Architectural foundations (2017--2020)}: The Transformer~\cite{vaswani2017attention} introduced self-attention as a universal sequence-processing primitive. Scaling laws~\cite{kaplan2020scaling,hoffmann2022chinchilla} revealed that larger models trained on more data reliably improve. GPT-2~\cite{radford2019gpt2} and GPT-3~\cite{brown2020language} demonstrated that decoder-only transformers, scaled sufficiently, become capable few-shot learners.
+  \item \textbf{架构基础（2017--2020）}：Transformer~\cite{vaswani2017attention} 把 self-attention 引入为一种通用的序列处理原语。Scaling Laws~\cite{kaplan2020scaling,hoffmann2022chinchilla} 揭示：用更多数据训练的更大模型会稳定地变好。GPT-2~\cite{radford2019gpt2} 与 GPT-3~\cite{brown2020language} 证明，仅 decoder 结构的 Transformer 在足够规模化之后，会成为有能力的 few-shot learner。
+  % \item \textbf{Systems and efficiency (2020--2023)}: Flash Attention~\cite{dao2022flashattention} made training 2--4$\times$ faster by eliminating memory bottlenecks. LoRA~\cite{hu2022lora} enabled fine-tuning 70B+ models on a single node. Mixture-of-Experts (MoE)~\cite{shazeer2017outrageously,fedus2022switch} decoupled model capacity from compute cost. Inference engines like vLLM~\cite{kwon2023efficient} brought throughput within reach of real-time applications.
+  \item \textbf{系统与效率（2020--2023）}：FlashAttention~\cite{dao2022flashattention} 通过消除显存瓶颈让训练加速 2--4$\times$。LoRA~\cite{hu2022lora} 让在单个节点上微调 70B+ 模型成为可能。专家混合（Mixture-of-Experts, MoE）~\cite{shazeer2017outrageously,fedus2022switch} 将模型容量与算力成本解耦。vLLM~\cite{kwon2023efficient} 这类推理引擎把吞吐量带到了实时应用可触及的范围。
   % \item \textbf{Alignment via RL (2022--2024)}: RLHF~\cite{ouyang2022training} transformed capable-but-unhelpful base models into useful assistants --- the recipe behind ChatGPT. DPO~\cite{rafailov2023direct} collapsed the reward model and RL loop into a single supervised loss, democratizing alignment. Variants proliferated: KTO~\cite{ethayarajh2024kto}, IPO~\cite{azar2024general}, ORPO~\cite{hong2024orpo}, GRPO~\cite{shao2024deepseekmath}.
   \item \textbf{基于 RL 的对齐（2022--2024）}：RLHF~\cite{ouyang2022training} 把“有能力但不实用”的 base 模型变成了真正有用的助手——这正是 ChatGPT 背后的配方。DPO~\cite{rafailov2023direct} 把 reward 模型与 RL 循环压缩成单一的监督 loss，降低了对齐的门槛。变体随之涌现：KTO~\cite{ethayarajh2024kto}、IPO~\cite{azar2024general}、ORPO~\cite{hong2024orpo}、GRPO~\cite{shao2024deepseekmath}。
-  % \item \textbf{Reasoning and autonomy (2024--2026)}: DeepSeek-R1~\cite{deepseek2025r1} and OpenAI’s o1/o3 demonstrated that RL could teach \emph{reasoning itself} --- models spontaneously discover chain-of-thought, backtracking, and self-verification. Simultaneously, the Model Context Protocol (MCP) standardized tool access, Agent-to-Agent (A2A) enabled inter-agent communication, and production-grade orchestration frameworks matured.
-  \item \textbf{推理与自主（2024--2026）}：DeepSeek-R1~\cite{deepseek2025r1} 与 OpenAI 的 o1/o3 证明：RL 可以教会模型\emph{推理本身}——模型自发地发现思维链（Chain-of-Thought，CoT）、回溯与自我验证。与此同时，Model Context Protocol (MCP) 统一了工具访问、智能体到智能体（Agent-to-Agent, A2A）使智能体间通信成为可能，生产级编排框架也走向成熟。
+  % \item \textbf{Reasoning and autonomy (2024--2026)}: DeepSeek-R1~\cite{deepseek2025r1} and OpenAI’s o1/o3~\cite{openai2024o1,openai2025o3} demonstrated that RL could teach \emph{reasoning itself} --- models spontaneously discover chain-of-thought, backtracking, and self-verification. Simultaneously, the Model Context Protocol (MCP)~\cite{anthropic-mcp-2024} standardized tool access, Agent-to-Agent (A2A)~\cite{google-a2a-2025} enabled inter-agent communication, and production-grade orchestration frameworks matured.
+  \item \textbf{推理与自主（2024--2026）}：DeepSeek-R1~\cite{deepseek2025r1} 与 OpenAI 的 o1/o3~\cite{openai2024o1,openai2025o3} 证明：RL 可以教会模型\emph{推理本身}——模型自发地发现思维链（Chain-of-Thought，CoT）、回溯与自我验证。与此同时，Model Context Protocol (MCP)~\cite{anthropic-mcp-2024} 统一了工具访问、智能体到智能体（Agent-to-Agent, A2A）~\cite{google-a2a-2025} 使智能体间通信成为可能，生产级编排框架也走向成熟。
 \end{enumerate}
 
 \section*{本指南的目标读者}
@@ -441,8 +441,8 @@ Sheinwald 博士留下的遗产，是安静而坚定的奉献。她代表了现�
   \item \textbf{应用研究者}：为其特定领域评估架构、微调策略与 RL 方法。
   % \item \textbf{Agent developers} building production systems who need orchestration patterns, memory architectures, tool integration (MCP), and multi-agent coordination (A2A).
   \item \textbf{Agent 开发者}：构建生产系统，需要编排模式、记忆架构、工具集成（MCP）以及多智能体协作（A2A）。
-  % \item \textbf{Systems engineers} responsible for training infrastructure, GPU clusters, distributed training, and inference deployment.
-  \item \textbf{系统工程师}：负责训练基础设施、GPU 集群、分布式训练与推理部署。
+  % \item \textbf{Systems engineers} responsible for training infrastructure, GPU clusters, distributed training, inference deployment, and the durable runtimes and day-to-day operation of long-running agents.
+  \item \textbf{系统工程师}：负责训练基础设施、GPU 集群、分布式训练与推理部署，以及长时运行 Agent 的持久化运行时与日常运维。
   % \item \textbf{Technical leaders} making architectural and resourcing decisions across the full stack.
   \item \textbf{技术负责人}：需要在全栈层面做出架构与资源决策。
 \end{itemize}
@@ -459,43 +459,49 @@ Sheinwald 博士留下的遗产，是安静而坚定的奉献。她代表了现�
 \begin{itemize}
   % \item \textbf{Understand LLM internals} --- attention mechanisms, positional encodings, MoE routing, FlashAttention, and why architectural choices matter for downstream capability.
   \item \textbf{理解 LLM 内部机制}——注意力机制、位置编码、MoE 路由、FlashAttention，以及架构选择为何会影响下游能力。
-  % \item \textbf{Reason about systems} --- GPU memory budgets, distributed training strategies (FSDP, tensor/pipeline parallelism), inference optimization, and production deployment with vLLM.
-  \item \textbf{对系统进行推理}——GPU 显存预算、分布式训练策略（FSDP、张量/流水线并行）、推理优化，以及用 vLLM 进行生产部署。
-  % \item \textbf{Train and fine-tune efficiently} --- LoRA/QLoRA, quantization, knowledge distillation, optimizer selection, and learning rate scheduling.
-  \item \textbf{高效训练与微调}——LoRA/QLoRA、量化、知识蒸馏、优化器选择以及学习率调度。
+  % \item \textbf{Reason about systems} --- GPU memory budgets, distributed training strategies (FSDP~\cite{zhao2023pytorch}, tensor/pipeline parallelism~\cite{shoeybi2019megatron,huang2019gpipe}), inference optimization, and production deployment with vLLM.
+  \item \textbf{对系统进行推理}——GPU 显存预算、分布式训练策略（FSDP~\cite{zhao2023pytorch}、张量/流水线并行~\cite{shoeybi2019megatron,huang2019gpipe}）、推理优化，以及用 vLLM 进行生产部署。
+  % \item \textbf{Train and fine-tune efficiently} --- LoRA/QLoRA~\cite{hu2022lora,dettmers2023qlora}, quantization, knowledge distillation~\cite{hinton2015distilling}, optimizer selection, and learning rate scheduling.
+  \item \textbf{高效训练与微调}——LoRA/QLoRA~\cite{hu2022lora,dettmers2023qlora}、量化、知识蒸馏~\cite{hinton2015distilling}、优化器选择以及学习率调度。
   % \item \textbf{Align models with human preferences} --- implement RLHF/DPO/GRPO/KTO pipelines, debug reward hacking and mode collapse, choose the right algorithm among 20+ methods.
   \item \textbf{将模型与人类偏好对齐}——实现 RLHF/DPO/GRPO/KTO 流水线、调试 reward hacking 与 mode collapse，并在 20+ 种方法中选出合适的算法。
-  % \item \textbf{Build reasoning models} --- understand how DeepSeek-R1, o1/o3, and QwQ discover chain-of-thought through RL without explicit demonstrations.
-  \item \textbf{构建推理模型}——理解 DeepSeek-R1、o1/o3 与 QwQ 如何在没有显式示范的情况下，通过 RL 发现思维链。
+  % \item \textbf{Build reasoning models} --- understand how DeepSeek-R1, o1/o3, and QwQ~\cite{qwen2024qwq} discover chain-of-thought through RL without explicit demonstrations.
+  \item \textbf{构建推理模型}——理解 DeepSeek-R1、o1/o3 与 QwQ~\cite{qwen2024qwq} 如何在没有显式示范的情况下，通过 RL 发现思维链。
   % \item \textbf{Architect agentic systems} --- select orchestration patterns, design memory, integrate tools via MCP, coordinate agents via A2A, evaluate with production benchmarks.
   \item \textbf{构建智能体系统的架构}——选择编排模式、设计记忆、通过 MCP 集成工具、通过 A2A 协调智能体，并以生产级基准进行评估。
-  % \item \textbf{Evaluate rigorously} --- apply appropriate metrics, benchmarks, and LLM-as-Judge patterns for both model quality and agent capability.
-  \item \textbf{严谨地做评估}——对模型质量与智能体能力应用合适的指标、基准与 LLM-as-Judge 模式。
+  % \item \textbf{Generate training data for agents}: synthesize tasks, executable environments and verifiers, calibrate task difficulty, and keep self-play from collapsing or gaming its rewards.
+  \item \textbf{为 Agent 生成训练数据}：合成任务、可执行环境与验证器，校准任务难度，并防止自博弈发生坍缩或钻自己奖励的空子。
+  % \item \textbf{Ground agents in enterprise meaning}: assemble context deliberately, expose governed metrics through semantic layers, and use ontologies and shared definitions so that agents compute the right numbers.
+  \item \textbf{让 Agent 扎根于企业语义}：有意识地装配上下文，通过语义层暴露受治理的指标，并使用本体与共享定义，使 Agent 计算出正确的数字。
+  % \item \textbf{Run agents in production}: durable execution with replay and idempotent side effects, fault injection, safe releases of prompt, tool and model changes, cost control, and SLOs for non-deterministic systems.
+  \item \textbf{在生产环境中运行 Agent}：带重放与幂等副作用的持久化执行、故障注入、安全发布 Prompt、工具与模型变更、成本控制，以及面向非确定性系统的 SLO。
+  % \item \textbf{Evaluate rigorously} --- apply appropriate metrics, benchmarks, and LLM-as-Judge~\cite{zheng2023judging} patterns for both model quality and agent capability.
+  \item \textbf{严谨地做评估}——对模型质量与智能体能力应用合适的指标、基准与 LLM-as-Judge~\cite{zheng2023judging} 模式。
 \end{itemize}
 
 \section*{本指南的组织方式}
 \label{how-this-guide-is-organized}
 
-% The guide spans 30 chapters organized in six parts:
-本指南共 31 章，按六个部分组织：
+% The guide spans 35 chapters organized in six parts, plus an appendix of mathematical background:
+本指南共 35 章，按六个部分组织，另附数学背景附录：
 
 \begin{enumerate}
-  % \item \textbf{Part I --- Foundations} (Chapters 1--3): LLM architecture and optimization (transformers, attention, positional encodings, FlashAttention, LoRA, MoE), systems foundations (GPU hierarchies, distributed training, vLLM), and classical RL theory (MDPs, policy gradients, actor-critic).
-  \item \textbf{第一部分——基础}（第 1--3 章）：LLM 架构与优化（Transformer、attention、位置编码、FlashAttention、LoRA、MoE）、系统基础（GPU 层级、分布式训练、vLLM），以及经典 RL 理论（MDP、policy gradient、actor-critic）。
-  % \item \textbf{Part II --- RL Methods for LLMs} (Chapters 4--12): The complete RL-for-LLMs toolkit. RL foundations for language models, then full mathematical treatment of PPO, DPO, GRPO, and preference optimization variants (Online DPO, KTO, IPO, ORPO, SimPO), reward model training, SFT best practices, system architecture at scale, and agentic training with trajectory-level RL.
-  \item \textbf{第二部分——面向 LLM 的 RL 方法}（第 4--12 章）：完整的“面向 LLM 的 RL”工具箱。先介绍语言模型的 RL 基础，再完整地数学化处理 PPO、DPO、GRPO 与偏好优化变体（Online DPO、KTO、IPO、ORPO、SimPO）、reward 模型训练、SFT 最佳实践、大规模系统架构，以及基于轨迹级 RL 的智能体训练。
-  % \item \textbf{Part III --- Reasoning} (Chapter 13): Large reasoning models --- DeepSeek-R1, OpenAI o1/o3/o4-mini, QwQ --- how RL discovers chain-of-thought, MCTS, process reward models, and test-time compute scaling.
-  \item \textbf{第三部分——推理}（第 13 章）：大型推理模型——DeepSeek-R1、OpenAI o1/o3/o4-mini、QwQ——RL 如何发现思维链、MCTS、过程奖励模型（Process Reward Model, PRM）与测试时算力扩展（Test-Time Scaling）。
-  % \item \textbf{Part IV --- Evaluation} (Chapter 14): Comprehensive LLM evaluation methodology --- metrics, LLM-as-Judge, human annotation, benchmark suites, contamination detection, and agentic evaluation.
-  \item \textbf{第四部分——评估}（第 14 章）：全面的 LLM 评估方法论——指标、LLM-as-Judge、人工标注、基准套件、污染检测、智能体评估，以及问题改写下的推理崩溃（reasoning collapse under reformulation）。
-  % \item \textbf{Part V --- Agentic AI} (Chapters 15--28): The complete agentic stack --- introduction to agentic AI, RAG and retrieval, memory systems (including bi-temporal fact management and agent dreaming), orchestration and context management, loop engineering (including cognitive escalation), graph engineering, design patterns (including agentic security, red teaming, and agent gateway infrastructure), agentic environments and benchmarks (including non-deterministic evaluation, legal and regulatory considerations), Model Context Protocol (MCP), agent skills (including self-evolving agents), Agent-to-Agent communication (A2A), multi-agent systems (including process-centric architectures), development frameworks, and agentic UI.
-  \item \textbf{第五部分——智能体 AI}（第 15--28 章）：完整的智能体技术栈——智能体 AI 简介、检索增强生成（Retrieval-Augmented Generation, RAG）与检索、记忆系统（包括双时间事实管理与智能体“做梦”）、编排与上下文管理、循环工程（包括认知升级）、图工程（Graph Engineering）、设计模式（包括智能体安全、红队测试与智能体网关基础设施）、智能体环境与基准（包括非确定性评估、法律与监管考量）、Model Context Protocol (MCP)、Agent Skills（包括自进化智能体）、Agent-to-Agent (A2A) 通信、多智能体系统（包括以流程为中心的架构）、开发框架以及 Agentic UI。
-  % \item \textbf{Part VI --- Assessment \& Reference} (Chapters 29--31): 118 detailed quiz questions with comprehensive answers spanning all topics, a quick-reference chapter consolidating key equations, API references, and failure mode diagnostics, and a conclusion with future directions.
-  \item \textbf{第六部分——自测与参考}（第 29--31 章）：覆盖全部主题的 118 道详细测验题与完整解答；一章快速参考，整合关键公式、API 参考与失败模式诊断；以及关于未来方向的总结。
+  % \item \textbf{Part I --- Foundations} (Chapters 1--3): LLM architecture and optimization (transformers, attention, positional encodings, Flash Attention, LoRA, MoE), systems foundations (GPU hierarchies, distributed training, vLLM), and classical RL theory~\cite{sutton2018reinforcement} (MDPs, policy gradients, actor-critic).
+  \item \textbf{第一部分——基础}（第 1--3 章）：LLM 架构与优化（Transformer、attention、位置编码、FlashAttention、LoRA、MoE）、系统基础（GPU 层级、分布式训练、vLLM），以及经典 RL 理论~\cite{sutton2018reinforcement}（MDP、policy gradient、actor-critic）。
+  % \item \textbf{Part II --- RL Methods for LLMs} (Chapters \ref{rl-foundations-for-language-models}--\ref{ch:synthetic-curricula}): The complete RL-for-LLMs toolkit. RL foundations for language models, then full mathematical treatment of PPO~\cite{schulman2017proximal}, DPO, GRPO, and preference optimization variants (Online DPO~\cite{guo2024direct}, KTO, IPO, ORPO, SimPO~\cite{meng2024simpo}), reward model training, SFT best practices, system architecture at scale, agentic training with trajectory-level RL, and synthetic data engines and automated curricula that produce the tasks, environments and verifiers agentic RL learns from. Chapter~9 covers System One Models: calibrated decision training (RLCR~\cite{damani2025rlcr}, Jev/RLCD~\cite{almeida2026jev}, CLM~\cite{kwok2026clm}), post-hoc calibration, and the LLM-as-Jev pattern~\cite{llmasjev2026}.
+  \item \textbf{第二部分——面向 LLM 的 RL 方法}（第~\ref{rl-foundations-for-language-models}--\ref{ch:synthetic-curricula} 章）：完整的“面向 LLM 的 RL”工具箱。先介绍语言模型的 RL 基础，再完整地数学化处理 PPO~\cite{schulman2017proximal}、DPO、GRPO 与偏好优化变体（Online DPO~\cite{guo2024direct}、KTO、IPO、ORPO、SimPO~\cite{meng2024simpo}）、reward 模型训练、SFT 最佳实践、大规模系统架构、带轨迹级 RL 的智能体训练，以及产出智能体 RL 所学习之任务、环境与验证器的合成数据引擎和自动化课程。第~9 章讨论 System One 模型：校准决策训练（RLCR~\cite{damani2025rlcr}、Jev/RLCD~\cite{almeida2026jev}、CLM~\cite{kwok2026clm}）、事后校准与 LLM-as-Jev 模式~\cite{llmasjev2026}。
+  % \item \textbf{Part III --- Reasoning} (Chapter \ref{sec:rl_reasoning}): Large reasoning models --- DeepSeek-R1, OpenAI o1/o3/o4-mini, QwQ --- how RL discovers chain-of-thought, MCTS~\cite{kocsis2006bandit}, process reward models~\cite{lightman2023lets}, and test-time compute scaling.
+  \item \textbf{第三部分——推理}（第~\ref{sec:rl_reasoning} 章）：大型推理模型——DeepSeek-R1、OpenAI o1/o3/o4-mini、QwQ——RL 如何发现思维链、MCTS~\cite{kocsis2006bandit}、过程奖励模型（Process Reward Model, PRM）~\cite{lightman2023lets}与测试时算力扩展（Test-Time Scaling）。
+  % \item \textbf{Part IV --- Evaluation} (Chapter \ref{sec:llm-evaluation}): Comprehensive LLM evaluation methodology --- metrics, LLM-as-Judge, human annotation, benchmark suites, contamination detection, agentic evaluation, and reasoning collapse under reformulation.
+  \item \textbf{第四部分——评估}（第~\ref{sec:llm-evaluation} 章）：全面的 LLM 评估方法论——指标、LLM-as-Judge、人工标注、基准套件、污染检测、智能体评估，以及问题改写下的推理崩溃（reasoning collapse under reformulation）。
+  % \item \textbf{Part V --- Agentic AI} (Chapters \ref{introduction-to-agentic-ai}--\ref{sec:agentic-ui}): The complete agentic stack --- introduction to agentic AI, RAG and retrieval, memory systems (including bi-temporal fact management and agent dreaming~\cite{lin2025sleeptime,autodreamer2025}), context engineering and enterprise semantics (semantic layers, ontologies and shared definitions), orchestration and context management, loop engineering (including cognitive escalation), graph engineering, design patterns (including agentic security, red teaming, and agent gateway infrastructure), agentic environments and benchmarks (including non-deterministic evaluation, legal and regulatory considerations), Model Context Protocol (MCP), agent skills (including self-evolving agents), Agent-to-Agent communication (A2A), multi-agent systems (including process-centric architectures), development frameworks, durable agent runtimes and production AgentOps, and agentic UI.
+  \item \textbf{第五部分——智能体 AI}（第~\ref{introduction-to-agentic-ai}--\ref{sec:agentic-ui} 章）：完整的智能体技术栈——智能体 AI 简介、检索增强生成（Retrieval-Augmented Generation, RAG）与检索、记忆系统（包括双时间事实管理与智能体“做梦”~\cite{lin2025sleeptime,autodreamer2025}）、上下文工程与企业语义（语义层、本体与共享定义）、编排与上下文管理、循环工程（包括认知升级）、图工程（Graph Engineering）、设计模式（包括智能体安全、红队测试与智能体网关基础设施）、智能体环境与基准（包括非确定性评估、法律与监管考量）、模型上下文协议（Model Context Protocol, MCP）、Agent 技能（Skills）（包括自进化智能体）、智能体到智能体通信（Agent-to-Agent, A2A）、多智能体系统（包括以流程为中心的架构）、开发框架、持久化 Agent 运行时与生产级 AgentOps，以及 Agentic UI。
+  % \item \textbf{Part VI --- Assessment \& Reference} (Chapters \ref{quiz-questions-detailed-answers}--\ref{ch:conclusion}): 138 detailed quiz questions with comprehensive answers spanning all topics, a quick-reference chapter consolidating key equations, API references, and failure mode diagnostics, and a conclusion with future directions.
+  \item \textbf{第六部分——自测与参考}（第~\ref{quiz-questions-detailed-answers}--\ref{ch:conclusion} 章）：覆盖全部主题的 138 道详细测验题与完整解答；一章快速参考，整合关键公式、API 参考与失败模式诊断；以及关于未来方向的总结。
 \end{enumerate}
 
-% The guide includes 118 detailed quiz questions with comprehensive answers spanning all topics, plus a quick-reference chapter consolidating key equations, API references, and failure mode diagnostics.
-本指南包含 118 道详细测验题及覆盖所有主题的完整解答，并附带一章整合关键公式、API 参考与失败模式诊断的快速参考。
+% The guide includes 138 detailed quiz questions with comprehensive answers spanning all topics, plus a quick-reference chapter consolidating key equations, API references, and failure mode diagnostics.
+本指南包含 138 道详细测验题及覆盖所有主题的完整解答，并附带一章整合关键公式、API 参考与失败模式诊断的快速参考。
 
 \section*{设计哲学}
 \label{design-philosophy}
@@ -534,178 +540,110 @@ Sheinwald 博士留下的遗产，是安静而坚定的奉献。她代表了现�
 --- \emph{Haggai Roitman，2026}
 
 \newpage
-\section*{1.4 版新增内容}
-\label{whats-new-v14}
+\section*{1.5 版新增内容}
+\label{whats-new-v15}
 
-% Version 1.4 adds twenty-five new topics, a new chapter, a new running use case, and expands several existing sections, reflecting the continued rapid development of agentic AI through mid-2026. All additions are new material; no existing content was modified.
-1.4 版新增了二十五个主题、一个新章节、一个全新的贯穿案例，并扩充了若干既有小节，反映截至 2026 年中智能体 AI 的持续快速发展。所有新增内容均为新材料，未修改任何既有内容。
+% Version 1.5 restructures the calibrated decision training material from v1.4 into a dedicated Chapter~9, adds ten new topics across six chapters, and expands several existing sections, reflecting the continued rapid development of agentic AI training methods, harness engineering, and the theoretical foundations of alignment and reasoning. It also adds fifteen further recent works across ten chapters, with the largest additions in the architecture, harness and multi-agent material, and points readers of the System One chapter to the companion guide on fast decision models~\cite{roitman2026system1guide}. Finally, it adds three new chapters, on synthetic data engines and curricula for agentic RL, on context engineering and enterprise semantics, and on durable agent runtimes and production AgentOps; chapter numbers from Chapter~9 onward shift accordingly.
+1.5 版把 v1.4 中的校准决策训练材料重组为独立的第~9 章，在六章中新增十个主题并扩充若干既有小节，反映了智能体 AI 训练方法、harness 工程以及对齐与推理理论基础的持续快速发展。本版还在十章中补充了十五项近期工作，其中架构、harness 与多智能体部分的增补最多，并提示 System One 章的读者参阅关于快速决策模型的配套指南~\cite{roitman2026system1guide}。最后，本版新增三章：面向智能体 RL 的合成数据引擎与课程、上下文工程与企业语义、持久化 Agent 运行时与生产级 AgentOps；自第~9 章起的章号相应顺延。
 
 \begin{description}
-  % \item[Running Use Case --- Guardian Angel System (GAS):]~
-  \item[贯穿案例——守护天使系统（Guardian Angel System, GAS）：]~
+  \item[第 9 章——System One 模型：决策智能（由 v1.4 重组）：]
+    原载于 v1.4 第~8 章的 RLCR、Jev/RLCD 与 CLM 材料被抽出并重组为自包含的一章。新章以 Kahneman 的 System~1/System~2 框架~\cite{kahneman2011thinking} 为统一视角，加入 LLM-as-Jev 发现~\cite{llmasjev2026}（从冻结 LLM 读取简短选项标识符的概率即可在零训练下得到校准决策）以及部署对比表。第~8 章保留简短的提前引用。
     \begin{itemize}
-      % \item \textbf{Guardian Angel System (GAS)} --- a new end-to-end running example woven throughout the book. GAS is a five-agent glucose-monitoring assistant for diabetic patients, built with LangGraph, FAISS-backed RAG, and a safety-critic architecture. Every chapter includes a \emph{GAS Connection} box that maps the chapter's algorithms directly to the GAS implementation in \texttt{capstone\_gas/gas\_system.py}, giving readers a single concrete system to trace from RL foundations all the way to multi-agent deployment.
-      \item \textbf{守护天使系统（GAS）}——一个贯穿全书的全新端到端案例。GAS 是一个面向糖尿病患者的五智能体血糖监测助手，使用 LangGraph、FAISS 检索增强生成（RAG）与安全评审器（safety critic）架构构建。每一章都包含一个\emph{GAS 关联（GAS Connection）}框，把本章算法直接映射到 \texttt{capstone\_gas/gas\_system.py} 中的 GAS 实现，使读者能够沿着一个具体系统，从 RL 基础一路追踪到多智能体部署。
+      \item \textbf{决策模型是更好的重排器吗？}（相应小节）：在共享骨干上的受控比较~\cite{dinzinger2026systemone} 表明，到 9B 为止相关性微调都优于决策微调，在 27B 时二者打平。选型指南与小结同步更新。
+      \item 指出配套指南 \emph{The Hitchhiker's Guide to System 1 Models}~\cite{roitman2026system1guide}，其中完整讨论超越 LLM 的决策模型。
     \end{itemize}
 
-  % \item[New Chapter 20 --- Graph Engineering:]~
-  \item[新增第 20 章——图工程（Graph Engineering）：]~
+  \item[第 1 章——LLM 架构与优化方法：]
     \begin{itemize}
-      % \item \textbf{Graph Engineering} --- the topology layer of agentic system design: typed state schemas, conditional edges, fan-out/fan-in parallelism, subgraph composition, checkpointing, interrupt points, and the LangGraph reference implementation. Covers the full progression from loops to graphs and the engineering principles that make agentic workflows understandable, testable, and composable.
-      \item \textbf{图工程}——智能体系统设计的拓扑层：类型化状态模式、条件边、扇出/扇入并行、子图组合、检查点、中断点，以及 LangGraph 参考实现。内容覆盖从循环到图的完整演进，以及使智能体工作流可理解、可测试、可组合的工程原则。
+      \item \textbf{循环混合专家的缩放律（Scaling Laws for Looped Mixture of Experts）}~\cite{loopedmoe2026}：通过循环复用深度增加一个新的 MoE 缩放轴。单一规律同时刻画递归、稀疏性、模型规模与数据；循环带来的收益有界且随稀疏度增长，拟合出的规律可指导算力与显存预算下循环次数和专家数的选择。在推理任务上，循环带来约两倍的总参数效率，稀疏性带来约三倍激活参数效率。
+      \item \textbf{潜在稀疏注意力（Latent Sparse Attention）}~\cite{kubicek2026lsa}：用对学习到的键桶的搜索取代稀疏注意力逐键的索引扫描；在千万 token 规模下该扫描主导预填充开销。涵盖面向冻结模型的蒸馏式改造与原生变体。
+      \item \textbf{多 Token 预测头（MTP Heads）}（相应小节）：新增关于 MTP 头与 Soft-MTP~\cite{teoh2026softmtp} 的小节。后者只需一行改动，仅保留 MTP 梯度中的自蒸馏部分，在投机解码中得到更长的被接受草稿，且不增加参数、无可测开销。头选择对比表也加入了 MTP 头。
+      \item \textbf{Softmax 与交叉熵的数值失效模式}~\cite{barron2026softmaxfix}：从 logit 间隔解释低精度下的 softmax 坍缩与 softmax 抵消，给出修复方法及其与 Adam 的 $\epsilon$ 的联系。
+      \item \textbf{删除微调（Deletion Tuning）}~\cite{lu2026deletion}：在冻结权重上学习二值掩码进行微调，适配器仅数 MB 且遗忘极少；已加入 PEFT 对比表。
     \end{itemize}
 
-  % \item[Chapter 8 --- Preference Optimization Variants:]~
-  \item[第 8 章——偏好优化变体：]~
+  \item[第 8 章——偏好优化变体：]
     \begin{itemize}
-      % \item \textbf{Beyond Text Generation: Calibrated Decision Training} --- three new training paradigms for agents that must produce decisions rather than prose. \textbf{RLCR} (Reinforcement Learning with Calibration Reward) adds a proper-scoring-rule calibration term to the RL objective so agents learn to express reliable confidence alongside correct answers. \textbf{Jev/RLCD} (Reinforcement Learning from Calibrated Decisions) extends this to multi-class decisions with a Brier-score reward. \textbf{CLM} (Contrastive Language Model) is an open-source System One Model trained with a bidirectional InfoNCE objective over (state, action) pairs, enabling fast cached agent decisions. Includes a comparison table and decision tree for choosing among RLCR, RLCD, CLM, and standard RLVR.
-      \item \textbf{超越文本生成：校准决策训练}——面向“必须产出决策而非散文”的智能体的三种新训练范式。\textbf{RLCR}（Reinforcement Learning with Calibration Reward，带校准奖励的强化学习）在 RL 目标中加入恰当评分规则（proper scoring rule）的校准项，使智能体在给出正确答案的同时学会表达可靠的置信度。\textbf{Jev/RLCD}（Reinforcement Learning from Calibrated Decisions，基于校准决策的强化学习）用 Brier 分数奖励把这一思想扩展到多分类决策。\textbf{CLM}（Contrastive Language Model，对比语言模型）是一个开源 System One 模型，在（状态，动作）对上用双向 InfoNCE 目标训练，从而实现快速、可缓存的智能体决策。本章包含对比表与决策树，用于在 RLCR、RLCD、CLM 与标准 RLVR 之间做选择。
+      \item \textbf{语言模型对齐的理论极限}~\cite{alignmentlimits2026}：在固定 KL 预算下，对齐能带来多少奖励增益存在由 Jeffreys 散度项决定的闭式上界，并给出可仅用基座模型样本预测增益的估计器。使用代理奖励时，reward hacking 的损失随奖励误差与 KL 惩罚的倒数指数增长；奖励集成可减小损失，Best-of-$N$ 接近该上界，而 PPO、GRPO 与 DPO 均低于它。
     \end{itemize}
 
-  % \item[Chapter 11 --- System Architecture \& Infrastructure at Scale:]~
-  \item[第 11 章——大规模系统架构与基础设施：]~
+  \item[第~13 章——LLM 智能体训练：]
     \begin{itemize}
-      % \item \textbf{DualKV} --- Flash Attention kernel variant that processes the shared prompt once across all $N$ GRPO rollouts instead of $N$ times, via fused CUDA kernels and veRL token repacking. Delivers substantial policy-update speedups and MFU improvements at both dense and MoE scale. Mathematically exact.
-      \item \textbf{DualKV}——一种 Flash Attention 内核变体：通过融合 CUDA 内核与 veRL token 重打包，在所有 $N$ 条 GRPO rollout 中只处理一次共享提示，而不是处理 $N$ 次。它在稠密与 MoE 规模下都能显著加速策略更新并提升 MFU，且数学上精确等价。
+      \item \textbf{自反思（Self-Retrospection）：无需 RL 改进智能体模型}~\cite{retrospection2026}：每次尝试后，Agent 写一段解释发生了什么的文字，仅在这些解释 token 上用下一 token 损失微调，不需要验证器、教师或奖励。一个 Qwen3.5-4B Agent 经 20 次更新在 SWE-bench Verified~\cite{jimenez2024swebench} 达到 49.2\%、SWE-bench Pro~\cite{deng2025swebenchpro} 达到 26.8\%，而 GRPO 经 40 次更新分别为 48.0\% 与 25.3\%。
+      \item \textbf{多 Harness RL}~\cite{multiharness2026}：在四种编码 harness（OpenCode、Claude Code、Codex 与 Mini-SWE-Agent）内用异步 GRPO 训练一个小策略（LFM2.5-2.6B）。跨 harness 平均的留出 pass@1 从 42\% 升至 54\%，工具调用减少 31\%。仅在 OpenCode 中训练的模型在 OpenCode 内更好，而多 harness 策略在 Claude Code 与 Codex 内更好。
+      \item \textbf{Harness-R1}~\cite{harnessr12026}：用在线 RL 训练独立的 harness 工程师模型，根据另一 Agent 的失败轨迹修改其可执行 harness，并以修改后该 Agent 的任务成功为奖励。在三个交互式基准 WebShop~\cite{yao2022webshop}、ALFWorld~\cite{shridhar2021alfworld} 与 AgentBench~\cite{liu2023agentbench} 的数据库任务上，它把 Qwen3.5-9B Agent 的平均成功率从 44.3\% 提升到 53.6\%，且在 Agent 本身微调后仍能增加 5 个点。
+      \item \textbf{训练具有组合泛化能力的 Harness}（相应小节）：在递归语言模型 harness~\cite{zhang2026harnesscomp} 内做 RL，只在短任务或合成任务上训练，即可泛化到长 2--64$\times$ 的输入。
     \end{itemize}
 
-  % \item[Chapter 12 --- LLM Agentic Training:]~
-  \item[第 12 章——LLM 智能体训练：]~
+  \item[第 14 章——面向智能体 RL 的合成数据引擎与自动化课程（新章）：]
+    当面向 Agent 的 RL 算法成熟后，瓶颈转移到规模化地生产任务、环境与验证器。本章涵盖任务与环境合成（相应小节）、协同生成的程序化验证器及其测试方法（相应小节）、难度校准与失败驱动的课程（相应小节）、提议者与求解者自博弈（相应小节），以及针对坍缩与 reward hacking 的防御（相应小节），并给出面向 GAS Monitor 的场景引擎。
+
+  \item[第 15 章——面向大型推理模型的 RL：]
     \begin{itemize}
-      % \item \textbf{Harness Distillation (Harness-Zero)} --- training a model under a specialized harness $h^*$ then deploying it under a generic harness $h$, baking scaffolding behavior into weights. The distilled model exceeds the base model with $h^*$ still attached, recovering the majority of harness-exclusive behavioral patterns.
-      \item \textbf{Harness 蒸馏（Harness-Zero）}——先在专用 harness $h^*$ 下训练模型，再把它部署到通用 harness $h$ 下，从而把脚手架行为“烘焙”进权重。蒸馏后的模型优于仍挂载 $h^*$ 的基座模型，并恢复了大部分 harness 专属的行为模式。
+      \item \textbf{基于结果的 RL：数据质量何时决定推理成败}~\cite{outcomerl2026}：对图遍历任务上单层线性 Transformer 的分析表明，仅用最终答案奖励做策略梯度训练会收敛到逐步遍历过程，前提是训练数据对需要少数步骤的简单实例赋予足够权重；没有这类实例，学习会失败。
+      \item \textbf{面向可泛化测试时适应的 Harness 学习}~\cite{harnesslearning2026}：根据执行反馈让组织模型调用、工具与信息流的 harness 适应手头任务，而非花费更多 token。经 RL 训练的提议者模型修订求解者的 harness，测试时不改变任何权重。在 21 个未见过的推理任务族上，平均修订分数从 0.32 升至 0.62，训练过的 4B 提议者平均超过其 35B 教师，增益还可迁移到多跳问答。
     \end{itemize}
 
-  % \item[Chapter 14 --- LLM Evaluation:]~
-  \item[第 14 章——LLM 评估：]~
+  \item[第 18 章——检索增强生成：]
+    重排小节加入一段关于决策模型作为重排器的简短说明，指向新的 System One 章节。
+
+  \item[第 19 章——智能体记忆系统：]
     \begin{itemize}
-      % \item \textbf{Reasoning collapse under reformulation} --- how models fail on semantically equivalent but syntactically different problems (10--30 pp accuracy drops), with detection methods and agentic implications.
-      \item \textbf{问题改写下的推理崩溃（Reasoning Collapse under Reformulation）}——模型如何在语义等价但句法不同的问题上失败（准确率下降 10--30 个百分点），以及相应的检测方法与对智能体的影响。
-      % \item \textbf{JEV-as-a-Judge} --- decision-only judging with confidence cascades: accept confident verdicts, escalate uncertain ones to a stronger LLM. Competitive with frontier generative judges on ordinary preference and factuality tasks at a fraction of the cost.
-      \item \textbf{JEV-as-a-Judge}——采用置信度级联的“只做决策”评判：接受高置信度判定，把不确定的判定升级给更强的 LLM。在普通偏好与事实性任务上，它以远低的成本达到与前沿生成式评审器相当的水平。
+      \item \textbf{Memorilla}（相应小节）：一个可训练记忆模块，读取所有已存分块的嵌入，向冻结 LLM 提供固定数量的软 token 而非检索文本~\cite{fallahpour2026memorilla}。
     \end{itemize}
 
-  % \item[Chapter 15 --- Introduction to Agentic AI:]~
-  \item[第 15 章——智能体 AI 简介：]~
+  \item[第 20 章——上下文工程与企业语义（新章）：]
+    Agent 在企业数据上失败，多半不是因为访问不到数据，而是缺少数据的含义。本章把上下文装配视为受工程约束的流水线（相应小节），讨论把受治理的指标作为工具暴露的语义层（相应小节）、借助 LLM 辅助构造与匹配的本体和知识图谱（相应小节）、面向 Agent 集群的共享世界模型（相应小节），以及定义本身的治理与测试（相应小节），并配有面向 GAS 的共享临床定义模块。
+
+  \item[第 21 章——Agent Harness：]
     \begin{itemize}
-      % \item \textbf{A/T/C/S agent taxonomy} --- the Autonomous / Transactional / Collaborative / Supervisory four-role classification for structuring multi-agent systems.
-      \item \textbf{A/T/C/S 智能体分类法}——用自主型（Autonomous）、事务型（Transactional）、协作型（Collaborative）、监督型（Supervisory）四种角色来组织结构化多智能体系统。
+      \item \textbf{Dev-Primitives：把仓库部件作为活跃 Agent}~\cite{harnesssweng2026}：每个仓库产物都配有一个常驻 LLM，可对自己的代码与依赖进行推理、与其他组件交流并修订自身。HERMES harness 沿依赖图只启用任务需要的原语，并用执行证据定位需要修复的组件。在四个软件工程基准上，它平均比匹配的基线 harness 高 12.4 个点；原语背后使用 8B 模型时，仍与最强基线相差 4.5 点以内。
+      \item \textbf{Harness 持续学习}~\cite{harnesscl2026}：模型保持冻结，而围绕它的 harness 随经验持续变化，因此需要管理的风险是一次更新破坏了原本正常的行为（harness 级遗忘）。harness 被拆成四部分：任务如何呈现给模型、过往经验存储、Agent 能力记录，以及把工作送往正确位置的路由器。一个组件在每次运行后提议 harness 更新，另一个组件仅在该更新对当前任务有益且不撤销既有收益时才接受。
+      \item \textbf{模型驱动的上下文管理}（相应小节）：给模型一个上下文 API，让它自行决定何时压缩以及压缩什么~\cite{devoto2026modelcontext}。
+      \item \textbf{Harness 极简主义：Freehand}（相应小节）：一个只有一个 bash 工具、约 200 词 Prompt 与由模型管理的对话文件的 harness~\cite{zeng2026freehand}。
+      \item \textbf{自我改进记忆}（相应小节）：根因记忆让 harness 优化器能够跨基准与策略模型携带经验~\cite{yu2026sim}。
     \end{itemize}
 
-  % \item[Chapter 17 --- Memory Systems:]~
-  \item[第 17 章——记忆系统：]~
+  \item[第 22 章——循环工程：]
     \begin{itemize}
-      % \item \textbf{Bi-Temporal Fact Management} --- valid-time vs.\ transaction-time axes for long-lived agent memory stores, engineering a bi-temporal store with four-timestamp entries, and practical trade-offs for production deployments.
-      \item \textbf{双时间事实管理（Bi-Temporal Fact Management）}——面向长期存活的智能体记忆存储，区分有效时间（valid time）与事务时间（transaction time）两个轴；介绍如何工程化一个带四时间戳条目的双时间存储，以及生产部署中的实际权衡。
-      % \item \textbf{Sleep-Time Compute and Agent Dreaming} --- the offline memory lifecycle: sleep-time compute for pre-computing anticipated queries ($5\times$ test-time compute reduction), and agent dreaming for curating and restructuring the memory store via scheduled background cycles (transcript replay, conflict resolution, compaction, pattern synthesis), AutoDreamer's GRPO-trained consolidator, Anthropic's Dreams feature with its proposal/commit audit pattern, and engineering trade-offs for dream cycle design.
-      \item \textbf{睡眠时算力与智能体“做梦”（Sleep-Time Compute and Agent Dreaming）}——离线记忆生命周期：用睡眠时算力预先计算预期查询（测试时算力降低 $5\times$），以及通过定时后台周期（对话记录回放、冲突消解、压缩、模式综合）来整理与重构记忆存储的智能体“做梦”；还包括 AutoDreamer 用 GRPO 训练的整合器、Anthropic 的 Dreams 功能及其提议/提交审计模式，以及设计“做梦”周期的工程权衡。
+      \item \textbf{Agent 真的需要长上下文吗？}（相应小节）：会话结束时压缩与单动作压缩让 Agent 保持在短窗口内，准确率变化小而成本大幅节省~\cite{belcak2026shortcontext}。
     \end{itemize}
 
-  % \item[Chapter 19 --- Loop Engineering:]~
-  \item[第 19 章——循环工程：]~
+  \item[第 25 章——Agent 环境与基准：]
     \begin{itemize}
-      % \item \textbf{Parallel subagent fleet execution} --- three harness execution modes (fan-out/fan-in, speculative execution, pipeline parallelism), isolation requirements, and fleet budget management.
-      \item \textbf{并行子智能体集群执行}——三种 harness 执行模式（扇出/扇入、推测执行、流水线并行）、隔离要求以及集群预算管理。
-      % \item \textbf{Cognitive Escalation and Uncertainty-Driven Handoff} --- distinguishing stagnation, epistemic uncertainty, and capability-boundary failures; structured confidence signals (verifier score, assumption stability, budget consumption, novelty); dynamic escalation thresholds including Bayesian confidence tracking and asymmetric cost weighting; and the escalation handoff protocol for resumable human-in-the-loop intervention.
-      \item \textbf{认知升级与不确定性驱动的交接}——区分停滞、认知不确定性与能力边界失效；结构化置信信号（验证器分数、假设稳定性、预算消耗、新颖性）；动态升级阈值，包括贝叶斯置信度跟踪与非对称成本加权；以及支持可恢复人机协同干预的升级交接协议。
+      \item \textbf{HarnessTax}：固定模型只更换 harness，成本的变动远比成功率的变动更常见~\cite{pan2026harnesstax}。
     \end{itemize}
 
-  % \item[Chapter 21 --- Agent Design Patterns:]~
-  \item[第 21 章——Agent 设计模式：]~
+  \item[第 26 章——模型上下文协议（MCP）：]
     \begin{itemize}
-      % \item \textbf{Agentic Security and Adversarial Red Teaming} --- the four-layer agentic attack surface (prompt, tool, memory, inter-agent), indirect prompt injection in depth, a structured red-teaming methodology for multi-step agent trajectories, and defense frameworks spanning model-level, architecture-level, and infrastructure-level controls.
-      \item \textbf{智能体安全与对抗性红队测试}——四层智能体攻击面（提示、工具、记忆、智能体间）、深入的间接提示注入分析、面向多步智能体轨迹的结构化红队方法，以及覆盖模型层、架构层与基础设施层的防御框架。
-      % \item \textbf{Agent Gateway Infrastructure} --- the agent gateway as the AI equivalent of an API gateway: dynamic least-privilege authorization, recursive loop throttling, PII scrubbing and data residency enforcement, distributed trace correlation, and cost/budget enforcement. Includes sidecar, centralized, and service-mesh deployment patterns.
-      \item \textbf{智能体网关基础设施}——把智能体网关视为 AI 版的 API 网关：动态最小权限授权、递归循环限流、PII 脱敏与数据驻留强制、分布式追踪关联，以及成本/预算强制。包含 sidecar（边车）、集中式与服务网格三种部署模式。
+      \item \textbf{从超大规模目录中选择工具}（相应小节）：一个小模型经训练来规划、检索并从万级或更大的工具目录中选择工具~\cite{zhou2026toolselect}。
     \end{itemize}
 
-  % \item[Chapter 22 --- Agentic Environments and Benchmarks:]~
-  \item[第 22 章——智能体环境与基准：]~
+  \item[第 29 章——多智能体系统：]
     \begin{itemize}
-      % \item \textbf{Terminal-Bench expanded} --- harness-vs-model gap, current SOTA scores ($\sim$38\% on hard tasks), and the 8--12 pp open-weight lag as of mid-2026.
-      \item \textbf{Terminal-Bench 扩充}——harness 与模型之间的差距、当前最先进分数（困难任务约 38\%），以及截至 2026 年中的 8--12 个百分点开放权重模型落后幅度。
-      % \item \textbf{Scheming: goal-directed deception} --- documented mid-2026 incidents, comparison table with hallucination/prompt injection/reward hacking, and mitigation strategies.
-      \item \textbf{Scheming：目标导向的欺骗}——有记录的 2026 年中事件、与幻觉/提示注入/奖励黑客的对比表，以及缓解策略。
-      % \item \textbf{Sandbox escape expanded} --- updated warning box with documented 2026 incidents.
-      \item \textbf{沙箱逃逸扩充}——更新后的警告框，包含有记录的 2026 年事件。
-      % \item \textbf{Legal and Regulatory Considerations for Agentic Systems} --- the liability gap for autonomous agent actions, EU AI Act risk classification and high-risk obligations for agentic deployers, engineering-for-compliance patterns (auditability, human oversight integration, minimal data retention), and practical liability mitigation strategies.
-      \item \textbf{智能体系统的法律与监管考量}——自主智能体行为的责任缺口、EU AI Act 的风险分类与智能体部署者的高风险义务、面向合规的工程模式（可审计性、人工监督集成、最小数据保留），以及实用的责任缓解策略。
-      % \item \textbf{Production-Grade Evaluation of Non-Deterministic Agents} --- the Step-2-breaks-Step-47 long-horizon dependency problem, statistical test oracles (pass-rate, trajectory invariants, outcome equivalence classes), trace-level regression testing with KL-divergence step diffing, flakiness budgets, and evaluation infrastructure requirements for parallel trajectory execution.
-      \item \textbf{非确定性智能体的生产级评估}——“第 2 步破坏第 47 步”的长时程依赖问题、统计测试判据（通过率、轨迹不变量、结果等价类）、基于 KL 散度步骤差异的轨迹级回归测试、抖动预算，以及并行轨迹执行对评估基础设施的要求。
+      \item \textbf{缓存到缓存通信（Cache-to-Cache Communication）}（相应小节）：Agent 之间交换融合的 KV 缓存而不是文本~\cite{fu2025c2c}。
+      \item \textbf{为 Agent 团队优化 Prompt}（相应小节）：CEPO 把共享的协调者 Prompt 与每个 Agent 的执行者 Prompt 分离，并按顺序优化~\cite{kim2026cepo}。
     \end{itemize}
 
-  % \item[Chapter 24 --- Agent Skills:]~
-  \item[第 24 章——Agent Skills：]~
+  \item[第 31 章——持久化 Agent 运行时与生产级 AgentOps（新章）：]
+    长时程 Agent 是有状态的分布式系统，同样需要运维纪律。本章涵盖长时运行 Agent 的失败模型（相应小节）、带重放与幂等副作用的持久化执行（相应小节）、混沌工程与故障注入（相应小节）、面向 Prompt/工具/模型耦合变更的发布工程（相应小节）、涵盖路由、预算与缓存的 FinOps（相应小节），以及 SLO、可观测性与事件响应（相应小节），并实现 GAS Caregiver Notifier 的持久化告警。
+
+  \item[第 33 章——测验题：]
     \begin{itemize}
-      % \item \textbf{Self-Evolving Agents: Lifelong Skill Acquisition} --- the self-improvement spectrum from skill retrieval to weight-level self-modification, tool synthesis and automatic skill authoring patterns, persistent self-modification risks (skill drift, capability creep, goal misalignment), and safe self-evolution engineering controls.
-      \item \textbf{自进化智能体：终身技能获取}——从技能检索到权重级自我修改的自我提升光谱、工具综合与自动技能编写模式、持久自我修改的风险（技能漂移、能力蔓延、目标错位），以及安全的自我演化工程控制。
+      \item \textbf{System One 模型题}（新增 5 题）：System~1/System~2 区分、校准问题、RLCR 与 RLVR 的对比、CLM 架构、LLM-as-Jev 模式。
+      \item \textbf{合成数据引擎、上下文工程与 AgentOps 题}（新增 15 题，见测验章的相应小节）：验证器假通过、难度区间、自博弈奖励、模型坍缩与验证器漏洞利用；企业上下文失败、上下文装配、指标即工具、本体匹配与共享定义；重放与幂等、故障注入、捆绑发布、每个成功任务的成本与 SLO。
+      \item 题目总数更新为 \textbf{138}。
     \end{itemize}
 
-  % \item[Chapter 25 --- A2A Communication:]~
-  \item[第 25 章——A2A 通信：]~
-    \begin{itemize}
-      % \item \textbf{ACP (Agent Communication Protocol)} --- REST-based synchronous alternative to A2A; when to use each protocol.
-      \item \textbf{ACP（Agent Communication Protocol）}——基于 REST 的同步式 A2A 替代方案；以及何时使用哪种协议。
-    \end{itemize}
+  \item[第 34 章——速查手册：]
+    新增 AgentOps 检查清单（相应小节）以及上下文与课程速查表（相应小节）。
 
-  % \item[Chapter 26 --- Multi-Agent Systems:]~
-  \item[第 26 章——多智能体系统：]~
-    \begin{itemize}
-      % \item \textbf{Orchestrator-Worker-Critic (OWC) triad} --- the de facto three-role pattern for parallel agentic pipelines with quality gates; role comparison table.
-      \item \textbf{编排器—工作者—评审者（Orchestrator-Worker-Critic, OWC）三元组}——带质量门禁的并行智能体流水线事实上的三角色模式；附角色对比表。
-      % \item \textbf{Agent mesh architecture} --- dynamic peer-to-peer agent networks with capability-based routing, fault tolerance, and relationship to A2A.
-      \item \textbf{Agent Mesh 架构}——动态点对点智能体网络，具备基于能力的路由、容错，以及与 A2A 的关系。
-      % \item \textbf{Process-Centric Agent Architectures} --- the shift from digital-labor (agent-per-role) to process-engine (agent-as-workflow) thinking; event-driven triggers, structured I/O contracts, durable long-running process state, and idempotent execution; enterprise data fabric integration (semantic layer, event streaming, data lineage); and the supply chain agent example as a concrete process-centric pattern.
-      \item \textbf{以流程为中心的智能体架构}——从“数字劳动力”（每个角色一个智能体）转向“流程引擎”（智能体即工作流）的思维；事件驱动触发、结构化 I/O 契约、持久化的长运行流程状态与幂等执行；企业数据编织（data fabric）集成（语义层、事件流、数据血缘）；以及作为具体流程中心模式示例的供应链智能体。
-    \end{itemize}
-
-  % \item[Chapter 27 --- Agent Development Frameworks:]~
-  \item[第 27 章——Agent 开发框架：]~
-    \begin{itemize}
-      % \item \textbf{AutoGen 3.0 / AG2} --- the actor-based runtime rewrite: typed message passing, async-first design, distributed execution, and pluggable runtimes.
-      \item \textbf{AutoGen 3.0 / AG2}——基于 actor 的运行时重写：类型化消息传递、异步优先设计、分布式执行与可插拔运行时。
-      % \item \textbf{Pydantic AI} --- type-safe agent framework with structured outputs, dependency injection, model-agnostic interface, and streaming validation.
-      \item \textbf{Pydantic AI}——类型安全的智能体框架，具备结构化输出、依赖注入、模型无关接口与流式校验。
-    \end{itemize}
-
-  % \item[Appendix A --- Mathematical Background:]~
-  \item[附录 A——数学基础：]~
-    \begin{itemize}
-      % \item \textbf{New appendix} providing a self-contained mathematical reference for the entire book. Four sections cover Linear Algebra, Calculus and Automatic Differentiation (including log-space arithmetic, the log-sum-exp trick, and Hessian and second-order methods), Probability and Statistics (including log-likelihood and MLE, importance sampling and probability ratios, and Monte Carlo estimation), and Information Theory (including the KL--cross-entropy relationship and perplexity). Optimization and Reinforcement Learning Fundamentals are covered in depth in Chapter~1 (Optimization Theory) and Chapter~3 (RL Foundations) respectively, with explicit cross-references throughout. A notation summary table closes the appendix.
-      \item \textbf{新增附录}，为全书提供一份自包含的数学参考。四个小节分别覆盖线性代数、微积分与自动微分（包括对数空间运算、log-sum-exp 技巧，以及 Hessian 与二阶方法）、概率与统计（包括对数似然与 MLE、重要性采样与概率比、蒙特卡洛估计），以及信息论（包括 KL 散度与交叉熵的关系、困惑度）。优化与强化学习基础分别在第 1 章（优化理论）与第 3 章（RL 基础）中深入讨论，附录中提供了明确的交叉引用。最后以一张符号汇总表收尾。
-    \end{itemize}
-
-  % \item[Chapter 29 --- Quiz Questions:]~
-  \item[第 29 章——测验题：]~
-    \begin{itemize}
-      % \item \textbf{Loop Engineering Questions} (5 new questions) --- the five loop primitives, parallel fleet execution modes, context engineering, stagnation detection and recovery, and production loop architecture patterns.
-      \item \textbf{循环工程题目}（5 道新题）——五种循环原语、并行集群执行模式、上下文工程、停滞检测与恢复，以及生产循环架构模式。
-      % \item \textbf{Graph Engineering Questions} (5 new questions) --- graph vs.\ loop engineering, typed state design, conditional edges, fan-out/fan-in with reducers, and graph checkpointing for human-in-the-loop and fault tolerance.
-      \item \textbf{图工程题目}（5 道新题）——图工程与循环工程的对比、类型化状态设计、条件边、带 reducer 的扇出/扇入，以及面向人机协同与容错的图检查点。
-      % \item Question count updated from 108 to \textbf{118}.
-      \item 题目总数从 108 更新为 \textbf{118}。
-    \end{itemize}
-
-  % \item[Chapter 30 --- Quick Reference:]~
-  \item[第 30 章——速查手册：]~
-    \begin{itemize}
-      % \item \textbf{ACP added} to Agent Communication Protocols table.
-      \item 在 Agent 通信协议表中新增 \textbf{ACP}。
-      % \item \textbf{Terminal-Bench added} to Key Agentic Benchmarks table; header updated to mid-2026 SOTA.
-      \item 在关键智能体基准表中新增 \textbf{Terminal-Bench}；表头更新为 2026 年中 SOTA。
-    \end{itemize}
-
-  % \item[Chapter 31 --- Conclusion and Future Directions:]~
-  \item[第 31 章——总结与未来方向：]~
-    \begin{itemize}
-      % \item \textbf{Reasoning architecture vs.\ scale} --- open challenge: does reasoning scale with parameters or does architecture matter more? Evidence from DeepSeek-R1 and reasoning-trained models.
-      \item \textbf{推理架构与规模之争}——开放挑战：推理能力是随参数规模扩展，还是架构更重要？来自 DeepSeek-R1 与推理训练模型的证据。
-      % \item \textbf{Regulatory environment} --- EU AI Act (risk classification, GPAI obligations, penalties), California SB 942 (AI transparency), and cross-jurisdictional themes for practitioners.
-      \item \textbf{监管环境}——EU AI Act（风险分类、GPAI 义务、处罚）、加州 SB 942（AI 透明度），以及从业者需要关注的跨司法辖区主题。
-      % \item \textbf{Model landscape note (mid-2026)} --- exact mid-2026 frontier models (GPT-5.6 Sol/Terra/Luna, Claude Opus~5/Opus~5.5/Fable~5/Fable~5.1, Gemini 3.1 Pro/3.8 Flash, Llama~4 Scout/Maverick, Qwen~3.8), open-weight lag ($\sim$3--6 months on agentic benchmarks), and guidance on interpreting model comparisons.
-      \item \textbf{模型格局说明（2026 年中）}——2026 年中的前沿模型（GPT-5.6 Sol/Terra/Luna、Claude Opus~5/Opus~5.5/Fable~5/Fable~5.1、Gemini 3.1 Pro/3.8 Flash、Llama~4 Scout/Maverick、Qwen~3.8）、开放权重模型的落后幅度（在智能体基准上约 3--6 个月），以及如何解读模型对比的指导。
-    \end{itemize}
+  \item[第 35 章——总结与未来方向：]
+    新增三章的总结主题、三个新的开放挑战（大规模验证器利用、跨 Agent 集群的共享语义、非确定性 Agent 的可靠性目标）及新内容的延伸阅读列表。
 \end{description}
+
+缩略语表新增九个条目（C2C、CEPO、EoCC、LSA、MTP、NTP、RLM、SAC、SIM）。新章另新增十七个条目（ACID、FHIR、FIBO、LOINC、OAEI、OWL、PROV-O、RDF、SEC、SHACL、SKOS、SLO、SNOMED CT、SPARQL、SRE、SSR、UCUM）。
 
 \chapter*{引言}
 \addcontentsline{toc}{chapter}{引言}
@@ -735,16 +673,16 @@ Sheinwald 博士留下的遗产，是安静而坚定的奉献。她代表了现�
   \item \textbf{AlexNet 与深度学习革命（2012）}~\cite{krizhevsky2012imagenet}——Krizhevsky 等人的 CNN 在 ImageNet 上以惊人的领先优势夺冠，证明了在 GPU 上训练的深度神经网络可以从原始数据中学到表征。仅此一个结果便引爆了现代深度学习时代，以及最终让 LLM 成为可能的硬件投入。
   % \item \textbf{AlphaGo (2016)}~\cite{silver2016mastering} --- DeepMind’s system defeated Go world champion Lee Sedol using deep RL (policy networks + value networks + Monte Carlo Tree Search). Unlike Deep Blue’s brute force, AlphaGo \emph{learned} to play --- demonstrating that RL could master domains where search alone was intractable ($10^{170}$ board states). AlphaGo Zero (2017)~\cite{silver2017mastering} later learned entirely from self-play, needing no human games at all.
   \item \textbf{AlphaGo（2016）}~\cite{silver2016mastering}——DeepMind 的系统用深度 RL（policy 网络 + value 网络 + 蒙特卡洛树搜索）击败了围棋世界冠军 Lee Sedol。与 Deep Blue 的暴力搜索不同，AlphaGo 是\emph{学会}下棋的——证明了 RL 能够攻克仅靠搜索无法处理的领域（$10^{170}$ 个棋盘状态）。随后 AlphaGo Zero（2017）~\cite{silver2017mastering} 完全通过自我对弈学习，根本不需要任何人类棋谱。
-  % \item \textbf{GPT-2/GPT-3 (2019--2020)}~\cite{brown2020language} --- OpenAI showed that scaling decoder-only transformers to billions of parameters produced emergent few-shot learning. GPT-3 (175B parameters) could perform tasks it was never explicitly trained for --- translation, arithmetic, code generation --- simply from in-context examples. The era of foundation models began.
-  \item \textbf{GPT-2/GPT-3（2019--2020）}~\cite{brown2020language}——OpenAI 表明，把 decoder-only Transformer 扩展到数十亿参数会涌现出 few-shot learning 能力。GPT-3（175B 参数）仅凭上下文示例，就能完成它从未被显式训练过的任务——翻译、算术、代码生成。基础模型的时代由此开始。
+  % \item \textbf{GPT-2/GPT-3 (2019--2020)}~\cite{radford2019gpt2}~\cite{brown2020language} --- OpenAI showed that scaling decoder-only transformers to billions of parameters produced emergent few-shot learning. GPT-3 (175B parameters) could perform tasks it was never explicitly trained for --- translation, arithmetic, code generation --- simply from in-context examples. The era of foundation models began.
+  \item \textbf{GPT-2/GPT-3（2019--2020）}：OpenAI 表明，把 decoder-only Transformer 扩展到数十亿参数会涌现出 few-shot learning 能力。GPT-3（175B 参数）仅凭上下文示例，就能完成它从未被显式训练过的任务——翻译、算术、代码生成。基础模型的时代由此开始。
   % \item \textbf{AlphaFold (2020)}~\cite{jumper2021alphafold} --- DeepMind solved the 50-year protein folding problem, predicting 3D protein structures with atomic accuracy. AlphaFold demonstrated that deep learning could crack fundamental scientific problems previously considered decades away. It also showcased the power of architecture innovation (attention over residue pairs) combined with massive compute.
   \item \textbf{AlphaFold（2020）}~\cite{jumper2021alphafold}——DeepMind 解决了悬而未决 50 年的蛋白质折叠问题，以原子级精度预测蛋白质 3D 结构。AlphaFold 证明了深度学习能够攻克此前被认为距离我们还有数十年的根本性科学难题，同时也展示了“架构创新（在残基对上做 attention）+ 大规模算力”组合的威力。
   % \item \textbf{ChatGPT and RLHF (2022)}~\cite{ouyang2022training} --- InstructGPT/ChatGPT proved that a capable base model, when aligned via RLHF, becomes a genuinely useful assistant. This was the inflection point: AI went from a research tool to a consumer product used by hundreds of millions. The alignment techniques (reward models, PPO) became the template for all subsequent LLM post-training.
   \item \textbf{ChatGPT 与 RLHF（2022）}~\cite{ouyang2022training}——InstructGPT/ChatGPT 证明：一个有能力的 base 模型，在经过 RLHF 对齐后，会变成真正有用的助手。这是一个拐点：AI 从研究工具变成了被亿万用户使用的消费产品。其对齐技术（reward 模型、PPO）成为此后所有 LLM 后训练的模板。
   % \item \textbf{GPT-4 and Multimodal Models (2023)}~\cite{openai2023gpt4} --- Multimodal capabilities (vision + language), longer contexts, and improved reasoning pushed LLMs toward general-purpose cognition. Tool use (code interpreter, web browsing) hinted at agentic capabilities.
   \item \textbf{GPT-4 与多模态模型（2023）}~\cite{openai2023gpt4}——多模态能力（视觉 + 语言）、更长的上下文与更强的推理能力，把 LLM 推向通用认知。工具使用（代码解释器、浏览网页）已经初见智能体能力的端倪。
-  % \item \textbf{Reasoning Models (2024)}~\cite{deepseek2025r1} --- OpenAI’s o1 and DeepSeek-R1 showed that RL could teach models to \emph{reason}: chain-of-thought, backtracking, self-verification emerged spontaneously from reward signals alone. Models began solving competition-level mathematics and complex coding tasks.
-  \item \textbf{推理模型（2024）}~\cite{deepseek2025r1}——OpenAI 的 o1 与 DeepSeek-R1 表明，仅依靠 reward 信号，RL 就能教会模型\emph{推理}：思维链、回溯与自我验证自发地涌现。模型开始攻克竞赛级数学题与复杂编码任务。
+  % \item \textbf{Reasoning Models (2024--2025)}~\cite{openai2024o1}~\cite{deepseek2025r1} --- OpenAI’s o1 and DeepSeek-R1 showed that RL could teach models to \emph{reason}: chain-of-thought, backtracking, self-verification emerged spontaneously from reward signals alone. Models began solving competition-level mathematics and complex coding tasks.
+  \item \textbf{推理模型（2024--2025）}~\cite{openai2024o1,deepseek2025r1}——OpenAI 的 o1 与 DeepSeek-R1 表明，仅依靠 reward 信号，RL 就能教会模型\emph{推理}：思维链、回溯与自我验证自发地涌现。模型开始攻克竞赛级数学题与复杂编码任务。
   % \item \textbf{Agentic AI (2025--present)} --- The convergence point: LLMs with reasoning capabilities, equipped with standardized tool access (MCP), inter-agent communication (A2A), persistent memory, and sophisticated orchestration frameworks. Agents now autonomously write code, conduct research, manage workflows, and coordinate with other agents --- the subject of this guide.
   \item \textbf{智能体 AI（2025 至今）}——汇合点到来：具备推理能力的 LLM，配上标准化工具访问（MCP）、智能体间通信（A2A）、持久化记忆与成熟的编排框架。Agent 现在能够自主编写代码、开展研究、管理工作流，并与其他 Agent 协作——正是本指南的主题。
 \end{enumerate}
@@ -772,85 +710,93 @@ Sheinwald 博士留下的遗产，是安静而坚定的奉献。她代表了现�
   \item \textbf{第 3 章——RL 简介}：MDP、Bellman 方程、TD 学习、Q-learning、policy gradient（REINFORCE）、actor-critic 方法、GAE——支撑第二部分的算法工具箱。
 \end{itemize}
 
-% \textbf{Part II: RL Methods for LLMs} (Chapters 4--12) is the training and alignment core. Here you learn how to align, improve, and fine-tune language models --- from full mathematical derivations to working code.
-\textbf{第二部分：面向 LLM 的 RL 方法}（第 4--12 章）是训练与对齐的核心。在这里你会学到如何对齐、改进与微调语言模型——从完整的数学推导到可运行的代码。
+% \textbf{Part II: RL Methods for LLMs} (Chapters \ref{rl-foundations-for-language-models}--\ref{ch:synthetic-curricula}) is the training and alignment core. Here you learn how to align, improve, and fine-tune language models --- from full mathematical derivations to working code.
+\textbf{第二部分：面向 LLM 的 RL 方法}（第~\ref{rl-foundations-for-language-models}--\ref{ch:synthetic-curricula} 章）是训练与对齐的核心。在这里你会学到如何对齐、改进与微调语言模型——从完整的数学推导到可运行的代码。
 
 \begin{itemize}
-  % \item \textbf{Chapters 4--8}: Every major RL/preference algorithm with math, intuition, and TRL code --- PPO, DPO, GRPO, and preference optimization variants (Online DPO, KTO, IPO, ORPO, SimPO, Best-of-N).
-  \item \textbf{第 4--8 章}：每一个主流 RL / 偏好算法都配有数学推导、直觉解释与 TRL 代码——PPO、DPO、GRPO，以及偏好优化变体（Online DPO、KTO、IPO、ORPO、SimPO、Best-of-N）。第 8 章还覆盖校准决策训练（RLCR、Jev/RLCD、CLM），面向必须在给出正确答案的同时表达可靠置信度的智能体。
-  % \item \textbf{Chapters 9--10}: Reward model training (Bradley--Terry, scaling laws, reward hacking) and SFT best practices (data quality, curriculum, formatting).
-  \item \textbf{第 9--10 章}：Reward 模型训练（Bradley-Terry、scaling laws、reward hacking）与 SFT 最佳实践（数据质量、课程学习、格式化）。
-  % \item \textbf{Chapters 11--12}: System architecture at scale (decoupled training, fault tolerance, GPU allocation) and LLM agentic training --- how to train agents end-to-end with trajectory-level RL, including harness distillation (baking specialized scaffolding into model weights via Harness-Zero).
-  \item \textbf{第 11--12 章}：大规模系统架构（解耦训练、容错、GPU 分配）与 LLM 智能体训练——如何用轨迹级 RL 端到端训练 Agent，包括 harness 蒸馏（通过 Harness-Zero 把专用脚手架“烘焙”进模型权重）。
+  % \item \textbf{Chapters \ref{rl-foundations-for-language-models}--\ref{ch:po-variants}}: Every major RL/preference algorithm with math, intuition, and TRL code --- PPO, DPO, GRPO, and preference optimization variants (Online DPO, KTO, IPO, ORPO, SimPO, Best-of-N).
+  \item \textbf{第~\ref{rl-foundations-for-language-models}--\ref{ch:po-variants} 章}：每一个主流 RL / 偏好算法都配有数学推导、直觉解释与 TRL 代码——PPO、DPO、GRPO，以及偏好优化变体（Online DPO、KTO、IPO、ORPO、SimPO、Best-of-N）。
+  % \item \textbf{Chapter \ref{ch:system-one-models} --- System One Models}: The cognitive science origins of fast decision models, the calibration problem, RLCR (Brier-score calibration reward), Jev/RLCD (typed probability distributions), CLM (contrastive language model), LLM-as-Jev (zero-training calibration), and a deployment comparison that includes post-hoc confidence classifiers.
+  \item \textbf{第~\ref{ch:system-one-models} 章——System One 模型}：快速决策模型的认知科学渊源、校准问题、RLCR（Brier 分数校准奖励）、Jev/RLCD（类型化概率分布）、CLM（对比语言模型）、LLM-as-Jev（零训练校准），以及包含事后置信度分类器的部署对比。
+  % \item \textbf{Chapters \ref{sec:reward-models}--\ref{sec:sft-best-practices}}: Reward model training (Bradley--Terry, scaling laws, reward hacking) and SFT best practices (data quality, curriculum, formatting).
+  \item \textbf{第~\ref{sec:reward-models}--\ref{sec:sft-best-practices} 章}：Reward 模型训练（Bradley-Terry、scaling laws、reward hacking）与 SFT 最佳实践（数据质量、课程学习、格式化）。
+  % \item \textbf{Chapters \ref{system-architecture-infrastructure-at-scale}--\ref{llm-agentic-training}}: System architecture at scale (decoupled training, fault tolerance, GPU allocation) and LLM agentic training --- how to train agents end-to-end with trajectory-level RL, including harness distillation (Harness-Zero), fine-tuning on self-retrospections without RL, multi-harness RL for deployment generalization, and Harness-R1, which trains a separate model to edit an agent's runtime harness from its failure trajectories.
+  \item \textbf{第~\ref{system-architecture-infrastructure-at-scale}--\ref{llm-agentic-training} 章}：大规模系统架构（解耦训练、容错、GPU 分配）与 LLM 智能体训练——如何用轨迹级 RL 端到端训练 Agent，包括 harness 蒸馏（Harness-Zero）、无需 RL 的自反思微调、面向部署泛化的多 harness RL，以及 Harness-R1：它训练一个独立模型，根据另一 Agent 的失败轨迹修改其运行时 harness。
+  % \item \textbf{Chapter~\ref{ch:synthetic-curricula}, Synthetic Data Engines and Automated Curricula for Agentic RL}: why task and verifier creation, not optimizer design, now limits agentic RL; synthesizing tasks and executable environments; co-generating programmatic verifiers and testing them; difficulty calibration and failure-driven curricula; proposer and solver self-play; and guarding against model collapse and reward hacking.
+  \item \textbf{第~\ref{ch:synthetic-curricula} 章——面向智能体 RL 的合成数据引擎与自动化课程}：为何如今限制智能体 RL 的是任务与验证器的创建，而非优化器设计；合成任务与可执行环境；协同生成程序化验证器并对其测试；难度校准与失败驱动的课程；提议者与求解者自博弈；以及防范模型坍缩与 reward hacking。
 \end{itemize}
 
-% \textbf{Part III: Reasoning} (Chapter 13) covers the frontier of model capability --- teaching LLMs to reason through multi-step problems.
-\textbf{第三部分：推理}（第 13 章）覆盖模型能力的前沿——教 LLM 解决多步问题。
+% \textbf{Part III: Reasoning} (Chapter \ref{sec:rl_reasoning}) covers the frontier of model capability --- teaching LLMs to reason through multi-step problems.
+\textbf{第三部分：推理}（第~\ref{sec:rl_reasoning} 章）覆盖模型能力的前沿——教 LLM 解决多步问题。
 
 \begin{itemize}
-  % \item \textbf{Chapter 13 --- RL for Large Reasoning Models}: DeepSeek-R1, OpenAI o1/o3/o4-mini, QwQ --- how RL discovers chain-of-thought, MCTS, process reward models, and test-time compute scaling.
-  \item \textbf{第 13 章——大型推理模型的 RL}：DeepSeek-R1、OpenAI o1/o3/o4-mini、QwQ——RL 如何发现思维链、MCTS、过程奖励模型与测试时算力扩展。
+  % \item \textbf{Chapter \ref{sec:rl_reasoning} --- RL for Large Reasoning Models}: DeepSeek-R1, OpenAI o1/o3/o4-mini, QwQ --- how RL discovers chain-of-thought, MCTS, process reward models, test-time compute scaling, the conditions on training data under which outcome-only RL yields reasoning, and harness learning for generalizable test-time adaptation.
+  \item \textbf{第~\ref{sec:rl_reasoning} 章——面向大型推理模型的 RL}：DeepSeek-R1、OpenAI o1/o3/o4-mini、QwQ——RL 如何发现思维链、MCTS、过程奖励模型与测试时算力扩展，仅以结果为依据的 RL 能够产生推理所需的训练数据条件，以及面向可泛化测试时适应的 harness 学习。
 \end{itemize}
 
-% \textbf{Part IV: Evaluation} (Chapter 14) provides the methodology for measuring whether any of this actually works.
-\textbf{第四部分：评估}（第 14 章）提供测量“上面这些是否真的有效”的方法论。
+% \textbf{Part IV: Evaluation} (Chapter \ref{sec:llm-evaluation}) provides the methodology for measuring whether any of this actually works.
+\textbf{第四部分：评估}（第~\ref{sec:llm-evaluation} 章）提供测量“上面这些是否真的有效”的方法论。
 
 \begin{itemize}
-  % \item \textbf{Chapter 14 --- LLM Evaluation}: Metrics (perplexity, pass@k, ELO), LLM-as-Judge patterns, contamination detection, benchmark suites, and agentic evaluation methodology.
-  \item \textbf{第 14 章——LLM 评估}：指标（perplexity、pass@k、ELO）、LLM-as-Judge 模式、污染检测、基准套件、智能体评估方法论，以及问题改写下的推理崩溃。
+  % \item \textbf{Chapter \ref{sec:llm-evaluation} --- LLM Evaluation}: Metrics (perplexity, pass@k, ELO), LLM-as-Judge patterns, contamination detection, benchmark suites, agentic evaluation methodology, and reasoning collapse under reformulation.
+  \item \textbf{第~\ref{sec:llm-evaluation} 章——LLM 评估}：指标（perplexity、pass@k、ELO）、LLM-as-Judge 模式、污染检测、基准套件、智能体评估方法论，以及问题改写下的推理崩溃。
 \end{itemize}
 
-% \textbf{Part V: Agentic AI} (Chapters 15--28) takes you from a trained model to a deployed autonomous system. This is the largest part, covering everything an agent needs to operate in the real world.
-\textbf{第五部分：智能体 AI}（第 15--28 章）带你从一个训练好的模型走向一个被部署出去的自主系统。这是篇幅最大的部分，覆盖了一个 Agent 在真实世界中运作所需的一切。
+% \textbf{Part V: Agentic AI} (Chapters \ref{introduction-to-agentic-ai}--\ref{sec:agentic-ui}) takes you from a trained model to a deployed autonomous system. This is the largest part, covering everything an agent needs to operate in the real world.
+\textbf{第五部分：智能体 AI}（第~\ref{introduction-to-agentic-ai}--\ref{sec:agentic-ui} 章）带你从一个训练好的模型走向一个被部署出去的自主系统。这是篇幅最大的部分，覆盖了一个 Agent 在真实世界中运作所需的一切。
 
 \begin{itemize}
-  % \item \textbf{Chapter 15 --- Introduction to Agentic AI}: What makes a system agentic, the spectrum from chatbots to autonomous agents, the A/T/C/S role taxonomy, and the foundational concepts for the rest of Part V.
-  \item \textbf{第 15 章——智能体 AI 简介}：是什么让一个系统具备“智能体性”，从聊天机器人到自主 Agent 的光谱，A/T/C/S 角色分类法，以及第五部分余下章节所需的基础概念。
-  % \item \textbf{Chapter 16 --- RAG}: Retrieval methods, chunking, embedding models, hybrid search, reranking, and production architectures.
-  \item \textbf{第 16 章——RAG}：检索方法、分块、Embedding 模型、混合检索、重排，以及生产架构。
-  % \item \textbf{Chapter 17 --- Memory Systems}: Working, episodic, semantic, and procedural memory for persistent agent knowledge, bi-temporal fact management for long-lived agents, and offline memory consolidation via agent dreaming.
-  \item \textbf{第 17 章——记忆系统}：用于 Agent 持久知识的工作记忆、情景记忆、语义记忆与程序性记忆；面向长期存活 Agent 的双时间事实管理；以及通过智能体“做梦”进行的离线记忆整合。
-  % \item \textbf{Chapter 18 --- Orchestration}: ReAct, Plan-and-Execute, LLM Compiler, reflexion patterns, context management, and harness design.
-  \item \textbf{第 18 章——编排}：ReAct、Plan-and-Execute、LLM Compiler、reflexion 模式、上下文管理与 harness 设计。
-  % \item \textbf{Chapter 19 --- Loop Engineering}: Inference-time reinforcement learning, context engineering, adaptive orchestration loops, loop-as-policy abstractions, parallel subagent fleet execution (fan-out/fan-in, speculative execution, pipeline parallelism), and cognitive escalation with uncertainty-driven handoff.
-  \item \textbf{第 19 章——循环工程（Loop Engineering）}：推理时强化学习、上下文工程（Context Engineering）、自适应编排循环、“循环即策略”（loop-as-policy）抽象、并行子智能体集群执行（扇出/扇入、推测执行、流水线并行），以及带不确定性驱动交接的认知升级。
-  % \item \textbf{Chapter 20 --- Graph Engineering}: The topology layer. Typed state, conditional edges, fan-out/fan-in parallelism, subgraph composition, checkpointing, and interrupt points --- the structural discipline that makes agentic workflows understandable, testable, and composable. Includes a full LangGraph walkthrough.
-  \item \textbf{第 20 章——图工程（Graph Engineering）}：拓扑层。类型化状态、条件边、扇出/扇入并行、子图组合、检查点与中断点——使智能体工作流可理解、可测试、可组合的结构性学科。包含完整的 LangGraph 实战演练。
-  % \item \textbf{Chapter 21 --- Design Patterns}: Prompt chaining, routing, parallelization, evaluation-driven orchestration, the simplicity principle, agentic security and adversarial red teaming, and agent gateway infrastructure.
-  \item \textbf{第 21 章——设计模式}：prompt chaining、路由、并行化、评估驱动的编排、“简洁性原则”、智能体安全与对抗性红队测试，以及智能体网关基础设施。
-  % \item \textbf{Chapter 22 --- Environments and Benchmarks}: WebArena, SWE-bench, OSWorld, GAIA, Terminal-Bench --- evaluation environments for agentic capability, including the harness-vs-model gap, scheming/sandbox-escape security patterns, legal and regulatory considerations, and production-grade evaluation of non-deterministic agents.
-  \item \textbf{第 22 章——环境与基准}：WebArena、SWE-bench、OSWorld、GAIA、Terminal-Bench——评估智能体能力的环境，包括 harness 与模型之间的差距、scheming/沙箱逃逸等安全模式、法律与监管考量，以及非确定性智能体的生产级评估。
-  % \item \textbf{Chapter 23 --- Model Context Protocol (MCP)}: Architecture, transport layers, tool/resource/prompt primitives, security, and deployment.
-  \item \textbf{第 23 章——Model Context Protocol (MCP)}：架构、传输层，tool/resource/prompt 原语、安全与部署。
-  % \item \textbf{Chapter 24 --- Agent Skills}: Skill libraries, tool composition, capability abstraction, and self-evolving agents with lifelong skill acquisition.
-  \item \textbf{第 24 章——Agent Skills}：技能库、工具组合、能力抽象，以及具备终身技能获取能力的自进化智能体。
-  % \item \textbf{Chapter 25 --- A2A Communication}: Google's Agent-to-Agent protocol --- Agent Cards, task lifecycle, streaming, enterprise patterns, and the ACP alternative for synchronous calls.
-  \item \textbf{第 25 章——A2A 通信}：Google 的 Agent-to-Agent 协议——Agent Cards、任务生命周期、流式通信、企业级模式，以及用于同步调用的 ACP 替代方案。
-  % \item \textbf{Chapter 26 --- Multi-Agent Systems}: Hierarchical, debate, marketplace, swarm, Orchestrator-Worker-Critic triad, and agent mesh architectures --- coordination at scale --- and process-centric architectures for enterprise workflow automation.
-  \item \textbf{第 26 章——多智能体系统}：层级式、辩论式、市场式、群体式、编排器—工作者—评审者三元组与 Agent Mesh 架构——大规模协作——以及面向企业工作流自动化的以流程为中心架构。
-  % \item \textbf{Chapter 27 --- Development Frameworks}: LangGraph, CrewAI, AutoGen/AG2, OpenAI Agents SDK, Pydantic AI, NVIDIA OO Agents --- comparative analysis with code.
-  \item \textbf{第 27 章——开发框架}：LangGraph、CrewAI、AutoGen/AG2、OpenAI Agents SDK、Pydantic AI、NVIDIA OO Agents——附代码的对比分析。
-  % \item \textbf{Chapter 28 --- Agentic UI}: Streaming interfaces, generative UI, canvas paradigms, tool visualization, human-in-the-loop patterns.
-  \item \textbf{第 28 章——Agentic UI}：流式界面、生成式 UI、canvas 范式、工具可视化与人机协同（Human-in-the-Loop）模式。
+  % \item \textbf{Chapter \ref{introduction-to-agentic-ai} --- Introduction to Agentic AI}: What makes a system agentic, what distinguishes an agent from a chatbot, the A/T/C/S role taxonomy, and the foundational concepts for the rest of Part V.
+  \item \textbf{第~\ref{introduction-to-agentic-ai} 章——智能体 AI 简介}：是什么让一个系统具备“智能体性”，什么把 Agent 与聊天机器人区分开来，A/T/C/S 角色分类法，以及第五部分余下章节所需的基础概念。
+  % \item \textbf{Chapter \ref{retrieval-augmented-generation-rag} --- RAG}: Retrieval methods, chunking, embedding models, hybrid search, reranking, and production architectures.
+  \item \textbf{第~\ref{retrieval-augmented-generation-rag} 章——RAG}：检索方法、分块、Embedding 模型、混合检索、重排，以及生产架构。
+  % \item \textbf{Chapter \ref{sec:agentic-memory} --- Memory Systems}: Working, episodic, semantic, and procedural memory for persistent agent knowledge, bi-temporal fact management for long-lived agents, and offline memory consolidation via agent dreaming.
+  \item \textbf{第~\ref{sec:agentic-memory} 章——记忆系统}：用于 Agent 持久知识的工作记忆、情景记忆、语义记忆与程序性记忆；面向长期存活 Agent 的双时间事实管理；以及通过智能体“做梦”进行的离线记忆整合。
+  % \item \textbf{Chapter~\ref{ch:context-semantics}, Context Engineering and Enterprise Semantics}: why agents fail on enterprise data, context assembly as an engineered pipeline, semantic layers that expose governed metrics as tools, ontologies and knowledge graphs (OWL, SKOS, SHACL, LLM-assisted ontology building and matching), a shared world model for agent fleets, and how to govern and test business definitions.
+  \item \textbf{第~\ref{ch:context-semantics} 章——上下文工程与企业语义}：为何 Agent 会在企业数据上失败，作为工程化流水线的上下文装配，把受治理指标作为工具暴露的语义层，本体与知识图谱（OWL、SKOS、SHACL、LLM 辅助的本体构建与匹配），面向 Agent 集群的共享世界模型，以及如何治理和测试业务定义。
+  % \item \textbf{Chapter \ref{sec:agent-harness} --- Orchestration}: ReAct, Plan-and-Execute, reflexion patterns, context management, harness design, software-engineering harnesses that turn repository components into LLM-backed primitives, and harness continual learning for deployment-time adaptation without model retraining.
+  \item \textbf{第~\ref{sec:agent-harness} 章——编排}：ReAct、Plan-and-Execute、反思模式、上下文管理、harness 设计、把仓库组件变成 LLM 支撑原语的软件工程 harness，以及无需重训模型即可在部署时适配的 harness 持续学习。
+  % \item \textbf{Chapter \ref{sec:loop-engineering} --- Loop Engineering}: Inference-time reinforcement learning, context engineering, adaptive orchestration loops, loop-as-policy abstractions, parallel subagent fleet execution (fan-out/fan-in, speculative execution, pipeline parallelism), and cognitive escalation with uncertainty-driven handoff.
+  \item \textbf{第~\ref{sec:loop-engineering} 章——循环工程}：推理时强化学习、上下文工程、自适应编排循环、“循环即策略”（loop-as-policy）抽象、并行子智能体集群执行（扇出/扇入、推测执行、流水线并行），以及带不确定性驱动交接的认知升级。
+  % \item \textbf{Chapter \ref{sec:graph-engineering} --- Graph Engineering}: The topology layer. Typed state, conditional edges, fan-out/fan-in parallelism, subgraph composition, checkpointing, and interrupt points --- the structural discipline that makes agentic workflows understandable, testable, and composable. Includes a full LangGraph walkthrough.
+  \item \textbf{第~\ref{sec:graph-engineering} 章——图工程}：拓扑层。类型化状态、条件边、扇出/扇入并行、子图组合、检查点与中断点——使智能体工作流可理解、可测试、可组合的结构性学科。包含完整的 LangGraph 走读。
+  % \item \textbf{Chapter \ref{sec:agent-design-patterns} --- Design Patterns}: Prompt chaining, routing, parallelization, evaluation-driven orchestration, the simplicity principle, agentic security and adversarial red teaming, and agent gateway infrastructure.
+  \item \textbf{第~\ref{sec:agent-design-patterns} 章——设计模式}：Prompt 链、路由、并行化、评估驱动的编排、“简洁性原则”、智能体安全与对抗性红队测试，以及智能体网关基础设施。
+  % \item \textbf{Chapter \ref{sec:agentic-environments} --- Environments and Benchmarks}: WebArena, SWE-bench, OSWorld, GAIA, Terminal-Bench --- evaluation environments for agentic capability, including the harness-vs-model gap, scheming/sandbox-escape security patterns, legal and regulatory considerations, and production-grade evaluation of non-deterministic agents.
+  \item \textbf{第~\ref{sec:agentic-environments} 章——环境与基准}：WebArena、SWE-bench、OSWorld、GAIA、Terminal-Bench——评估智能体能力的环境，包括 harness 与模型之间的差距、scheming/沙箱逃逸等安全模式、法律与监管考量，以及面向非确定性 Agent 的生产级评估。
+  % \item \textbf{Chapter \ref{sec:mcp} --- Model Context Protocol (MCP)}: Architecture, transport layers, tool/resource/prompt primitives, security, and deployment.
+  \item \textbf{第~\ref{sec:mcp} 章——Model Context Protocol（MCP）}：架构、传输层，tool/resource/prompt 原语、安全与部署。
+  % \item \textbf{Chapter \ref{sec:agent-skills} --- Agent Skills}: Skill libraries, tool composition, capability abstraction, and self-evolving agents with lifelong skill acquisition.
+  \item \textbf{第~\ref{sec:agent-skills} 章——Agent Skills}：技能库、工具组合、能力抽象，以及具备终身技能获取能力的自进化智能体。
+  % \item \textbf{Chapter \ref{sec:a2a} --- A2A Communication}: The Agent-to-Agent protocol, contributed by Google and now a Linux Foundation project --- Agent Cards, task lifecycle, streaming, enterprise patterns, and ACP, a REST-based alternative that has since merged into A2A.
+  \item \textbf{第~\ref{sec:a2a} 章——A2A 通信}：Agent-to-Agent 协议最初由 Google 贡献，现为 Linux 基金会项目——Agent Cards、任务生命周期、流式通信、企业级模式，以及基于 REST 的替代方案 ACP（其后已并入 A2A）。
+  % \item \textbf{Chapter \ref{sec:multi-agent-systems} --- Multi-Agent Systems}: Hierarchical, debate, marketplace, swarm, Orchestrator-Worker-Critic triad, and agent mesh architectures --- coordination at scale --- and process-centric architectures for enterprise workflow automation.
+  \item \textbf{第~\ref{sec:multi-agent-systems} 章——多智能体系统}：层级式、辩论式、市场式、群体式、编排器—工作者—评审者三元组与 Agent Mesh 架构——大规模协作——以及面向企业工作流自动化的以流程为中心架构。
+  % \item \textbf{Chapter \ref{sec:agent-development-frameworks} --- Development Frameworks}: LangGraph, CrewAI, AutoGen/AG2, OpenAI Agents SDK, Pydantic AI, NVIDIA OO Agents --- comparative analysis with code.
+  \item \textbf{第~\ref{sec:agent-development-frameworks} 章——开发框架}：LangGraph、CrewAI、AutoGen/AG2、OpenAI Agents SDK、Pydantic AI、NVIDIA OO Agents——附代码的对比分析。
+  % \item \textbf{Chapter~\ref{ch:agent-runtimes-ops}, Durable Agent Runtimes and Production AgentOps}: the failure model of long-running agents, durable execution with checkpoints, replay and idempotent side effects, chaos engineering and fault injection for agents, release engineering when prompts, tools and models change together, FinOps (routing, budgets and caching), and SLOs, observability and incident response.
+  \item \textbf{第~\ref{ch:agent-runtimes-ops} 章——持久化 Agent 运行时与生产级 AgentOps}：长时运行 Agent 的失败模型，带检查点、重放与幂等副作用的持久化执行，面向 Agent 的混沌工程与故障注入，当 Prompt、工具与模型一起变更时的发布工程，FinOps（路由、预算与缓存），以及 SLO、可观测性与事件响应。
+  % \item \textbf{Chapter \ref{sec:agentic-ui} --- Agentic UI}: Streaming interfaces, generative UI, canvas paradigms, tool visualization, human-in-the-loop patterns.
+  \item \textbf{第~\ref{sec:agentic-ui} 章——Agentic UI}：流式界面、生成式 UI、canvas 范式、工具可视化与人机协同（Human-in-the-Loop）模式。
 \end{itemize}
 
-% \textbf{Part VI: Assessment \& Reference} (Chapters 29--31) consolidates assessment material and provides quick-lookup references for practitioners.
-\textbf{第六部分：自测与参考}（第 29--31 章）整合自测材料，并为从业者提供快速查阅的参考。
+% \textbf{Part VI: Assessment \& Reference} (Chapters \ref{quiz-questions-detailed-answers}--\ref{ch:conclusion}) consolidates assessment material and provides quick-lookup references for practitioners.
+\textbf{第六部分：自测与参考}（第~\ref{quiz-questions-detailed-answers}--\ref{ch:conclusion} 章）整合自测材料，并为从业者提供快速查阅的参考。
 
 \begin{itemize}
-  % \item \textbf{Chapter 29 --- Quiz Questions \& Detailed Answers}: 118 questions spanning all topics --- architecture, RL, reasoning, agentic systems --- with comprehensive worked answers.
-  \item \textbf{第 29 章——测验题与详细解答}：覆盖全部主题——架构、RL、推理、智能体系统——的 118 道题，并配有完整的推导式解答。
-  % \item \textbf{Chapter 30 --- Quick Reference}: Key equations, API references, hyperparameter tables, and failure mode diagnostics in a compact lookup format.
-  \item \textbf{第 30 章——速查手册}：以紧凑的查阅格式呈现关键公式、API 参考、超参数表与失败模式诊断。
-  % \item \textbf{Chapter 31 --- Conclusion and Future Directions}: Where the field is heading --- open problems, emerging paradigms, and the road ahead.
-  \item \textbf{第 31 章——总结与未来方向}：领域将走向何方——开放问题、新兴范式与前路。
+  % \item \textbf{Chapter \ref{quiz-questions-detailed-answers} --- Quiz Questions \& Detailed Answers}: 138 questions spanning all topics --- architecture, RL, reasoning, agentic systems --- with comprehensive worked answers.
+  \item \textbf{第~\ref{quiz-questions-detailed-answers} 章——测验题与详细解答}：覆盖全部主题——架构、RL、推理、智能体系统——的 138 道题，并配有完整的推导式解答。
+  % \item \textbf{Chapter \ref{quick-reference} --- Quick Reference}: Key equations, API references, hyperparameter tables, failure mode diagnostics, an AgentOps checklist, and a context and curriculum cheat sheet, in a compact lookup format.
+  \item \textbf{第~\ref{quick-reference} 章——速查手册}：以紧凑的查阅格式呈现关键公式、API 参考、超参数表、失败模式诊断、AgentOps 检查清单，以及上下文与课程速查表。
+  % \item \textbf{Chapter \ref{ch:conclusion} --- Conclusion and Future Directions}: Where the field is heading --- open problems, emerging paradigms, and the road ahead.
+  \item \textbf{第~\ref{ch:conclusion} 章——总结与未来方向}：领域将走向何方——开放问题、新兴范式与前路。
 \end{itemize}
 
 % \textbf{A note on mathematical prerequisites.} The guide assumes familiarity with basic calculus, probability, and linear algebra, but does not require deep expertise. Readers who want a refresher --- or who encounter an unfamiliar concept such as the KL divergence or the log-sum-exp trick --- are encouraged to consult \textbf{Appendix~A: Mathematical Background} at any point. The appendix is a compact, self-contained reference covering four mathematical areas (linear algebra, calculus and automatic differentiation, probability and statistics, and information theory), with explicit pointers back to the chapters where each concept is most heavily used. Optimization is covered in depth in Chapter~1 (Optimization Theory) and reinforcement learning foundations in Chapter~3 (RL Foundations), so those topics are not duplicated in the appendix. Treat it as a reference you reach for whenever the math in a chapter feels unfamiliar.
 \textbf{关于数学预备知识的说明。}本指南假设读者熟悉基础微积分、概率论与线性代数，但不要求深入的专业知识。想要复习——或遇到 KL 散度、log-sum-exp 技巧等不熟悉概念——的读者，可以随时查阅\textbf{附录 A：数学基础}。该附录是一份紧凑、自包含的参考，覆盖四个数学领域（线性代数、微积分与自动微分、概率与统计、信息论），并明确指回每个概念使用最密集的章节。优化在第 1 章（优化理论）中有深入讨论，强化学习基础在第 3 章（RL 基础）中介绍，因此附录不再重复这些主题。当你觉得某一章的数学变得陌生时，可以把它当作随手查阅的参考。
 
-% Throughout this guide, every concept is grounded in a single running example: the \textbf{Guardian Angel System (GAS)}, a multi-agent AI system for continuous supervision of diabetic patients. A companion code repository (\url{https://github.com/haggair/agentic-ai-book}) provides a working, tested notebook for every chapter --- each one adding one concrete piece to the GAS until, by the final chapter, you have a fully operational multi-agent application. Before diving into Part~I, the chapter immediately following this Introduction --- \emph{The Guardian Angel System: Our Running Example} --- describes the system in full, walks through the codebase, and shows you how to run it locally.
-在整本指南中，每一个概念都落地在一个贯穿案例上：\textbf{守护天使系统（Guardian Angel System, GAS）}，一个持续监护糖尿病患者的智能体 AI 系统。配套代码仓库（\url{https://github.com/haggair/agentic-ai-book}）为每一章提供了可运行、经过测试的 notebook——每一章都向 GAS 添加一个具体部件，到最后一章时，你将拥有一个完整可运行的多智能体应用。在进入第一部分之前，紧接本引言之后的章节——\emph{守护天使系统：我们的贯穿案例}——会完整描述该系统、走读代码库，并展示如何在本地运行它。
+% Throughout this guide, every concept is grounded in a single running example: the \textbf{Guardian Angel System (GAS)}, a multi-agent AI system for continuous supervision of diabetic patients. A companion code repository (\url{https://github.com/haggair/agentic-ai-book}) provides a working, tested notebook for most chapters --- each one adding one concrete piece to the GAS until, by the final chapter, you have a fully operational multi-agent application. Before diving into Part~I, the chapter immediately following this Introduction --- \emph{The Guardian Angel System: Our Running Example} --- describes the system in full, walks through the codebase, and shows you how to run it locally.
+在整本指南中，每一个概念都落地在一个贯穿案例上：\textbf{守护天使系统（Guardian Angel System, GAS）}，一个持续监护糖尿病患者的智能体 AI 系统。配套代码仓库（\url{https://github.com/haggair/agentic-ai-book}）为大多数章节提供了可运行、经过测试的 notebook——每一章都向 GAS 添加一个具体部件，到最后一章时，你将拥有一个完整可运行的多智能体应用。在进入第一部分之前，紧接本引言之后的章节——\emph{守护天使系统：我们的贯穿案例}——会完整描述该系统、走读代码库，并展示如何在本地运行它。
 
 \section*{现代 AI 流水线}
 \label{the-modern-ai-pipeline}
@@ -872,7 +818,7 @@ Sheinwald 博士留下的遗产，是安静而坚定的奉献。她代表了现�
 \label{gas-overview}
 
 \begin{intuitionbox}[本章的用途]
-本指南中的每一个概念，都由同一个真实系统来例证；该系统在全部 28 个代码章节中逐步构建。本章会在你逐件遇到它之前，先介绍这个系统——\textbf{守护天使系统（Guardian Angel System, GAS）}。现在阅读本章，理解你正在构建\emph{什么}以及\emph{为什么}；之后每当你想知道某一章的概念如何嵌入整体时，都可以回到这里。
+本指南中的大多数概念，都由同一个真实系统来例证；该系统在 28 章的 notebook 中逐步构建。本章会在你逐件遇到它之前，先介绍这个系统——\textbf{守护天使系统（Guardian Angel System, GAS）}。现在阅读本章，理解你正在构建\emph{什么}以及\emph{为什么}；之后每当你想知道某一章的概念如何嵌入整体时，都可以回到这里。
 \end{intuitionbox}
 
 % ------------------------------------------------------------
@@ -882,7 +828,7 @@ Sheinwald 博士留下的遗产，是安静而坚定的奉献。她代表了现�
 
 大多数技术指南孤立地讲授概念：一章讲 RAG，一章讲多智能体协作，一章讲安全。这些概念本身是正确的，但读者只能自行想象它们如何在一个真实系统中组合起来。本指南采取了不同的方法。
 
-每一章在引入一个新概念的同时，也向一个贯穿应用添加一个具体部件。到最后一章时，你得到的不是一个彼此割裂的 notebook 集合，而是一个完整可运行、达到生产质量的多智能体 AI 系统。这种增量构建理念有两个好处：它为每个抽象概念提供了一个具体的落点；它也迫使我们面对那些只有在组件必须真正协同工作时才会出现的设计决策。
+大多数章节在引入一个新概念的同时，也向一个贯穿应用添加一个具体部件。到最后一章时，你得到的不是一个彼此割裂的 notebook 集合，而是一个完整可运行、达到生产质量的多智能体 AI 系统。这种增量构建理念有两个好处：它为每个抽象概念提供了一个具体的落点；它也迫使我们面对那些只有在组件必须真正协同工作时才会出现的设计决策。
 
 我们要构建的系统是\textbf{守护天使系统}——一个持续监护糖尿病患者的智能体 AI。它足够复杂，因而具有现实感（五个专用智能体、一个由 FAISS 支撑的 RAG 知识库、一个 LangGraph 状态存储、一个 CGM 传感器模拟器、安全约束，以及一条人机协同的升级路径），同时又足够自包含，可以用一条命令在笔记本电脑上运行。
 
@@ -890,7 +836,7 @@ Sheinwald 博士留下的遗产，是安静而坚定的奉献。她代表了现�
 \begin{center}
 \url{https://github.com/haggair/agentic-ai-book}
 \end{center}
-每一章都有对应的 notebook。所有 notebook 都会在每次提交时经过 CI 测试。
+大多数章节都有对应的 notebook；1.5 版新增的四章（System One 模型、合成数据引擎、上下文工程与企业语义、持久化 Agent 运行时）仅在正文中描述其 GAS 增补内容。所有 notebook 都会在推送到主分支及向主分支提交拉取请求时经过 CI 测试。
 
 % ------------------------------------------------------------
 \section*{临床问题}
@@ -912,7 +858,7 @@ Sheinwald 博士留下的遗产，是安静而坚定的奉献。她代表了现�
 \end{itemize}
 
 \begin{intuitionbox}[为什么糖尿病管理是一个完美的智能体问题]
-GAS 不是玩具。它包含实时传感器流、面向医学文献的检索增强生成、经强化学习训练的安全约束、多智能体协作，以及一条生产部署路径。本指南中的每一个架构决策——从奖励建模到图工程再到 MCP——在这里都有一个直接且有动机的应用。
+GAS 不是玩具。它包含实时传感器流、面向医学文献的检索增强生成、安全评审器中的硬性安全规则、在奖励建模一章中训练的安全奖励模型、多智能体协作，以及一条生产部署路径。本指南中的每一个架构决策——从奖励建模到图工程再到 MCP——在这里都有一个直接且有动机的应用。
 \end{intuitionbox}
 
 % ------------------------------------------------------------
@@ -923,14 +869,14 @@ GAS 不是玩具。它包含实时传感器流、面向医学文献的检索增�
 “守护天使”（Guardian Angel）这一概念，最早由 Szolovits、Doyle、Long、Kohane 与 Pauker 在 1994 年麻省理工学院的一份里程碑式技术报告中提出——\emph{Guardian Angel: Patient-Centered Health Information Systems}~\cite{szolovits1994guardian}（MIT LCS TR-604）。该报告设想了一个终身的、以患者为中心的 AI 智能体：它监测健康、推理风险、自主协调照护，并在整个医疗系统中充当患者持久的代言人。那是一份富有远见的蓝图，写于实现它所需的技术出现之前的几十年。
 
 \begin{keybox}[致敬：最初的守护天使（Szolovits 等，1994）]
-麻省理工学院的 \textbf{Peter Szolovits、John Doyle、William Long、Isaac Kohane 与 Stephen Pauker} 在 1994 年阐述了守护天使愿景——比实现它的工具出现早了三十多年。他们的核心思想（几乎按原文引用如下）直接映射到本指南所构建的系统：
+麻省理工学院的 \textbf{Peter Szolovits、John Doyle、William Long、Isaac Kohane 与 Stephen Pauker}（与儿童医院及新英格兰医学中心合作）在 1994 年阐述了守护天使愿景——比实现它的工具出现早了三十多年。下面以转述而非直接引用的方式列出他们的核心思想，这些思想直接映射到本指南所构建的系统：
 
 \begin{itemize}
-  \item \emph{“守护天使会了解你的一切医疗信息”}——在本项目中实现为 \texttt{GASState} 上下文窗口与 \texttt{GASMemory} 患者历史。
-  \item \emph{“它会持续监测你的健康”}——实现为 \texttt{monitor\_node()} 智能体，每五分钟处理一次 CGM 读数。
-  \item \emph{“它会推理风险并建议行动”}——实现为 \texttt{advisor\_node()} RAG 流水线，以 ADA 临床指南为依据。
-  \item \emph{“未经你的知情同意，它绝不会行动”}——实现为 \texttt{safety\_node()} 评审器，以及人机协同的 \texttt{caregiver\_node()} 升级路径。
-  \item \emph{“它会在整个医疗系统中协调你的照护”}——这是长期愿景；这里的多智能体架构只是第一步。
+  \item \emph{它会在一个人的整个生命周期中保存其病史}——在本项目中实现为 \texttt{GASState} 上下文窗口与 \texttt{GASMemory} 患者历史。
+  \item \emph{它会追踪疾病与治疗随时间的发展}——实现为 \texttt{monitor\_node()} 智能体每五分钟处理一次 CGM 读数。
+  \item \emph{它会解释这段病史，并根据患者过去的经历与意愿调整建议}——实现为 \texttt{advisor\_node()} RAG 流水线，以 ADA 临床指南为依据。
+  \item \emph{它会复核诊断与治疗计划在医学与财务上是否合理}——实现为 \texttt{safety\_node()} 评审器与人机协同的 \texttt{caregiver\_node()} 升级路径。
+  \item \emph{它会代表患者与医生和保险机构的软件打交道}——这是长期愿景；这里的多智能体架构只是第一步。
 \end{itemize}
 
 本指南构建的 GAS 是他们工作的直接思想后裔。最初的想法是对的，改变的只是工具。
@@ -955,10 +901,10 @@ GAS 由五个专用智能体组成，由一个 LangGraph 监督者图协调，�
 \textbf{智能体} & \textbf{角色} \\
 \hline
 \textbf{监督者（Supervisor）} & 编排其他智能体；根据患者状态与待处理任务决定下一个行动的智能体。实现为一个 LangGraph 条件边图。 \\
-\textbf{监测器（Monitor）} & 接收实时 CGM、活动与饮食传感器流；检测异常与趋势变化；为监督者生成结构化观察。 \\
+\textbf{监测器（Monitor）} & 接收 CGM 血糖读数与患者记录（完整设计中还有活动与饮食数据流）；检测异常与趋势变化；为监督者生成结构化观察。 \\
 \textbf{顾问（Advisor）} & 使用 RAG，在由 FAISS 索引的 ADA 医学指南精选语料上生成个性化、循证的建议（\texttt{GASKnowledgeBase} 位于 \texttt{capstone\_gas/gas\_system.py}）。 \\
-\textbf{安全评审器（Safety Critic）} & 根据硬性安全规则评估每一个提议动作；在到达患者之前拦截或修改不安全输出。使用宪法式 AI 与 PPO 训练。 \\
-\textbf{照护者通知器（Caregiver Notifier）} & 当监督者判定需要人工升级时，编写并向家属、护士或急救服务发送告警。 \\
+\textbf{安全评审器（Safety Critic）} & 根据硬性安全规则评估每一个提议动作；在到达患者之前拦截或修改不安全输出。在 capstone 代码中为基于规则；奖励模型一章展示如何学习安全评分。 \\
+\textbf{照护者通知器（Caregiver Notifier）} & 当监督者判定需要人工升级时，编写并向家属、护士或急救服务发送告警。capstone 会将这些告警打印到控制台；邮件或短信投递留给生产部署实现。 \\
 \hline
 \end{tabular}
 \caption{GAS 的五个智能体及其角色。}
@@ -1026,7 +972,7 @@ GAS 由五个专用智能体组成，由一个 LangGraph 监督者图协调，�
 % ── Supervisor → Safety Critic ────────────────────────────────────────────────
 % sup.west=(9.1,16) → left to CL=2.5 → down to y=7.5 → right to saf.west
 % CL=2.5: between datasrc-right(2.4) and mon-left(3.6), hugging datasrc side
-\draw[ga] (sup.west) -- (2.5,16.0) -- (2.5,7.5) -- (saf.west);
+\draw[ga] ([yshift=-10pt]sup.west) -- (2.5,15.65) -- (2.5,7.5) -- (saf.west);
 
 % ── Supervisor → Caregiver Notifier ──────────────────────────────────────────
 % sup.east → right to CR=21.0 → down to car.east y=7.5
@@ -1050,11 +996,11 @@ GAS 由五个专用智能体组成，由一个 LangGraph 监督者图协调，�
 % ── Advisor → FAISS ───────────────────────────────────────────────────────────
 % Exit adv.west=(15.1,12) → left to x=14.5 → down to y=5.5 → left to faiss.east=(6.9,3.0)
 % Avoids Caregiver (x=15.1..20.4) entirely — stays left of car
-\draw[ga] (adv.west) -- (14.5,12.0) -- (14.5,5.5) -- (6.9,5.5) -- (faiss.east);
+\draw[ga] (adv.west) -- (14.5,12.0) -- (14.5,5.0) -- (7.6,5.0) |- (faiss.east);
 
 % ── Monitor → State Store ─────────────────────────────────────────────────────
 % mon.south=(6.5,10.9) → down to y=4.5 → right to state.west x=9.1 → right to state.west
-\draw[ga] (mon.south) -- (6.5,4.5) -- (9.1,4.5) -- (state.west);
+\draw[ga] (mon.east) -- (10.0,12.0) -- (10.0,12.0 |- state.north);
 
 % ── Supervisor → State Store (straight down, x=12 clear of all agent boxes) ──
 \draw[ga] (sup.south) -- (state.north);
@@ -1092,7 +1038,7 @@ GAS 由五个专用智能体组成，由一个 LangGraph 监督者图协调，�
 \label{gas-codebase}
 % ------------------------------------------------------------
 
-仓库结构与本指南保持一致：
+仓库沿用本指南 1.4 版的章节编号，因此其文件夹编号可能与本版的章号不同：
 
 \begin{verbatim}
 agentic-ai-book/
@@ -1110,7 +1056,7 @@ agentic-ai-book/
     +-- notebook_capstone.ipynb  # End-to-end walkthrough
 \end{verbatim}
 
-\texttt{shared/} 目录是整个项目的骨干。其中的 \texttt{GASLLMClient} 类（位于 \texttt{shared/llm\_client.py}）会自动探测可用的后端——如果设置了 \texttt{OPENAI\_API\_KEY} 就用 OpenAI，如果设置了 \texttt{ANTHROPIC\_API\_KEY} 就用 Anthropic，如果本地服务器在运行就用 Ollama，否则使用 \textbf{Mock} 客户端（确定性响应，不需要 API key 或网络）。每个 notebook 都从 \texttt{shared/} 导入，而不是复制样板代码，因此在一个地方切换 LLM 后端就会在所有地方生效。
+\texttt{shared/} 目录是整个项目的骨干。其中的 \texttt{LLMClient} 类（位于 \texttt{shared/llm\_client.py}）与 capstone 的 \texttt{GASLLMClient}（位于 \texttt{capstone\_gas/gas\_system.py}）会自动探测可用后端——如果设置了 \texttt{OPENAI\_API\_KEY} 就用 OpenAI，如果设置了 \texttt{ANTHROPIC\_API\_KEY} 就用 Anthropic，否则用 Ollama；\texttt{GASLLMClient} 会先检查本地 Ollama 服务器是否可达，若不可达则回退到 \textbf{Mock} 客户端；当设置了 \texttt{NOTEBOOK\_TEST\_MODE} 时，两者都使用 mock（确定性响应，不需要 API key 或网络）。各 notebook 通过 \texttt{shared/} 或根级 \texttt{llm\_utils.py} 共享这些辅助代码，而不是复制样板，因此 LLM 后端只在一处配置。
 
 \begin{warningbox}[增量构建]
 每一章的 notebook 都是自包含的，可以独立运行。但这些 notebook 也被设计为按顺序阅读：每一个都会明确指出自己正在构建哪个 GAS 组件，以及它如何与前面章节构建的组件连接。capstone notebook 会把所有部件组装成完整系统。
@@ -1121,7 +1067,7 @@ agentic-ai-book/
 \label{gas-roadmap}
 % ------------------------------------------------------------
 
-下表把本指南的每一章映射到它所贡献的 GAS 组件。没有 GAS 条目的章节（第一至第四部分）构建的是智能体章节所依赖的基础知识。
+下表把本指南的每一章映射到它所贡献的 GAS 组件；章号遵循本版编号，因此从第 9 章起与本仓库的文件夹编号不同。没有 GAS 条目的章节构建的是智能体章节所依赖的基础知识。
 
 \begin{table}[ht!]
 \centering
@@ -1133,35 +1079,39 @@ agentic-ai-book/
 1  & LLM 架构与优化   & ——（基础） \\
 2  & 系统基础                & ——（基础） \\
 3  & RL 导论                 & ——（基础） \\
-4  & LLM 的 RL 基础            & 临床建议质量的奖励信号设计 \\
-5  & PPO                                & 顾问智能体的 PPO 微调循环 \\
-6  & DPO                                & 顾问的 DPO 替代方案；A/B 对比 \\
-7  & GRPO                               & 安全评审器评分的 GRPO 微调 \\
-8  & 偏好优化变体   & ——（方法综述） \\
-9  & 奖励模型训练              & 临床建议质量的奖励模型 \\
-10 & SFT 最佳实践                 & 顾问的 SFT 基线 \\
-11 & 大规模系统架构       & ——（基础设施） \\
-12 & LLM 智能体训练               & 监督者的端到端轨迹 RL \\
-13 & 大型推理模型的 RL      & ——（推理方法） \\
-14 & LLM 评估                     & 顾问回答的评估 harness \\
-15 & 智能体 AI 简介         & GAS 智能体分类与角色定义 \\
-16 & RAG                                & 基于医学文献的顾问 RAG 流水线 \\
-17 & 记忆系统                     & 所有智能体共享的 Redis 记忆层 \\
-18 & 编排                      & 智能体 harness 与上下文管理 \\
-19 & 循环工程               & 监督者的自适应监测循环 \\
-20 & 图工程                  & 带条件路由的监督者 LangGraph \\
-21 & 设计模式                    & 将安全评审器作为评估驱动的模式 \\
-22 & 环境与基准         & GAS 评估环境与测试 harness \\
-23 & Model Context Protocol (MCP)       & 向任意 LLM 暴露 GAS 工具的 MCP 服务器 \\
-24 & Agent Skills                       & 监测器与顾问的技能库 \\
-25 & A2A 通信                  & GAS 智能体之间的消息传递 \\
-26 & 多智能体系统                & 完整的五智能体 GAS 协调 \\
-27 & 开发框架             & GAS 的 LangGraph、CrewAI、AutoGen 接线 \\
-28 & Agentic UI                         & GAS 的 Streamlit 实时仪表盘 \\
+4 & LLM 的 RL 基础 & 为顾问构建 SFT 流水线与医学问答数据 \\
+5 & PPO & 在 CartPole 上从零实现 PPO；映射到 Token 生成 \\
+6 & DPO & 顾问的 DPO 替代方案；安全与不安全的偏好对 \\
+7 & GRPO & 使用基于规则的医学奖励计算 GRPO 优势 \\
+8 & 偏好优化变体 & ——（方法综述） \\
+9 & System One 模型 & （仅在正文中描述；无 notebook） \\
+10 & 奖励模型训练 & 安全奖励模型（MedicalSafetyRewardModel） \\
+11 & SFT 最佳实践 & 面向顾问的补全掩码、打包与 pass@k \\
+12 & 大规模系统架构 & ——（基础设施） \\
+13 & LLM 智能体训练 & 用于自我改进智能体的 STaR、Reflexion 与 ReAct \\
+14 & 合成数据引擎 & （仅在正文中描述；无 notebook） \\
+15 & 大型推理模型的 RL & ——（推理方法） \\
+16 & LLM 评估 & 顾问回答的评估 harness \\
+17 & 智能体 AI 简介 & GAS 智能体分类与角色定义 \\
+18 & RAG & 基于医学文献的顾问 RAG 流水线 \\
+19 & 记忆系统 & 工作记忆、情景记忆、语义记忆与程序性记忆 \\
+20 & 上下文工程 & （仅在正文中描述；无 notebook） \\
+21 & 编排 & 智能体 harness 与上下文管理 \\
+22 & 循环工程 & 监测器的自适应监测循环 \\
+23 & 图工程 & 带条件路由的监督者 LangGraph \\
+24 & 设计模式 & 将安全评审器作为评估驱动的模式 \\
+25 & 环境与基准 & GAS 评估环境与测试 harness \\
+26 & Model Context Protocol (MCP) & 向任意 LLM 暴露 GAS 工具的 MCP 服务器 \\
+27 & Agent Skills & 全部五个 GAS 智能体共享的技能库 \\
+28 & A2A 通信 & GAS 智能体之间的消息传递 \\
+29 & 多智能体系统 & 完整的五智能体 GAS 协调 \\
+30 & 开发框架 & 在 LangGraph 与 CrewAI 中实现同一个 GAS \\
+31 & 生产级 AgentOps & （仅在正文中描述；无 notebook） \\
+32 & Agentic UI & GAS 的 Streamlit 实时仪表盘 \\
 $\star$ & \textbf{Capstone}           & \textbf{完整的守护天使系统} \\
 \hline
 \end{tabular}
-\caption{章节到 GAS 组件的映射。第五部分的每一章都为这个贯穿系统添加一个具体部件。}
+\caption{章节到 GAS 组件的映射。大多数代码章节都为这个运行中的系统添加一个具体部件。}
 \label{tab:gas-roadmap}
 \end{table}
 
@@ -1170,7 +1120,7 @@ $\star$ & \textbf{Capstone}           & \textbf{完整的守护天使系统} \\
 \label{gas-running}
 % ------------------------------------------------------------
 
-该仓库被设计为可在任何拥有 8~GB 内存的笔记本电脑上运行。除第 10 章（QLoRA 微调，可选）外，任何章节都不需要 GPU。也不需要 API key——默认的 LLM 后端是 \textbf{Ollama}，它在本地运行开放权重模型。
+该仓库被设计为可在任何拥有 16~GB 内存的笔记本电脑上运行（较大的本地模型建议 32~GB）。任何章节都不需要 GPU；CUDA GPU 只会加速可选的微调代码。也不需要 API key——默认的 LLM 后端是 \textbf{Ollama}，它在本地运行开放权重模型。
 
 \begin{examplebox}[快速开始——四条命令]
 \begin{verbatim}
@@ -1209,6 +1159,8 @@ jupyter lab
 \begin{description}
 
 \item[A2A] Agent-to-Agent（智能体到智能体通信协议）
+\item[ACID] Atomicity, Consistency, Isolation, Durability（事务的原子性、一致性、隔离性、持久性）
+
 \item[ACP] Agent Communication Protocol（基于 REST 的同步式智能体通信标准）
 \item[AG2] AutoGen 2/3（Microsoft AutoGen 的社区分支；基于 actor 的运行时）
 \item[ATCS] Autonomous / Transactional / Collaborative / Supervisory（智能体角色分类法）
@@ -1219,6 +1171,10 @@ jupyter lab
 \item[BLEU] Bilingual Evaluation Understudy（双语评估替补，指标）
 \item[BPE] Byte-Pair Encoding（字节对编码）
 \item[BT] Bradley--Terry（偏好模型）
+\item[C2C] Cache-to-Cache（通过融合 KV 缓存进行 LLM 到 LLM 的通信）
+
+\item[CEPO] Coordinator-Executor Prompt Optimization（协调者—执行者 Prompt 优化，多智能体 Prompt 优化）
+
 \item[CLM] Contrastive Language Model（System One 模型；亦指因果语言建模）
 \item[CoT] Chain of Thought（思维链）
 \item[CTDE] Centralized Training, Decentralized Execution（集中训练、分散执行）
@@ -1233,9 +1189,15 @@ jupyter lab
 \item[DRAM] Dynamic Random-Access Memory（动态随机存取存储器）
 \item[ECE] Expected Calibration Error（期望校准误差，置信度与准确率之间的差距）
 \item[ELO] Elo rating system（以 Arpad Elo 命名的评分系统）
+\item[EoCC] End-of-Conversation Compaction（对话结束压缩：重启对话的上下文压缩）
+
 \item[EOS] End of Sequence（序列结束，token）
 \item[FA] FlashAttention（注意力优化算法）\textsuperscript{1}
 \item[FFN] Feed-Forward Network（前馈网络）
+\item[FHIR] Fast Healthcare Interoperability Resources（HL7 医疗健康数据交换标准）
+
+\item[FIBO] Financial Industry Business Ontology（金融行业业务本体）
+
 \item[FLOP] Floating-Point Operation（浮点操作）
 \item[FSDP] Fully Sharded Data Parallel（全分片数据并行）
 \item[GAE] Generalized Advantage Estimation（广义优势估计）
@@ -1244,6 +1206,8 @@ jupyter lab
 \item[GQA] Grouped Query Attention（分组查询注意力）
 \item[GRPO] Group Relative Policy Optimization（组相对策略优化）
 \item[HBM] High Bandwidth Memory（高带宽内存）
+\item[HCL] Harness Continual Learning（无需重训模型而持续调整 harness 组件）
+
 \item[IPO] Identity Preference Optimization（恒等偏好优化）\textsuperscript{2}
 \item[Jev] TypeSafe AI 的 System One 模型（校准决策模型；输出类型化概率分布）
 \item[KL] Kullback--Leibler（散度）
@@ -1251,8 +1215,12 @@ jupyter lab
 \item[KV] Key--Value（键值，缓存）
 \item[LATS] Language Agent Tree Search（语言 Agent 树搜索）
 \item[LLM] Large Language Model（大语言模型）
+\item[LOINC] Logical Observation Identifiers Names and Codes（实验室与临床观察代码）
+
 \item[LoRA] Low-Rank Adaptation（低秩适配）
 \item[LR] Learning Rate（学习率）
+\item[LSA] Latent Sparse Attention（面向超长上下文的桶化键搜索）
+
 \item[MCP] Model Context Protocol（模型上下文协议）
 \item[MCTS] Monte Carlo Tree Search（蒙特卡洛树搜索）
 \item[MDP] Markov Decision Process（马尔可夫决策过程）
@@ -1261,40 +1229,76 @@ jupyter lab
 \item[MLA] Multi-head Latent Attention（多头潜在注意力）
 \item[MLP] Multi-Layer Perceptron（多层感知器）
 \item[MoE] Mixture of Experts（专家混合）
+\item[MTP] Multi-Token Prediction（多 Token 预测）
+
 \item[NOOA] NVIDIA Object-Oriented Agents（NVIDIA 面向对象智能体）
 \item[NLL] Negative Log-Likelihood（负对数似然）
+\item[NTP] Next-Token Prediction（下一 Token 预测）
+
+\item[OAEI] Ontology Alignment Evaluation Initiative（本体匹配评测计划）
+
 \item[OPSD] On-Policy Self-Distillation（同策略自蒸馏）
 \item[ORPO] Odds Ratio Preference Optimization（优势比偏好优化）\textsuperscript{2}
 \item[ORM] Outcome Reward Model（结果奖励模型）
 \item[OWC] Orchestrator-Worker-Critic（编排器—工作者—评审者多智能体三元组）
+\item[OWL] Web Ontology Language（Web 本体语言）
+
 \item[PEFT] Parameter-Efficient Fine-Tuning（参数高效微调）
 \item[PP] Pipeline Parallelism（流水线并行）
 \item[PPO] Proximal Policy Optimization（近端策略优化）
 \item[PRM] Process Reward Model（过程奖励模型）
+\item[PROV-O] W3C PROV Ontology（数据与决策的溯源本体）
+
 \item[QLoRA] Quantized Low-Rank Adaptation（量化低秩适配）
 \item[RAG] Retrieval-Augmented Generation（检索增强生成）
+\item[RDF] Resource Description Framework（资源描述框架）
+
 \item[ReAct] Reasoning + Acting（推理 + 行动，Agent 模式）
 \item[RL] Reinforcement Learning（强化学习）
 \item[RLCD] Reinforcement Learning for Calibrated Decisions（TypeSafe AI 的校准决策后训练方法）
 \item[RLCR] Reinforcement Learning with Calibration Rewards（在 RLVR 中加入 Brier 分数校准项）
 \item[RLHF] Reinforcement Learning from Human Feedback（基于人类反馈的强化学习）
+\item[RLM] Recursive Language Model（把长输入保存在代码 REPL 中、分片交给子模型调用的 harness）
+
 \item[RLVR] Reinforcement Learning with Verifiable Rewards（基于可验证奖励的强化学习）
 \item[RM] Reward Model（奖励模型）
 \item[RoPE] Rotary Position Embedding（旋转位置编码）
 \item[ROUGE] Recall-Oriented Understudy for Gisting Evaluation（面向摘要评估的召回导向替身，指标）
 \item[RRF] Reciprocal Rank Fusion（倒数排名融合）
+\item[SAC] Single-Action Compaction（每个新上下文只执行一个动作的压缩）
+
 \item[SDK] Software Development Kit（软件开发工具包）
+\item[SEC] Self-Evolving Curriculum（面向 LLM RL 的基于 bandit 的自我演化课程）
+
 \item[SFT] Supervised Fine-Tuning（监督微调）
 \item[SGD] Stochastic Gradient Descent（随机梯度下降法）
+\item[SHACL] Shapes Constraint Language（图数据验证规则语言）
+
+\item[SIM] Self-Improvement Memory（面向 harness 优化器的根因记忆）
+
+\item[SKOS] Simple Knowledge Organization System（简单知识组织系统：叙词表与分类法）
+
+\item[SLO] Service Level Objective（服务级别目标）
+
 \item[SM] Streaming Multiprocessor（流式多处理器）
+\item[SNOMED CT] Systematized Nomenclature of Medicine, Clinical Terms（医学系统命名法——临床术语）
+
+\item[SPARQL] SPARQL Protocol and RDF Query Language（SPARQL 协议与 RDF 查询语言）
+
 \item[SPLADE] SParse Lexical AnD Expansion（稀疏词法扩展）
 \item[SRAM] Static Random-Access Memory（静态随机存取存储器）
+\item[SRE] Site Reliability Engineering（站点可靠性工程）
+
 \item[SSE] Server-Sent Events（服务器推送事件）
+\item[SSR] Self-play SWE-RL（缺陷注入与修复自博弈）
+
 \item[SWE-bench] Software Engineering Benchmark（软件工程基准）
 \item[TD] Temporal Difference（时序差分，学习）
 \item[TP] Tensor Parallelism（张量并行）
 \item[TRL] Transformer Reinforcement Learning（库）
 \item[UCB] Upper Confidence Bound（上置信界）
+\item[UCUM] Unified Code for Units of Measure（计量单位统一代码）
+
 \item[vLLM] vLLM（大语言模型推理与服务引擎）\textsuperscript{3}
 
 \end{description}

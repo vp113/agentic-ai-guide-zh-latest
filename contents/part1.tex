@@ -7,22 +7,23 @@
 守护天使系统（Guardian Angel System, GAS）在其智能体栈的每一层都依赖语言模型，而接下来的章节所讨论的架构选择，直接决定了哪种模型适合承担哪种角色。
 
 \textbf{分词（\hyperref[sec:tokenization]{\S~分词（Tokenization）}）}。
-Monitor 智能体处理以结构化文本 token 编码的连续血糖读数（例如 \texttt{[CGM: 142 mg/dL, trend: rising, delta: +8]}）。选择一个把数值当作单个 token、而不是把各位数字拆开的分词器，对于准确进行趋势推理至关重要。GAS 通过 Ollama 使用 Llama-3 分词器，它能很好地处理小数。
+% The Advisor agent receives glucose readings as plain text inside its prompt (e.g.\ \texttt{Current reading: 142.0 mg/dL} and \texttt{Trend: rising}). How the tokeniser splits such numbers matters for trend reasoning. With the default Ollama model (\texttt{llama3.2}), GAS uses the Llama-3 tokeniser, which cuts digit runs into chunks of at most three digits: 142 is a single token, while 142.0 becomes three (142, the decimal point, and 0).
+Advisor 智能体在 Prompt 中以纯文本形式接收血糖读数（例如 \texttt{Current reading: 142.0 mg/dL} 与 \texttt{Trend: rising}）。分词器如何切分这类数字会影响趋势推理。在默认 Ollama 模型（\texttt{llama3.2}）下，GAS 使用 Llama-3 分词器，它把连续的数字串切成最多三位的块：142 是单个 token，而 142.0 会变成三个（142、小数点与 0）。
 
 \textbf{Transformer 架构（\hyperref[the-transformer-architecture]{\S~Transformer 架构}）}。
-Advisor 智能体的多头注意力机制，使其能够在一次前向传播中同时关注患者当前的血糖读数、检索到的临床指南和饮食日志——三个不同的信息源。理解注意力头如何专门化（有些追踪近期性，有些追踪幅度），有助于你解释 Advisor 为何有时会忽略一条技术上相关、但在上下文中相距较远的指南。
+Advisor 智能体的多头注意力机制使其能在单次前向传播中同时关注患者当前的血糖读数、检索到的临床指南以及近期血糖历史——三个不同的信息源。理解注意力头如何专门化（例如有些头偏好最近的 token），有助于你解释 Advisor 为何有时会忽略一条技术上相关、但在上下文中相距较远的指南。
 
 \textbf{LoRA 微调（\hyperref[lora-and-parameter-efficient-fine-tuning]{\S~LoRA 与参数高效微调}）}。
-GAS 原型通过 Ollama 运行在共享的 \texttt{llama3.2:3b} 基座模型上，没有对每个智能体单独微调。\texttt{part2\_rl\_methods/ch04\_rl\_for\_lms/notebook.ipynb} 中的本章 notebook 演示了如何应用 LoRA 适配器（秩 $r=16$）来让基座模型专门化以处理临床任务——生产部署中微调 GAS 各智能体时也会使用同一技术。
+GAS 原型通过 Ollama 运行在共享的 \texttt{llama3.2}（3B）基座模型上，未针对每个智能体单独微调。仓库目前尚不包含 LoRA 代码（章 notebook \texttt{part2\_rl\_methods/ch04\_rl\_for\_lms/notebook.ipynb} 也未使用 LoRA）。在生产部署中若要针对临床任务让 GAS 各智能体专门化，LoRA 适配器正是可采用的技术。
 
 \textbf{模型压缩（\hyperref[model-compression-methods]{\S~模型压缩方法}）}。
-GAS 通过 Ollama 使用 4-bit GGUF 量化（Q4\_K\_M），使所有智能体都能在单块消费级 GPU 上运行。\texttt{capstone\_gas/gas\_system.py} 中的 \texttt{GASLLMClient} 会自动检测可用后端（OpenAI $\to$ Anthropic $\to$ Ollama $\to$ Mock），并优雅回退，因此即使没有 GPU，系统也能运行。
+在 Ollama 后端下，GAS 依赖 Ollama 默认的 \texttt{llama3.2} 构建，即 4-bit GGUF 量化（Q4\_K\_M）；代码本身并不设置量化方式。这让所有智能体可以共享单块消费级 GPU。\texttt{capstone\_gas/gas\_system.py} 中的 \texttt{GASLLMClient} 会自动检测可用后端（OpenAI $\to$ Anthropic $\to$ Ollama $\to$ Mock）并优雅回退，因此即使没有 GPU 系统也能运行。
 
 \textbf{提示工程（\hyperref[sec:prompt-engineering]{\S~提示工程}）}。
-\texttt{capstone\_gas/gas\_system.py} 中的每个智能体节点都使用结构化的 System Prompt，其中定义了该智能体的角色、输出格式（带结构化分节的纯文本）以及升级标准。本节中的提示工程模式——角色分配、输出约束、思维链诱导——直接应用于 \texttt{monitor\_node()}、\texttt{advisor\_node()}、\texttt{safety\_node()} 和 \texttt{caregiver\_node()}。
+\texttt{capstone\_gas/gas\_system.py} 中只有一个智能体节点调用语言模型。\texttt{advisor\_node()} 发送一个 System Prompt，为 Advisor 分配角色，要求给出以 ADA 指南为依据、两到四句话的精炼回答，并把患者安全放在首位；其后是包含患者档案、当前读数和检索到的指南的用户 Prompt。\texttt{monitor\_node()} 与 \texttt{safety\_node()} 基于规则，\texttt{caregiver\_node()} 则填充固定的消息模板。本节的模式中，Advisor 的 Prompt 应用了角色分配与输出约束。
 
 \textbf{安全（\hyperref[sec:safety]{\S~LLM 安全与负责任 AI}）}。
-安全评审器（\texttt{capstone\_gas/gas\_system.py} 中的 \texttt{safety\_node()}）实现基于规则的宪法式检查：它按 0.0--1.0 的尺度为 Advisor 的输出评分，并拒绝那些建议危险胰岛素剂量或轻视关键血糖读数的建议。评分 $\geq 0.7$ 才获批；系统最多重试 2 次，之后升级处理。
+安全评审器（\texttt{capstone\_gas/gas\_system.py} 中的 \texttt{safety\_node()}）实现基于规则的宪法式检查：它按 0.0--1.0 的尺度为 Advisor 的输出评分，并拒绝那些建议危险胰岛素剂量或轻视关键血糖读数的建议。评分 $\geq 0.7$ 才获批；Advisor 最多重试两次，之后由 supervisor 将建议连同警告一并转交给 Caregiver Notifier。
 \end{keybox}
 
 % This chapter covers the foundational architecture of large language models and the key optimization techniques that make training and inference efficient. Topics are ordered as a curriculum: we begin with the transformer itself, then cover how to train it efficiently, how to adapt it cheaply, how to compress it, how to scale it, and how to accelerate its inference.
@@ -90,8 +91,8 @@ GAS 通过 Ollama 使用 4-bit GGUF 量化（Q4\_K\_M），使所有智能体都
 分词（Tokenization）是将原始文本转换为语言模型所操作的离散符号的关键第一步。分词器的选择直接影响模型质量、多语种能力和计算效率。
 
 \begin{intuitionbox}[为什么用子词？]
-% Character-level models need very long sequences (expensive attention). Word-level models cannot handle rare or novel words. Subword tokenization strikes the ideal balance: common words are single tokens (``the'' $\to$ [the]), rare words decompose into known pieces (``cryptocurrency'' $\to$ [``crypt'', ``ocur'', ``rency'']), and the vocabulary stays manageable (32K--128K tokens).
-字符级模型需要很长的序列（注意力代价高昂）。词级模型无法处理稀有词或新词。子词分词达到了理想的平衡：常见词作为单个 Token（``the'' $\to$ [the]），稀有词被分解为已知片段（``cryptocurrency'' $\to$ [``crypt'', ``ocur'', ``rency'']），同时词表保持可控规模（32K--128K Token）。
+% Character-level models need very long sequences (expensive attention). Word-level models cannot handle rare or novel words. Subword tokenization strikes the ideal balance: common words are single tokens (“the” $\to$ [the]), rare words decompose into known pieces (the Llama-3 tokenizer splits “cryptocurrency”, written without a leading space, into [“crypt”, “ocurrency”]), and the vocabulary stays manageable (32K--128K tokens).
+字符级模型需要很长的序列（注意力代价高昂）。词级模型无法处理稀有词或新词。子词分词达到了理想的平衡：常见词是单个 Token（“the” $\to$ [the]），稀有词被分解为已知片段（Llama-3 分词器会把前面没有空格的 “cryptocurrency” 切为 [“crypt”, “ocurrency”]），同时词表保持可控规模（32K--128K Token）。
 \end{intuitionbox}
 
 \subsection{为什么不用字符或词？}
@@ -101,7 +102,7 @@ GAS 通过 Ollama 使用 4-bit GGUF 量化（Q4\_K\_M），使所有智能体都
 \centering
 % \caption{Trade-offs of different tokenization granularities.}
 \caption{不同分词粒度的权衡。}
-\begin{tabular}{@{}l l l l@{}}
+\begin{tabular}{@{}lllp{6cm}@{}}
 \toprule
 \textbf{粒度} & \textbf{词表大小} & \textbf{序列长度} & \textbf{问题} \\
 \midrule
@@ -168,8 +169,8 @@ Unigram LM & SentencePiece（T5~\cite{raffel2020t5}，XLNet~\cite{yang2019xlnet}
   \item \textbf{特殊 Token}：始终包含 \texttt{<bos>}、\texttt{<eos>}、\texttt{<pad>}、\texttt{<unk>}。对于指令微调模型，需添加角色标记（\texttt{<|user|>}、\texttt{<|assistant|>}）。
   % \item \textbf{Fertility}: Measure tokens-per-word across languages. High fertility (many tokens per word) indicates poor coverage for that language.
   \item \textbf{繁殖度（Fertility）}：度量各语种的每词 Token 数。高繁殖度（每词产生很多 Token）表示对该语种的覆盖较差。
-  % \item \textbf{Never tokenize across boundaries}: Spaces, punctuation, and digits should be handled consistently. Most modern tokenizers prepend a space marker (``the'') to distinguish word-initial vs.~continuation tokens.
-  \item \textbf{切勿跨边界分词}：空格、标点和数字应一致处理。大多数现代分词器会在前面添加空格标记（如 ``the''）以区分词首 Token 与词中续接 Token。
+  % \item \textbf{Never tokenize across boundaries}: Spaces, punctuation, and digits should be handled consistently. Most modern tokenizers keep the leading space as part of the token (byte-level BPE stores “ the” as one token, and SentencePiece marks it with a special underscore-like symbol) to distinguish word-initial vs.~continuation tokens.
+  \item \textbf{切勿跨边界分词}：空格、标点和数字应一致处理。大多数现代分词器会把前导空格保留为 Token 的一部分（字节级 BPE 将 “ the” 存为单个 Token，SentencePiece 则用特殊的类下划线符号标记），以区分词首 Token 与续接 Token。
   % \item \textbf{Numbers}: Consider digit-level tokenization for arithmetic tasks. ``2024'' as [``2'',``0'',``2'',``4''] enables digit-by-digit reasoning.
   \item \textbf{数字}：对算术任务考虑数字级分词。``2024'' 切为 [``2'',``0'',``2'',``4''] 可以支持逐位推理。
   % \item \textbf{Code}: Ensure whitespace (indentation) is tokenized efficiently. Llama-3 tokenizes runs of spaces as single tokens.
@@ -187,19 +188,20 @@ from transformers import AutoTokenizer
 
 # 加载 Llama-3 分词器（128K 词表，字节级 BPE）
 tokenizer = AutoTokenizer.from_pretrained("meta-llama/Meta-Llama-3-8B")
+tokenizer.pad_token = tokenizer.eos_token  # 基座模型没有 pad token
 
 text = "Reinforcement learning optimizes long-term rewards."
 
 # 编码：文本 -> Token ID
 token_ids = tokenizer.encode(text)
 print(token_ids)
-# [128000, 29934, 262, 11008, 4815, 6900, 1317, 9860, 21845, 13]
+# [128000, 697, 258, 11167, 6975, 7706, 4861, 1317, 9860, 21845, 13]
 
 # 将单个 Token 解码以查看子词切分
-tokens = tokenizer.convert_ids_to_tokens(token_ids)
+tokens = [tokenizer.decode([t]) for t in token_ids]
 print(tokens)
-# ['<|begin_of_text|>', 'Re', 'inforce', 'ment', ' learning',
-#  ' optimizes', ' long', '-term', ' rewards', '.']
+# ['<|begin_of_text|>', 'Re', 'in', 'forcement', ' learning',
+#  ' optim', 'izes', ' long', '-term', ' rewards', '.']
 
 # 解码回文本（双向往返）
 reconstructed = tokenizer.decode(token_ids, skip_special_tokens=True)
@@ -248,13 +250,17 @@ print(batch.keys())  # dict_keys(['input_ids', 'attention_mask'])
 
 \begin{lstlisting}[style=pythonstyle, caption={带特殊 Token 的对话模板（Llama-3 格式）。}]
 # Llama-3 对话模板
+# 基座分词器没有对话模板；加载 Instruct 版本
+tokenizer = AutoTokenizer.from_pretrained(
+    "meta-llama/Meta-Llama-3-8B-Instruct")
 messages = [
     {"role": "system", "content": "You are a helpful assistant."},
     {"role": "user", "content": "Explain PPO in one sentence."},
 ]
 
 # apply_chat_template 处理所有特殊 Token 的插入
-prompt = tokenizer.apply_chat_template(messages, tokenize=False)
+prompt = tokenizer.apply_chat_template(
+    messages, tokenize=False, add_generation_prompt=True)
 print(prompt)
 # <|begin_of_text|><|start_header_id|>system<|end_header_id|>
 #
@@ -312,8 +318,8 @@ Transformer 最初被提出~\cite{vaswani2017attention} 时是一种用于序列
 \begin{figure}[ht!]
 \centering
 \includegraphics[width=0.85\textwidth]{figures/fig_005_transformer-original.png}
-% \caption{The original Transformer architecture (Vaswani et al., 2017). The encoder (left) processes the full input with bidirectional self-attention. The decoder (right) generates tokens autoregressively using masked self-attention and cross-attention to encoder representations. Dashed boxes indicate the repeated layer block ($\times N$); gray lines show residual connections bypassing each sub-layer. Note: the original work uses \textbf{Post-Norm} (LayerNorm applied \emph{after} the residual addition: $\text{LN}(\mathbf{x} + \text{SubLayer}(\mathbf{x}))$), unlike modern LLMs which use Pre-Norm.}
-\caption{原始 Transformer 架构（Vaswani 等，2017）。编码器（左）通过双向自注意力处理整个输入。解码器（右）使用带掩码的自注意力以及对编码器表征的交叉注意力来自回归生成 Token。虚线框表示重复的层块（$\times N$）；灰线表示绕过每个子层的残差连接。注意：原始工作使用 \textbf{Post-Norm}（LayerNorm 在残差相加\emph{之后}应用：$\text{LN}(\mathbf{x} + \text{SubLayer}(\mathbf{x}))$），不同于现代 LLM 使用 Pre-Norm。}
+% \caption{The original Transformer architecture of Vaswani et al.~\cite{vaswani2017attention}. The encoder (left) processes the full input with bidirectional self-attention. The decoder (right) generates tokens autoregressively using masked self-attention and cross-attention to encoder representations. Dashed boxes indicate the repeated layer block ($\times N$); gray lines show residual connections bypassing each sub-layer. Note: the original work uses \textbf{Post-Norm} (LayerNorm applied \emph{after} the residual addition: $\text{LN}(\mathbf{x} + \text{SubLayer}(\mathbf{x}))$), unlike modern LLMs which use Pre-Norm.}
+\caption{Vaswani 等人的原始 Transformer 架构~\cite{vaswani2017attention}。编码器（左）通过双向自注意力处理完整输入；解码器（右）使用带掩码的自注意力以及对编码器表征的交叉注意力自回归生成 Token。虚线框表示重复的层块（$\times N$）；灰线表示绕过各子层的残差连接。注意：原始工作使用 \textbf{Post-Norm}（在残差相加\emph{之后}应用 LayerNorm：$\text{LN}(\mathbf{x} + \text{SubLayer}(\mathbf{x}))$），而现代 LLM 使用 Pre-Norm。}
 \label{fig:transformer-original}
 \end{figure}
 
@@ -501,8 +507,8 @@ M_{ij} = \begin{cases} 0 & \text{if } i \geq j \text{ (can attend)} \\ -\infty &
 \textbf{这为何对应用很重要：}
 
 \begin{itemize}
-  % \item \textbf{RAG / Retrieval}: If all embeddings have cosine similarity $>0.7$ regardless of content, retrieval rankings become nearly random---the system cannot distinguish relevant from irrelevant passages.
-  \item \textbf{RAG / 检索}：如果所有嵌入无论内容如何余弦相似度都 $>0.7$，检索排名几乎成为随机——系统无法区分相关与不相关的段落。
+  % \item \textbf{RAG / Retrieval}: If all embeddings have cosine similarity $>0.7$ regardless of content, the score gaps between relevant and irrelevant passages shrink, so rankings become fragile and easily swayed by noise.
+  \item \textbf{RAG / 检索}：如果所有嵌入无论内容如何余弦相似度都 $>0.7$，相关与不相关段落之间的分数差距就会缩小，因此排序变得脆弱，容易受噪声左右。
   % \item \textbf{Recommender systems}: Using pretrained LLM embeddings to represent items/users only works if the geometry preserves meaningful similarity structure.
   \item \textbf{推荐系统}：使用预训练 LLM 嵌入来表示物品/用户，只有在几何结构保留了有意义的相似性结构时才有效。
   % \item \textbf{Clustering}: Anisotropic embeddings collapse clusters, making it impossible to discover natural groupings.
@@ -573,8 +579,8 @@ Q = XW_Q, \quad K = XW_K, \quad V = XW_V \quad (W_Q, W_K, W_V \in \mathbb{R}^{d 
   \item \textbf{内存}：$O(n^2)$——必须物化完整的注意力矩阵才能应用 Softmax。
 \end{itemize}
 
-% For a 128K-token context with $d = 4096$, the attention matrix alone is $128\text{K} \times 128\text{K} = 16.4$ billion entries (64 GB in FP32). This quadratic scaling is the fundamental bottleneck for long-context LLMs.
-对于一个 $d = 4096$ 的 128K Token 上下文，仅注意力矩阵就是 $128\text{K} \times 128\text{K} = 164$ 亿个元素（FP32 下为 64 GB）。这种平方扩展是长上下文 LLM 的根本瓶颈。
+% For a 128K-token context with $d = 4096$, the attention matrix alone is $128\text{K} \times 128\text{K} = $ about $17.2$ billion entries (about 69 GB, i.e.\ 64 GiB, in FP32). This quadratic scaling is the fundamental bottleneck for long-context LLMs.
+对于一个 $d = 4096$ 的 128K Token 上下文，仅注意力矩阵就约有 $128\text{K} \times 128\text{K} = 172$ 亿个元素（FP32 下约 69 GB，即 64 GiB）。这种平方扩展是长上下文 LLM 的根本瓶颈。
 
 \vspace{6pt}
 \begin{table}[ht!]
@@ -585,10 +591,10 @@ Q = XW_Q, \quad K = XW_K, \quad V = XW_V \quad (W_Q, W_K, W_V \in \mathbb{R}^{d 
 \toprule
 \textbf{序列长度} & \textbf{注意力操作数} & \textbf{矩阵大小} & \textbf{实际影响} \\
 \midrule
-2K & 4M & 16 MB & 快速；可放入 SRAM \\
+2K & 4M & 16 MB & Fast; fits easily in GPU memory \\
 8K & 64M & 256 MB & 用 FlashAttention 可应对 \\
 32K & 1B & 4 GB & 需要内存高效内核 \\
-128K & 16B & 64 GB & 超出单块 GPU 的 HBM \\
+128K & 16B & 64 GB & Near one GPU's HBM (per head, per layer) \\
 1M & 1T & 4 TB & 不使用次平方方法则不可行 \\
 \bottomrule
 \end{tabular}
@@ -605,21 +611,38 @@ Q = XW_Q, \quad K = XW_K, \quad V = XW_V \quad (W_Q, W_K, W_V \in \mathbb{R}^{d 
   \item \textbf{具备 IO 感知的精确注意力（FlashAttention~\cite{dao2022flashattention}）}：不降低计算复杂度，但通过将注意力计算分块到能放入 SRAM 的瓦片中，消除了在 HBM 中物化 $n \times n$ 矩阵的需要。关键的是，FlashAttention 与下面的稀疏模式\textbf{正交}——它是一种执行引擎，而非注意力模式。生产系统通常将 FlashAttention 与滑动窗口或块稀疏掩码结合使用，同时获得 IO 效率和 FLOPs 减少。我们在第~\ref{flash-attention-algorithm-and-hardware-awareness} 节详细介绍该算法。
   % \item \textbf{Sliding window / local attention}: Each token only attends to the $w$ nearest tokens (e.g., $w = 4096$). Cost becomes $O(n \cdot w)$---linear in $n$. Used by Mistral~\cite{jiang2023mistral} (window $= 4096$) and Longformer~\cite{beltagy2020longformer}. Trades global context for efficiency; works well because most attention is local in practice. In modern stacks, the sliding-window mask is executed \emph{inside} a FlashAttention kernel.
   \item \textbf{滑动窗口 / 局部注意力}：每个 Token 只关注最近的 $w$ 个 Token（例如 $w = 4096$）。代价变为 $O(n \cdot w)$——在 $n$ 上是线性的。被 Mistral~\cite{jiang2023mistral}（窗口 $= 4096$）和 Longformer~\cite{beltagy2020longformer} 采用。以全局上下文换效率；之所以有效，是因为实践中大部分注意力是局部的。在现代技术栈中，滑动窗口掩码在 FlashAttention 内核\emph{内部}执行。
-  % \item \textbf{Sparse attention patterns}: Combine local windows with periodic global tokens (e.g., every 512th token attends to all). BigBird~\cite{zaheer2020bigbird} and LongT5~\cite{guo2022longt5} use this. Preserves some long-range connectivity at $O(n\sqrt{n})$ cost. Again, FlashAttention serves as the underlying kernel for the non-zero attention blocks.
-  \item \textbf{稀疏注意力模式}：将局部窗口与周期性的全局 Token 结合（例如，每隔 512 个 Token 关注全部）。BigBird~\cite{zaheer2020bigbird} 和 LongT5~\cite{guo2022longt5} 使用此方法。以 $O(n\sqrt{n})$ 代价保留一些长程连通性。同样，FlashAttention 作为非零注意力块的底层内核。
-  % \item \textbf{Linear attention / state-space models}: Replace $\text{softmax}(QK^T)V$ with $\phi(Q)(\phi(K)^T V)$ using associativity, or reformulate as a recurrence (Mamba~\cite{gu2023mamba}, RWKV~\cite{peng2023rwkv}). Theoretically $O(n \cdot d^2)$ total. Unlike approaches 2--3 above, these are \emph{architectural replacements} that alter model expressiveness---softmax-free attention is fundamentally less expressive, and empirically these models still lag behind transformers on tasks requiring precise long-range retrieval or complex reasoning.
-  \item \textbf{线性注意力 / 状态空间模型}：利用结合律将 $\text{softmax}(QK^T)V$ 替换为 $\phi(Q)(\phi(K)^T V)$，或重构为递归形式（Mamba~\cite{gu2023mamba}、RWKV~\cite{peng2023rwkv}）。理论上总代价为 $O(n \cdot d^2)$。与上面方法 2--3 不同，这些是\emph{架构上的替换}，改变了模型的表达能力——无 Softmax 的注意力本质上表达力更弱，经验上这些模型在需要精确长程检索或复杂推理的任务上仍然落后于 Transformer。
-  % \item \textbf{KV cache compression}: At inference, compress or evict old KV pairs to bound memory. Techniques include: H$_2$O~\cite{zhang2023h2o} (heavy-hitter oracle---keep only high-attention keys), StreamingLLM~\cite{xiao2024efficient} (keep initial ``attention sink'' tokens + recent window), and quantized KV caches~\cite{liu2024kivi}.
-  \item \textbf{KV 缓存压缩}：在推理时，压缩或驱逐旧的 KV 对以限制内存。技术包括：H$_2$O~\cite{zhang2023h2o}（重击者判据——只保留高注意力的 Key）、StreamingLLM~\cite{xiao2024efficient}（保留初始``注意力汇点（Attention Sink）''Token + 最近窗口），以及量化 KV 缓存~\cite{liu2024kivi}。
+  % \item \textbf{Sparse attention patterns}: Combine local windows with a few global tokens that attend to, and are attended by, every position (BigBird also adds random links). BigBird~\cite{zaheer2020bigbird} and LongT5~\cite{guo2022longt5} use variants of this. Preserves some long-range connectivity at roughly linear cost ($O(n)$ for BigBird). Again, FlashAttention serves as the underlying kernel for the non-zero attention blocks.
+  \item \textbf{稀疏注意力模式}：将局部窗口与少数几个全局 Token 结合——这些全局 Token 关注每个位置，也被每个位置关注（BigBird 还加入随机连接）。BigBird~\cite{zaheer2020bigbird} 与 LongT5~\cite{guo2022longt5} 使用此类变体。它以大致的线性代价保留部分长程连通性（BigBird 为 $O(n)$）。同样，FlashAttention 作为非零注意力块底层的内核。
+  % \item \textbf{Linear attention / state-space models}: Replace $\text{softmax}(QK^T)V$ with $\phi(Q)(\phi(K)^T V)$ using associativity, or reformulate as a recurrence (Mamba~\cite{gu2024mamba}, RWKV~\cite{peng2023rwkv}). Theoretically $O(n \cdot d^2)$ total. Unlike approaches 2--3 above, these are \emph{architectural replacements} that alter model expressiveness---softmax-free attention is fundamentally less expressive, and empirically these models still lag behind transformers on tasks requiring precise long-range retrieval or complex reasoning.
+  \item \textbf{线性注意力 / 状态空间模型}：利用结合律将 $\text{softmax}(QK^T)V$ 替换为 $\phi(Q)(\phi(K)^T V)$，或重构为递归形式（Mamba~\cite{gu2024mamba}、RWKV~\cite{peng2023rwkv}）。理论上总代价为 $O(n \cdot d^2)$。与上面方法 2--3 不同，这些是\emph{架构上的替换}，改变了模型的表达能力——无 Softmax 的注意力本质上表达力更弱，经验上这些模型在需要精确长程检索或复杂推理的任务上仍然落后于 Transformer。
+  % \item \textbf{KV cache compression}: At inference, compress or evict old KV pairs to bound memory. Techniques include: H$_2$O~\cite{zhang2023h2o} (heavy-hitter oracle---keep only high-attention keys), StreamingLLM~\cite{xiao2024streamingllm} (keep initial ``attention sink'' tokens + recent window), and quantized KV caches~\cite{liu2024kivi}.
+  \item \textbf{KV 缓存压缩}：在推理时，压缩或驱逐旧的 KV 对以限制内存。技术包括：H$_2$O~\cite{zhang2023h2o}（重击者判据——只保留高注意力的 Key）、StreamingLLM~\cite{xiao2024streamingllm}（保留初始``注意力汇点（Attention Sink）''Token + 最近窗口），以及量化 KV 缓存~\cite{liu2024kivi}。
 \end{enumerate}
 
 \begin{intuitionbox}[FlashAttention + 稀疏模式 = 两全其美]
-% A common misconception is that FlashAttention is an \emph{alternative} to sparse attention. It is not---it is an IO optimization for the attention kernel that composes freely with any attention mask. Modern production systems (e.g., Mistral, DeepSeek) use FlashAttention as the execution engine \emph{underneath} a sliding-window or block-sparse mask. This gives you both reduced FLOPs (from sparsity) and optimal memory access patterns (from tiling). RingAttention~\cite{liu2023ringattention} extends this further to multi-device settings, distributing the tiled computation across GPUs along the sequence dimension.
-一个常见误解是 FlashAttention 是稀疏注意力的\emph{替代}。事实并非如此——它是注意力内核的 IO 优化，可以与任何注意力掩码自由组合。现代生产系统（如 Mistral、DeepSeek）使用 FlashAttention 作为滑动窗口或块稀疏掩码\emph{底层}的执行引擎。这同时为你带来 FLOPs 的减少（来自稀疏性）和最优的内存访问模式（来自瓦片化）。RingAttention~\cite{liu2023ringattention} 将其进一步扩展到多设备场景，沿序列维度将瓦片化的计算分布到多块 GPU 上。
+% A common misconception is that FlashAttention is an \emph{alternative} to sparse attention. It is not---it is an IO optimization for the attention kernel that composes freely with any attention mask. Modern production systems (e.g., Mistral) use FlashAttention as the execution engine \emph{underneath} a sliding-window or block-sparse mask. This gives you both reduced FLOPs (from sparsity) and optimal memory access patterns (from tiling). RingAttention~\cite{liu2023ringattention} extends this further to multi-device settings, distributing the tiled computation across GPUs along the sequence dimension.
+一个常见误解是 FlashAttention 是稀疏注意力的\emph{替代}。事实并非如此——它是注意力内核的 IO 优化，可以与任何注意力掩码自由组合。现代生产系统（例如 Mistral）使用 FlashAttention 作为滑动窗口或块稀疏掩码\emph{底层}的执行引擎。这同时为你带来 FLOPs 的减少（来自稀疏性）和最优的内存访问模式（来自分块）。RingAttention~\cite{liu2023ringattention} 将其进一步扩展到多设备场景，沿序列维度将分块计算分布到多块 GPU 上。
 
 % Linear attention and state-space models (Mamba, RWKV) are a genuinely different architectural choice---they sacrifice the full pairwise interaction for $O(n)$ compute. While theoretically elegant, they have not matched transformer quality on knowledge-intensive or long-range reasoning tasks, and frontier labs continue to use exact attention (with FlashAttention + sparsity) as the backbone.
 线性注意力和状态空间模型（Mamba、RWKV）是一种真正不同的架构选择——它们为了 $O(n)$ 计算而牺牲完整的成对交互。虽然理论上优雅，它们在知识密集或长程推理任务上仍未达到 Transformer 的质量，前沿实验室继续使用精确注意力（结合 FlashAttention + 稀疏性）作为骨干。
 \end{intuitionbox}
+
+\paragraph{当索引本身成为瓶颈：潜在稀疏注意力（Latent Sparse Attention）。}
+\label{par:latent-sparse-attention}
+
+基于索引器的稀疏注意力（indexer-based sparse attention）先用廉价的索引给之前的键（或键块）打分，再对选中的少数键执行精确注意力。索引扫描仍会触及每一个键，因此预填充阶段仍是二次复杂度、每解码一个 Token 仍是线性。在百万 Token 以下这几乎无关紧要；到一千万 Token 时它便占主导：Kubicek 等人~\cite{kubicek2026lsa} 测得它占单个稀疏层预填充时间的 98\%。\textbf{潜在稀疏注意力}（Latent Sparse Attention, LSA）改进的是“搜索”而不是注意力本身。键在学习到的低维空间中按内容分组到桶；每个查询给桶质心而不是所有键打分，只有来自得分最高桶的键（外加注意力汇 Token 和近期窗口）会送入 FlashAttention-3 这类标准内核。已完成的块只聚类一次、不再重访；用束搜索查询桶树可将索引器预填开销降至 $O(T \log T)$。
+
+LSA 有两种形式。蒸馏变体 D-LSA 改造冻结模型：仅训练每层的小型投影（64 维），以 KL 损失匹配模型各头平均后的注意力。原生变体 N-LSA 在预训练期间直接聚类注意力自身的键，不增加参数。
+
+\textbf{主要结果}~\cite{kubicek2026lsa}：
+\begin{itemize}
+  \item 在 10M Token 上，单个 D-LSA 层在 Qwen-3.8-27B 上的预填充速度是完全注意力的 72.4$\times$、解码快 42.5$\times$，比 GLM-5.3-Flash 自带的稀疏注意力分别快 22.7$\times$ 与 4.6$\times$。
+  \item 质量保持：在 RULER~\cite{hsieh2024ruler} 的 10M Token 上，D-LSA 在 Qwen 模型上得 63.9，完全注意力为 59.9。
+  \item 在 Qwen 模型的 10M Token 上端到端运行，首 Token 时间快 9.21$\times$，每输出 Token 时间快 2.87$\times$。
+  \item 一个以 LSA 原生训练的 0.5B 混合模型匹配完全注意力的验证损失（1.085），在 128K 的 RULER 上得 32.2，而完全注意力为 34.7，其他稀疏注意力基线至多 19.2。
+\end{itemize}
+
+LSA 并不缩小 KV 缓存（它仍随上下文线性增长），且在 1M Token 以下收益很小。它与上文第~5 项的 KV 压缩方法互补：超过一百万 Token 后，不仅要削减“关注这些键”的成本，还要削减“找到这些键”的成本。
 
 \subsection{多头注意力}
 \label{multi-head-attention}
@@ -646,8 +669,8 @@ DeepSeek-V2~\cite{deepseekv2} 引入了更激进的压缩：与 GQA 共享 KV �
 \[
 c_t = W_{DKV} \, h_t, \quad K_t = W_{UK} \, c_t, \quad V_t = W_{UV} \, c_t
 \]
-% where $c_t \in \mathbb{R}^{d_c}$ with $d_c \ll n_h \cdot d_h$. The KV cache stores only $c_t$---smaller than even GQA---while decompression matrices $W_{UK}, W_{UV}$ reconstruct full keys and values on-the-fly. Because the compression is learned end-to-end, quality matches or exceeds GQA. MLA enables DeepSeek's subsequent Sparse Attention for sub-quadratic long-context scaling and is now the basis of the DeepSeek-V3/V4 architecture family.
-其中 $c_t \in \mathbb{R}^{d_c}$，且 $d_c \ll n_h \cdot d_h$。KV 缓存只存储 $c_t$——甚至比 GQA 还小——而解压矩阵 $W_{UK}, W_{UV}$ 会即时重建完整的键与值。由于压缩是端到端学到的，其质量达到甚至超过 GQA。MLA 使 DeepSeek 后续的 Sparse Attention 得以实现次二次复杂度的长上下文扩展，如今已是 DeepSeek-V3/V4 架构家族的基础。
+% where $c_t \in \mathbb{R}^{d_c}$ with $d_c \ll n_h \cdot d_h$. The KV cache stores only $c_t$---smaller than even GQA---while decompression matrices $W_{UK}, W_{UV}$ reconstruct full keys and values on-the-fly. Because the compression is learned end-to-end, quality matches or exceeds GQA. DeepSeek-V3~\cite{deepseekv3} keeps MLA, and DeepSeek's later sparse attention is built on top of it. DeepSeek-V4 moves away from MLA, replacing it with a hybrid of Compressed Sparse Attention and Heavily Compressed Attention~\cite{deepseekv4_2026}.
+其中 $c_t \in \mathbb{R}^{d_c}$，且 $d_c \ll n_h \cdot d_h$。KV 缓存只存储 $c_t$——甚至比 GQA 还小——而解压矩阵 $W_{UK}, W_{UV}$ 会即时重建完整的键与值。由于压缩是端到端学到的，其质量达到甚至超过 GQA。DeepSeek-V3~\cite{deepseekv3} 保留了 MLA，DeepSeek 后续的稀疏注意力正是在其之上构建。DeepSeek-V4 则不再使用 MLA，改用 Compressed Sparse Attention 与 Heavily Compressed Attention 的混合~\cite{deepseekv4_2026}。
 \end{keybox}
 
 \subsection{位置编码}
@@ -725,8 +748,8 @@ RoPE~\cite{su2024roformer} 通过在 2D 子空间中\emph{旋转} Query 和 Key 
   \odot
   \begin{pmatrix} \sin m\theta_1 \\ \sin m\theta_1 \\ \vdots \\ \sin m\theta_{d/2} \\ \sin m\theta_{d/2} \end{pmatrix}
 \]
-% where $\theta_i = 10000^{-2i/d}$ and $m$ is the position index. The key property is that the dot product between rotated queries and keys depends only on relative position:
-其中 $\theta_i = 10000^{-2i/d}$，$m$ 是位置索引。关键性质是：旋转后的 Query 与 Key 之间的点积只依赖于相对位置：
+% where $\theta_i = 10000^{-2(i-1)/d}$ and $m$ is the position index. The key property is that the dot product between rotated queries and keys depends only on relative position:
+其中 $\theta_i = 10000^{-2(i-1)/d}$，$m$ 是位置索引。关键性质是：旋转后的 Query 与 Key 之间的点积只依赖于相对位置：
 \[
 \langle \text{RoPE}(q_m, m),\; \text{RoPE}(k_n, n) \rangle = f(q_m, k_n, m-n)
 \]
@@ -747,10 +770,10 @@ RoPE~\cite{su2024roformer} 通过在 2D 子空间中\emph{旋转} Query 和 Key 
 \begin{itemize}
   % \item \textbf{Position interpolation:} Scale positions by $L/L'$ so all positions fit in $[0, L]$. Simple but compresses resolution.
   \item \textbf{位置插值（Position interpolation）：}将位置按 $L/L'$ 缩放，使所有位置落在 $[0, L]$ 内。简单但压缩了分辨率。
-  % \item \textbf{NTK-aware scaling:} Increase the $\theta$ base (e.g.~$10000 \to 10000 \cdot (L'/L)^{d/(d-2)}$), effectively stretching high-frequency components while preserving low-frequency ones.
-  \item \textbf{NTK 感知缩放：}增大 $\theta$ 基数（例如 $10000 \to 10000 \cdot (L'/L)^{d/(d-2)}$），有效地拉伸高频成分，同时保留低频成分。
-  % \item \textbf{YaRN}~\cite{peng2023yarn}: Combines NTK scaling with an attention temperature correction $t = 0.1 \ln(s) + 1$ to compensate for increased entropy at longer distances.
-  \item \textbf{YaRN}~\cite{peng2023yarn}：将 NTK 缩放与注意力温度校正 $t = 0.1 \ln(s) + 1$ 结合，以补偿更长距离上熵的增加。
+  % \item \textbf{NTK-aware scaling:} Increase the $\theta$ base (e.g.~$10000 \to 10000 \cdot (L'/L)^{d/(d-2)}$), which leaves the high-frequency (local) components almost unchanged while stretching the low-frequency ones.
+  \item \textbf{NTK 感知缩放：}增大 $\theta$ 基数（例如 $10000 \to 10000 \cdot (L'/L)^{d/(d-2)}$）；这使高频（局部）成分几乎不变，同时拉伸低频成分。
+  % \item \textbf{YaRN}~\cite{peng2023yarn}: Combines NTK scaling with an attention temperature correction $\sqrt{1/t} = 0.1 \ln(s) + 1$ to compensate for increased entropy at longer distances.
+  \item \textbf{YaRN}~\cite{peng2023yarn}：将 NTK 缩放与注意力温度校正 $\sqrt{1/t} = 0.1 \ln(s) + 1$ 结合，以补偿更长距离上熵的增加。
 \end{itemize}
 \end{intuitionbox}
 
@@ -794,15 +817,17 @@ ALiBi~\cite{press2022train} 采取了根本不同的方法：\emph{完全不使�
 \paragraph{扩展到极长上下文（100K--1M+ Token）。}
 \label{scaling-to-extremely-long-contexts-100k1m-tokens.}
 
-% Modern frontier models (Claude~\cite{anthropic2024claude3} with 200K--1M context, Gemini 1.5~\cite{geminiteam2024gemini15} at 1M+, GPT-4~\cite{openai2023gpt4} at 128K) require positional encodings that remain faithful far beyond training lengths. The dominant solutions today:
-现代前沿模型（Claude~\cite{anthropic2024claude3} 拥有 200K--1M 上下文、Gemini 1.5~\cite{geminiteam2024gemini15} 达到 1M+、GPT-4~\cite{openai2023gpt4} 128K）需要在远超训练长度时仍然忠实的位置编码。当今的主流解决方案：
+% Modern frontier models (Claude~\cite{anthropic2024claude3} with 200K--1M context, Gemini 1.5~\cite{geminiteam2024gemini15} at 1M+, GPT-4~\cite{openai2023gpt4} at 8K--32K, extended to 128K in GPT-4 Turbo) require positional encodings that remain faithful far beyond training lengths. The dominant solutions today:
+现代前沿模型（Claude~\cite{anthropic2024claude3} 拥有 200K--1M 上下文、Gemini 1.5~\cite{geminiteam2024gemini15} 达到 1M+、GPT-4~\cite{openai2023gpt4} 为 8K--32K，并在 GPT-4 Turbo 中扩展到 128K）需要在远超训练长度时仍然忠实的位置编码。当今的主流解决方案：
 
 \begin{enumerate}
   % \item \textbf{RoPE with frequency scaling}: The standard approach for extending RoPE beyond training length. Rather than retraining, the base frequency $\theta$ is rescaled:
   \item \textbf{带频率缩放的 RoPE}：将 RoPE 扩展到训练长度之外的标准方法。无需重新训练，对基础频率 $\theta$ 进行重新缩放：
 \[
-\theta'_i = \theta_i \cdot \left(\frac{L_{\text{target}}}{L_{\text{train}}}\right)^{2i/d}
+\theta'_i = \theta_i \cdot \left(\frac{L_{\text{target}}}{L_{\text{train}}}\right)^{-2(i-1)/(d-2)}
 \]
+% (this is the NTK-aware form; the exponent is negative, so the lowest frequencies are scaled down the most).
+（这是 NTK 感知形式；指数为负，因此最低频被缩小得最多）。
 % Variants include:
 变体包括：
 
@@ -811,13 +836,13 @@ ALiBi~\cite{press2022train} 采取了根本不同的方法：\emph{完全不使�
   \item \textbf{线性缩放}（位置插值）~\cite{chen2023extending}：简单地将位置索引除以因子 $s$。便宜但在高扩展比时降低质量。
   % \item \textbf{NTK-aware scaling}~\cite{peng2023yarn}: Scale the base frequency $\theta = 10000 \to 10000 \cdot s^{d/(d-2)}$. Preserves high-frequency (local) information while extending low-frequency (global) range.
   \item \textbf{NTK 感知缩放}~\cite{peng2023yarn}：缩放基础频率 $\theta = 10000 \to 10000 \cdot s^{d/(d-2)}$。保留高频（局部）信息的同时扩展低频（全局）范围。
-  % \item \textbf{YaRN}~\cite{peng2023yarn} (Yet another RoPE extensioN): Combines NTK scaling with an attention temperature correction and fine-tuning on a small long-context corpus. Used by Llama-3 to extend from 8K training to 128K deployment.
-  \item \textbf{YaRN}~\cite{peng2023yarn}（Yet another RoPE extensioN）：将 NTK 缩放与注意力温度校正以及在一个小型长上下文语料上的微调结合。Llama-3 用它将 8K 训练扩展到 128K 部署。
+  % \item \textbf{YaRN}~\cite{peng2023yarn} (Yet another RoPE extensioN): Combines NTK scaling with an attention temperature correction and fine-tuning on a small long-context corpus. Qwen2.5 combines YaRN with Dual Chunk Attention to process up to 128K tokens~\cite{qwen2024qwen25}.
+  \item \textbf{YaRN}~\cite{peng2023yarn}（Yet another RoPE extensioN）：将 NTK 缩放与注意力温度校正以及在一个小型长上下文语料上的微调结合。Qwen2.5 将 YaRN 与 Dual Chunk Attention 结合以处理最多 128K Token~\cite{qwen2024qwen25}。
   % \item \textbf{Dynamic NTK}~\cite{peng2023yarn}: Adjusts the scaling factor on-the-fly based on actual sequence length at inference. No fixed extension ratio needed---the model adapts as context grows.
   \item \textbf{动态 NTK（Dynamic NTK）}~\cite{peng2023yarn}：在推理时根据实际序列长度即时调整缩放因子。无需固定扩展比——模型随上下文增长而适应。
 \end{itemize}
-  % \item \textbf{Continued pretraining on long data}: Even with RoPE scaling, models benefit from a short continued pretraining phase (1--5B tokens) on long documents. This teaches the model to actually \emph{use} distant context, not just tolerate it positionally. Llama-3.1 used a progressive schedule: 8K $\to$ 64K $\to$ 128K.
-  \item \textbf{在长数据上继续预训练}：即使使用 RoPE 缩放，模型也能从在长文档上的短期继续预训练阶段（1--5B Token）中受益。这教会模型真正地\emph{使用}远距离上下文，而不仅是在位置上容忍它。Llama-3.1 使用渐进式计划：8K $\to$ 64K $\to$ 128K。
+  % \item \textbf{Continued pretraining on long data}: Even with RoPE scaling, models benefit from a continued pretraining phase on long documents (its size varies widely across models). This teaches the model to actually \emph{use} distant context, not just tolerate it positionally. Llama~3 raised its context in six stages from 8K to 128K, using about 800B tokens~\cite{grattafiori2024llama3}.
+  \item \textbf{在长数据上继续预训练}：即使使用 RoPE 缩放，模型也能从在长文档上的继续预训练阶段中受益（该阶段的规模在不同模型间差异很大）。这教会模型真正地\emph{使用}远距离上下文，而不仅是在位置上容忍它。Llama~3 分六个阶段将其上下文从 8K 提升到 128K，使用了约 800B Token~\cite{grattafiori2024llama3}。
   % \item \textbf{Ring Attention / Blockwise Parallel}~\cite{liu2023ringattention}: For sequences exceeding single-GPU memory (1M+ tokens), Ring Attention distributes the sequence across GPUs in a ring topology. Each GPU holds a block and passes KV blocks around the ring, computing local attention tiles. This enables linear memory scaling with GPU count while preserving exact attention.
   \item \textbf{Ring Attention / 分块并行}~\cite{liu2023ringattention}：对于超出单 GPU 内存的序列（1M+ Token），Ring Attention 以环形拓扑将序列分布在 GPU 之间。每块 GPU 持有一个块并在环上传递 KV 块，计算局部注意力瓦片。这使内存能够随 GPU 数量线性扩展，同时保留精确注意力。
   % \item \textbf{Hybrid architectures}: Some systems combine a local sliding window (e.g., 4K) for most layers with full attention at select layers (e.g., every 4th layer). This provides $O(n \cdot w)$ cost for most computation while maintaining global information flow.
@@ -837,8 +862,8 @@ ALiBi~\cite{press2022train} 采取了根本不同的方法：\emph{完全不使�
 \[
 \text{FFN}(x) = W_2 \cdot \sigma(W_1 x + b_1) + b_2
 \]
-% where $W_1 \in \mathbb{R}^{d \times 4d}$, $W_2 \in \mathbb{R}^{4d \times d}$. Modern LLMs use:
-其中 $W_1 \in \mathbb{R}^{d \times 4d}$，$W_2 \in \mathbb{R}^{4d \times d}$。现代 LLM 使用：
+% where $W_1 \in \mathbb{R}^{4d \times d}$, $W_2 \in \mathbb{R}^{d \times 4d}$. Modern LLMs use:
+其中 $W_1 \in \mathbb{R}^{4d \times d}$，$W_2 \in \mathbb{R}^{d \times 4d}$。现代 LLM 使用：
 
 \begin{itemize}
   % \item \textbf{SwiGLU activation}: $\text{FFN}(x) = W_2 (\text{Swish}(W_1 x) \odot W_3 x)$ --- used by Llama~\cite{grattafiori2024llama3}, Mistral~\cite{jiang2023mistral}. Requires 3 weight matrices but gives better performance.
@@ -894,35 +919,35 @@ ALiBi~\cite{press2022train} 采取了根本不同的方法：\emph{完全不使�
 \text{RMSNorm}(\mathbf{x}) = \gamma \odot \frac{\mathbf{x}}{\text{RMS}(\mathbf{x})}, \qquad \text{RMS}(\mathbf{x}) = \sqrt{\frac{1}{d}\sum_{i=1}^{d} x_i^2}
 \end{equation}
 
-% No $\beta$ (shift) parameter and no mean subtraction --- just scale. This saves one reduction operation per token and is $\sim$5--10\% faster on GPUs while achieving equivalent model quality. All modern LLMs (Llama, Mistral, Qwen) use RMSNorm.
-没有 $\beta$（平移）参数，也没有均值减法——只有缩放。这每个 Token 节省一次归约操作，在 GPU 上快约 5--10\%，同时保持等同的模型质量。所有现代 LLM（Llama、Mistral、Qwen）都使用 RMSNorm。
+% No $\beta$ (shift) parameter and no mean subtraction --- just scale. This saves one reduction operation per token; Zhang and Sennrich report 7--64\% lower running time across the models they test, while achieving equivalent model quality. Most modern LLMs (Llama, Mistral, Qwen) use RMSNorm.
+没有 $\beta$（平移）参数，也没有均值减法——只有缩放。这为每个 Token 节省一次归约操作；Zhang 与 Sennrich 报告在他们测试的模型上运行时间降低 7--64\%，同时达到等同的模型质量。大多数现代 LLM（Llama、Mistral、Qwen）都使用 RMSNorm。
 
 \begin{keybox}[Pre-LN vs Post-LN]
 \begin{itemize}
   % \item \textbf{Post-LN} (original Transformer): $\text{LayerNorm}(h + \text{Attn}(h))$. Requires careful warmup; training can be unstable.
   \item \textbf{Post-LN}（原始 Transformer）：$\text{LayerNorm}(h + \text{Attn}(h))$。需要仔细的 warmup；训练可能不稳定。
-  % \item \textbf{Pre-LN} (GPT-2+, all modern LLMs): $h + \text{Attn}(\text{LayerNorm}(h))$. Stabilizes training; enables higher learning rates.
-  \item \textbf{Pre-LN}（GPT-2+，所有现代 LLM）：$h + \text{Attn}(\text{LayerNorm}(h))$。稳定训练；允许更高的学习率。
+  % \item \textbf{Pre-LN} (GPT-2+, most modern LLMs): $h + \text{Attn}(\text{LayerNorm}(h))$. Stabilizes training; enables higher learning rates.
+  \item \textbf{Pre-LN}（GPT-2+，大多数现代 LLM）：$h + \text{Attn}(\text{LayerNorm}(h))$。稳定训练；允许更高的学习率。
   % \item \textbf{RMSNorm} (Llama~\cite{grattafiori2024llama3}, Mistral~\cite{jiang2023mistral}): Simplified LayerNorm without mean-centering: $\text{RMSNorm}(x) = x / \text{RMS}(x) \cdot \gamma$. Slightly faster, same quality.
   \item \textbf{RMSNorm}（Llama~\cite{grattafiori2024llama3}, Mistral~\cite{jiang2023mistral}）：不带均值中心化的简化 LayerNorm：$\text{RMSNorm}(x) = x / \text{RMS}(x) \cdot \gamma$。稍快，同等质量。
 \end{itemize}
 \end{keybox}
 
 \begin{intuitionbox}[为什么归一化对深度网络很重要]
-% Without normalization, activations tend to grow or shrink exponentially through layers (exploding/vanishing activations). A 128-layer transformer without LayerNorm would see magnitudes vary by $10^{30}\times$ between the first and last layer. Normalization constrains each layer's output to a predictable range, enabling stable gradient flow and allowing the optimizer to use consistent learning rates throughout the network.
-没有归一化，激活倾向于在层之间指数增长或收缩（爆炸/消失激活）。一个无 LayerNorm 的 128 层 Transformer 在第一层和最后一层之间，量级会变化 $10^{30}\times$。归一化将每层输出约束在可预测的范围内，使梯度流动稳定，并允许优化器在整个网络中使用一致的学习率。
+% Without normalization, activations tend to grow or shrink exponentially through layers (exploding/vanishing activations). In a deep transformer without normalization, activation magnitudes can drift by many orders of magnitude between the first and last layer. Normalization constrains each layer’s output to a predictable range, enabling stable gradient flow and allowing the optimizer to use consistent learning rates throughout the network.
+没有归一化，激活倾向于在层之间指数增长或收缩（爆炸/消失激活）。在没有归一化的深层 Transformer 中，激活的量级可能在第一层与最后一层之间漂移许多个数量级。归一化把每层的输出约束在可预测的范围内，从而实现稳定的梯度流动，并让优化器在整个网络中使用一致的学习率。
 \end{intuitionbox}
 
 \subsection{模型规模参考}
 \label{model-size-reference}
 
-% The following table summarizes key architectural parameters for widely-used open-weight models (latest versions as of 2025), providing a quick reference for understanding scale and design choices.
-下表总结了广泛使用的开放权重模型（截至 2025 年的最新版本）的关键架构参数，为理解规模和设计选择提供了快速参考。
+% Table~\ref{tab:open-weight-arch} summarizes key architectural parameters for widely-used open-weight models, providing a quick reference for understanding scale and design choices.
+表~\ref{tab:open-weight-arch} 总结了广泛使用的开放权重模型的关键架构参数，为理解规模与设计选择提供了快速参考。
 
 \begin{table}[ht!]
 \centering\small
-% \caption{Architecture parameters for popular open-weight LLMs (2024--2025 generation).}
-\caption{流行开放权重 LLM 的架构参数（2024--2025 代）。}
+% \caption{Architecture parameters for popular open-weight LLMs (2024--2025 generation).}\label{tab:open-weight-arch}
+\caption{流行开放权重 LLM 的架构参数（2024--2025 代）。}\label{tab:open-weight-arch}
 \noindent\begin{tabularx}{\linewidth}{@{}l Z{1.38} Z{0.92} Z{0.92} Z{0.92} Z{0.92} Z{0.94}@{}}
 \toprule
 \textbf{模型} & \textbf{参数} & \textbf{层数} & \textbf{$d$} & \textbf{头数} & \textbf{KV 头数} & \textbf{上下文} \\
@@ -952,8 +977,8 @@ DeepSeek-V3~\cite{deepseekv3} & 671B (37B 活跃) & 61 & 7168 & 128 & MLA & 128K
 \paragraph{现象。}
 \label{the-phenomenon.}
 
-% Xiao et al.~\cite{xiao2024efficient} discovered that transformer models allocate disproportionately high attention scores to the \emph{first token} in the sequence---regardless of its semantic content. Even when the first token is a meaningless \texttt{<BOS>} marker, attention heads across all layers consistently attend to it, sometimes with 20--50\% of total attention mass.
-Xiao 等~\cite{xiao2024efficient} 发现 Transformer 模型对序列中的\emph{第一个 Token} 分配了不成比例的高注意力分数——无论其语义内容如何。即使第一个 Token 是无意义的 \texttt{<BOS>} 标记，所有层中的注意力头都持续地关注它，有时占总注意力质量的 20--50\%。
+% Xiao et al.~\cite{xiao2024streamingllm} discovered that transformer models allocate disproportionately high attention scores to the \emph{first token} in the sequence---regardless of its semantic content. Even when the first token is a meaningless \texttt{<BOS>} marker, attention heads in most layers (beyond the bottom two in the models they study) consistently attend to it, often giving it a large share of the attention mass.
+Xiao 等~\cite{xiao2024streamingllm} 发现 Transformer 模型对序列中的\emph{第一个 Token} 分配了不成比例的高注意力分数——无论其语义内容如何。即使第一个 Token 是无意义的 \texttt{<BOS>} 标记，大多数层（超出他们研究模型的最底两层）中的注意力头也会持续关注它，常常让它占据注意力质量的很大一份。
 
 \paragraph{为什么会发生。}
 \label{why-it-happens.}
@@ -981,10 +1006,10 @@ Softmax 注意力必须产生有效的概率分布（$\sum_j \alpha_j = 1$）。
 \label{solutions.}
 
 \begin{itemize}
-  % \item \textbf{StreamingLLM}~\cite{xiao2024efficient}: Always keep the first $k$ tokens (``attention sinks'') in the KV cache alongside the recent sliding window. Enables infinite-length generation with bounded memory.
-  \item \textbf{StreamingLLM}~\cite{xiao2024efficient}：始终在 KV 缓存中保留前 $k$ 个 Token（``注意力汇点''）以及最近的滑动窗口。在有界内存下实现无限长度生成。
-  % \item \textbf{Sink tokens by design}: Some models (e.g., Mistral) prepend dedicated sink tokens during training that are explicitly meant to absorb residual attention.
-  \item \textbf{设计上的汇点 Token}：一些模型（如 Mistral）在训练期间预置专门的汇点 Token，明确用于吸收残余注意力。
+  % \item \textbf{StreamingLLM}~\cite{xiao2024streamingllm}: Always keep the first $k$ tokens (``attention sinks'') in the KV cache alongside the recent sliding window. Enables infinite-length generation with bounded memory.
+  \item \textbf{StreamingLLM}~\cite{xiao2024streamingllm}：始终在 KV 缓存中保留前 $k$ 个 Token（``注意力汇点''）以及最近的滑动窗口。在有界内存下实现无限长度生成。
+  % \item \textbf{Sink tokens by design}: Xiao et al.~\cite{xiao2024streamingllm} find that prepending one learnable token to every pre-training sample gives the model a single, intended place to park excess attention.
+  \item \textbf{设计上的汇点 Token}：Xiao 等人~\cite{xiao2024streamingllm} 发现，在每个预训练样本前添加一个可学习的 Token，可以为模型提供一个单一、有意设置的去处来安放多余的注意力。
   % \item \textbf{Softmax alternatives}: Replace softmax with ReLU attention or sigmoid gating, where zero attention is representable without requiring a dump target.
   \item \textbf{Softmax 替代}：用 ReLU 注意力或 Sigmoid 门控替换 Softmax，使零注意力可以表示而无需倾倒目标。
 \end{itemize}
@@ -995,21 +1020,21 @@ Softmax 注意力必须产生有效的概率分布（$\sum_j \alpha_j = 1$）。
 \paragraph{现象。}
 \label{the-phenomenon.-1}
 
-% As sequence length $n$ grows, each query must distribute its attention budget across more keys. The average attention weight per token decreases as $O(1/n)$, making it progressively harder for the model to concentrate on the few truly relevant positions---a problem known as \emph{attention dilution} or \emph{attention diffusion}~\cite{liu2024lost}.
-随着序列长度 $n$ 增长，每个 Query 必须将其注意力预算分配到更多 Key 上。每个 Token 的平均注意力权重以 $O(1/n)$ 下降，使得模型越来越难以集中在少数真正相关的位置上——这个问题被称为\emph{注意力稀释（attention dilution）}或\emph{注意力扩散（attention diffusion）}~\cite{liu2024lost}。
+% As sequence length $n$ grows, each query must distribute its attention budget across more keys. The average attention weight per token decreases as $O(1/n)$, making it progressively harder for the model to concentrate on the few truly relevant positions, an effect often called \emph{attention dilution} or \emph{attention diffusion}, which may contribute to the long-context failures that Liu et al.~\cite{liu2024lost} document.
+随着序列长度 $n$ 增长，每个 Query 必须将其注意力预算分配到更多 Key 上。每个 Token 的平均注意力权重以 $O(1/n)$ 下降，使模型越来越难以集中在少数真正相关的位置上；这种现象常被称为\emph{注意力稀释（attention dilution）}或\emph{注意力扩散（attention diffusion）}，它可能是 Liu 等人~\cite{liu2024lost} 所记录的长上下文失败的一个促成因素。
 
 \paragraph{``迷失中间（Lost in the Middle）''效应。}
 \label{the-lost-in-the-middle-effect.}
 
-% Liu et al.~\cite{liu2024lost} showed that LLMs exhibit a U-shaped retrieval curve: information placed at the \emph{beginning} or \emph{end} of long contexts is retrieved reliably, but information in the \emph{middle} is often ignored. This is a direct consequence of attention dilution compounded with positional biases from RoPE/ALiBi:
-Liu 等~\cite{liu2024lost} 表明 LLM 表现出 U 形检索曲线：放在长上下文\emph{开始}或\emph{结尾}的信息被可靠地检索，但\emph{中间}的信息常常被忽略。这是注意力稀释叠加 RoPE/ALiBi 位置偏差的直接后果：
+% Liu et al.~\cite{liu2024lost} showed that LLMs exhibit a U-shaped retrieval curve: information placed at the \emph{beginning} or \emph{end} of long contexts is retrieved reliably, but information in the \emph{middle} is often ignored. The authors do not isolate a single cause; plausible contributors include attention dilution and positional biases:
+Liu 等~\cite{liu2024lost} 表明 LLM 表现出 U 形检索曲线：放在长上下文\emph{开始}或\emph{结尾}的信息被可靠地检索，但\emph{中间}的信息常常被忽略。作者并未分离出单一原因；可能的促成因素包括注意力稀释与位置偏差：
 
 \paragraph{为什么会发生。}
 \label{why-it-happens.-1}
 
 \begin{itemize}
-  % \item \textbf{Softmax saturation}: With many keys, the softmax temperature effectively decreases, making the distribution more uniform (entropic).
-  \item \textbf{Softmax 饱和}：在 Key 很多时，Softmax 温度有效降低，使分布更加均匀（熵化）。
+  % \item \textbf{Softmax saturation}: With many keys, attention mass spreads over more positions and the distribution flattens (its entropy grows), as if the softmax temperature had risen.
+  \item \textbf{Softmax 饱和}：当 Key 很多时，注意力质量扩散到更多位置，分布变得更平坦（熵增大），就好像 Softmax 温度升高了一样。
   % \item \textbf{Positional decay}: RoPE's relative positional encoding introduces a natural decay with distance, suppressing attention to middle positions that are far from both start and end.
   \item \textbf{位置衰减}：RoPE 的相对位置编码引入了一种随距离的自然衰减，抑制了对距离开始和结尾都较远的中间位置的注意力。
   % \item \textbf{Training distribution}: Models trained on shorter sequences develop attention patterns biased toward recent context.
@@ -1022,10 +1047,10 @@ Liu 等~\cite{liu2024lost} 表明 LLM 表现出 U 形检索曲线：放在长上
 \begin{itemize}
   % \item \textbf{Explicit retrieval}: Place relevant context at the beginning or end of the prompt; use RAG to avoid relying on middle positions.
   \item \textbf{显式检索}：将相关上下文放在提示的开始或结尾；使用 RAG 来避免依赖中间位置。
-  % \item \textbf{Long-context training}: Train on long documents with varied placement of key information~\cite{fu2024data}.
-  \item \textbf{长上下文训练}：在关键信息位置多样化的长文档上训练~\cite{fu2024data}。
-  % \item \textbf{Hierarchical attention}: Architectures like Mamba~\cite{gu2023mamba} or RWKV that avoid the $O(n^2)$ attention bottleneck entirely.
-  \item \textbf{层次化注意力}：如 Mamba~\cite{gu2023mamba} 或 RWKV 等完全避免 $O(n^2)$ 注意力瓶颈的架构。
+  % \item \textbf{Long-context training}: Continue pre-training on long documents with a balanced domain mix; Fu et al.\ find that 500M to 5B tokens suffice at 128K~\cite{fu2024data}.
+  \item \textbf{长上下文训练}：在领域混合均衡的长文档上继续预训练；Fu 等人发现，在 128K 上下文下 500M 到 5B Token 就足够~\cite{fu2024data}。
+  % \item \textbf{Sub-quadratic architectures}: Architectures like Mamba~\cite{gu2024mamba} or RWKV~\cite{peng2023rwkv} that avoid the $O(n^2)$ attention bottleneck entirely.
+  \item \textbf{次二次架构}：如 Mamba~\cite{gu2024mamba} 或 RWKV~\cite{peng2023rwkv} 等完全避免 $O(n^2)$ 注意力瓶颈的架构。
   % \item \textbf{Landmark tokens}: Insert retrievable markers in the context that act as ``signposts'' for attention.
   \item \textbf{地标 Token（Landmark tokens）}：在上下文中插入可检索的标记，作为注意力的``路标''。
   % \item \textbf{Temperature scaling}: Some implementations scale the attention logits by $\log n$ to counteract dilution in long sequences.
@@ -1083,10 +1108,10 @@ R^{(l)} = A^{(l)} \cdot R^{(l-1)}, \quad R^{(0)} = I
 % Combine attention weights with gradient information to identify which attended tokens actually \emph{influence} the output~\cite{barkan2021grad}:
 将注意力权重与梯度信息结合以识别哪些被关注的 Token 实际\emph{影响}输出~\cite{barkan2021grad}：
 \[
-\text{Relevance}(i) = \alpha_i \cdot \left|\frac{\partial y}{\partial h_i}\right|
+\text{Relevance}(i) = \frac{1}{LHn}\sum_{l=1}^{L}\sum_{h=1}^{H}\sum_{j=1}^{n}\Bigl[A^{(l,h)} \circ \mathrm{ReLU}\Bigl(\frac{\partial y}{\partial A^{(l,h)}}\Bigr)\Bigr]_{ij}
 \]
-% This addresses the criticism that high attention $\neq$ high influence (a token can receive high attention but be processed through a near-zero-weight path).
-这回应了``高注意力 $\neq$ 高影响''的批评（一个 Token 可以收到高注意力，但通过近零权重路径处理）。
+% where $A^{(l,h)}$ is the attention map of head $h$ in layer $l$, $\circ$ is the element-wise product, and the ReLU keeps only positive gradients (the Grad-SAM score). This addresses the criticism that high attention $\neq$ high influence (a token can receive high attention but be processed through a near-zero-weight path).
+其中 $A^{(l,h)}$ 是第 $l$ 层第 $h$ 个头的注意力图，$\circ$ 为逐元素乘积，ReLU 只保留正梯度（Grad-SAM 分数）。这回应了“高注意力 $\neq$ 高影响”的批评（一个 Token 可以收到高注意力，但通过近零权重路径处理）。
 
 \begin{warningbox}[注意力不是解释]
 % Jain and Wallace~\cite{jain2019attention} showed that attention weights often do not correlate with gradient-based feature importance and that adversarial attention distributions can produce identical outputs. Use attention visualization as a \emph{hypothesis generator}, not as a faithful explanation. For causal attribution, prefer gradient-based methods, probing, or mechanistic interpretability.
@@ -1099,8 +1124,8 @@ Jain 和 Wallace~\cite{jain2019attention} 表明，注意力权重往往与基�
 \paragraph{可解释性问题。}
 \label{the-interpretability-problem.}
 
-% Individual neurons in transformer MLPs and residual streams are typically \emph{polysemantic}---a single neuron activates for multiple unrelated concepts (e.g., ``the colour blue AND academic citations AND the word `the'''). This makes direct neuron-level interpretation unreliable.
-Transformer MLP 和残差流中的单个神经元通常是\emph{多义的（polysemantic）}——单个神经元对多个不相关的概念激活（例如``蓝色 AND 学术引文 AND 单词`the'''）。这使得直接的神经元级解释变得不可靠。
+% Individual neurons in transformer MLPs and residual streams are typically \emph{polysemantic}---a single neuron activates for multiple unrelated concepts (Bricken et al.~\cite{bricken2023monosemanticity} describe a neuron in a small model that responds to a mix of academic citations, English dialogue, HTTP requests and Korean text). This makes direct neuron-level interpretation unreliable.
+Transformer MLP 和残差流中的单个神经元通常是\emph{多义的（polysemantic）}——单个神经元会对多个不相关的概念激活（Bricken 等人~\cite{bricken2023monosemanticity} 描述了小模型中的一个神经元，它同时响应学术引文、英语对话、HTTP 请求和韩语文本的混合）。这使得直接的神经元级解释变得不可靠。
 
 \paragraph{稀疏自编码器（Sparse Autoencoder，SAE）。}
 \label{sparse-autoencoders.}
@@ -1119,8 +1144,8 @@ h = W_{\text{dec}} \cdot \text{ReLU}(W_{\text{enc}} \cdot x + b_{\text{enc}}) + 
 \label{key-findings-from-sae-interpretability}
 
 \begin{itemize}
-  % \item Features are \emph{monosemantic}: each encodes a single human-interpretable concept (``code in Python,'' ``mentions of the Golden Gate Bridge,'' ``first-person narrative'')~\cite{bricken2023monosemanticity}.
-  \item 特征是\emph{单义的}：每个编码一个人类可解释的概念（``Python 代码''、``提及金门大桥''、``第一人称叙述''）~\cite{bricken2023monosemanticity}。
+  % \item Many features are \emph{monosemantic}: each encodes a single human-interpretable concept (“Arabic script,” “DNA sequences,” “base64 strings”)~\cite{bricken2023monosemanticity}.
+  \item 许多特征是\emph{单义的}：每个编码一个人类可解释的概念（“阿拉伯文字”、“DNA 序列”、“base64 字符串”）~\cite{bricken2023monosemanticity}。
   % \item Features are \emph{steerable}: clamping a feature's activation high/low directly controls model behaviour (e.g., forcing the ``Golden Gate Bridge'' feature on makes the model mention it in every response)~\cite{templeton2024scaling}.
   \item 特征是\emph{可操控的}：将某个特征的激活钳制为高/低直接控制模型行为（例如，强制``金门大桥''特征开启会使模型在每个回复中都提到它）~\cite{templeton2024scaling}。
   % \item Features compose: complex behaviours emerge from combinations of simple features.
@@ -1135,8 +1160,8 @@ h = W_{\text{dec}} \cdot \text{ReLU}(W_{\text{enc}} \cdot x + b_{\text{enc}}) + 
   \item 从特定模型层在一个大型语料上收集激活。
   % \item Train a sparse autoencoder with $L_1$ penalty on the hidden layer: $\mathcal{L} = \|x - \hat{x}\|_2^2 + \lambda \|z\|_1$.
   \item 在隐藏层上以 $L_1$ 惩罚训练稀疏自编码器：$\mathcal{L} = \|x - \hat{x}\|_2^2 + \lambda \|z\|_1$。
-  % \item The learned encoder directions ($W_{\text{enc}}$ rows) are candidate features.
-  \item 学到的编码器方向（$W_{\text{enc}}$ 的行）即候选特征。
+  % \item The columns of $W_{\text{dec}}$ give the candidate feature directions; the matching rows of $W_{\text{enc}}$ decide when each feature fires.
+  \item $W_{\text{dec}}$ 的各列给出候选特征方向；$W_{\text{enc}}$ 中与之匹配的行决定每个特征何时被激活。
   % \item Validate: for each feature, find max-activating examples and check semantic coherence.
   \item 验证：对每个特征，找出最大激活样本并检查语义一致性。
   % \item Optionally: measure \emph{feature absorption} and \emph{dead features} to assess SAE quality.
@@ -1144,22 +1169,22 @@ h = W_{\text{dec}} \cdot \text{ReLU}(W_{\text{enc}} \cdot x + b_{\text{enc}}) + 
 \end{enumerate}
 \end{keybox}
 
-\subsubsection{自然语言自编码器（Anthropic，2026）}
+\subsubsection{自然语言自编码器（Natural Language Autoencoders, NLAs）}
 \label{natural-language-autoencoders-anthropic-2026}
 
-% While SAEs decompose activations into interpretable \emph{vectors}, their features still require human inspection of max-activating examples to understand. Anthropic's Natural Language Autoencoders (NLAEs)~\cite{anthropic2026nla} take a fundamentally different approach: they replace the sparse bottleneck with \emph{natural language descriptions}, making interpretability automatic.
-虽然 SAE 将激活分解为可解释的\emph{向量}，其特征仍需人工检查最大激活样本才能理解。Anthropic 的自然语言自编码器（Natural Language Autoencoders，NLAE）~\cite{anthropic2026nla} 采取了根本不同的方法：用\emph{自然语言描述}替代稀疏瓶颈，使可解释性自动化。
+% While SAEs decompose activations into interpretable \emph{vectors}, their features still require human inspection of max-activating examples to understand. Anthropic’s Natural Language Autoencoders (NLAs)~\cite{anthropic2026nla} take a fundamentally different approach: they replace the sparse bottleneck with \emph{natural language descriptions}, so the explanation itself is readable text.
+虽然 SAE 将激活分解为可解释的\emph{向量}，其特征仍需人工检查最大激活样本才能理解。Anthropic 的自然语言自编码器（Natural Language Autoencoders，NLAs）~\cite{anthropic2026nla} 采取了根本不同的方法：用\emph{自然语言描述}替代稀疏瓶颈，使解释本身成为可读的文本。
 
-\paragraph{NLAE 如何工作。}
+\paragraph{NLA 如何工作。}
 \label{how-nlaes-work.}
 
 \begin{enumerate}
-  % \item \textbf{Encoder}: A language model reads the hidden activations (or the input text) and produces a natural language description of the active concepts: e.g., ``The text discusses French cuisine and uses formal academic tone.''
-  \item \textbf{编码器}：一个语言模型读取隐藏激活（或输入文本）并产生关于活跃概念的自然语言描述：例如，``文本讨论法国菜并使用正式的学术语调。''
-  % \item \textbf{Decoder}: A second language model reads the natural language description and reconstructs the original activations (or predicts the next token).
-  \item \textbf{解码器}：第二个语言模型读取自然语言描述并重建原始激活（或预测下一个 Token）。
-  % \item \textbf{Training}: Both encoder and decoder are trained end-to-end to minimize reconstruction loss, with the bottleneck being a variable-length natural language string rather than a sparse vector.
-  \item \textbf{训练}：编码器和解码器端到端地训练以最小化重建损失，瓶颈是一个可变长度的自然语言字符串而非稀疏向量。
+  % \item \textbf{Encoder}: An \emph{activation verbalizer}, initialised as a copy of the target model, reads a residual-stream activation and writes a natural language description of the active concepts: e.g., “The text discusses French cuisine and uses formal academic tone.”
+  \item \textbf{编码器}：一个\emph{激活语言化器（activation verbalizer）}，初始化为目标模型的副本，读取残差流中的一个激活，并写出当前活跃概念的自然语言描述：例如“这段文本讨论法国菜，并使用正式的学术语调。”
+  % \item \textbf{Decoder}: An \emph{activation reconstructor}, a second copy of the target model, reads only that description and rebuilds the original activation.
+  \item \textbf{解码器}：一个\emph{激活重建器（activation reconstructor）}，即目标模型的第二个副本，只读取这段描述并重建原始激活。
+  % \item \textbf{Training}: Because gradients cannot pass through discrete text, the verbalizer and reconstructor are trained jointly with reinforcement learning, rewarded for accurate reconstruction, with the bottleneck being a variable-length natural language string rather than a sparse vector.
+  \item \textbf{训练}：由于梯度无法穿过离散文本，语言化器与重建器使用强化学习联合训练，并以准确重建为奖励；瓶颈是一个可变长度的自然语言字符串，而非稀疏向量。
 \end{enumerate}
 
 \paragraph{相对 SAE 的优势。}
@@ -1179,8 +1204,8 @@ h = W_{\text{dec}} \cdot \text{ReLU}(W_{\text{enc}} \cdot x + b_{\text{enc}}) + 
 \paragraph{局限性。}
 \label{limitations.}
 
-% NLAEs introduce a language-model-in-the-loop, making them computationally expensive and potentially subject to the same faithfulness concerns as any model-generated explanation. They also cannot easily represent sub-symbolic features (geometric patterns, exact numerical values) that SAEs handle naturally as activation magnitudes.
-NLAE 引入了一个``语言模型在回路中''的设计，使其计算昂贵，并且可能与任何模型生成的解释一样面临忠实性担忧。它们也不能轻易表示亚符号特征（几何模式、精确数值），而 SAE 能将这些自然地作为激活幅度处理。
+% NLAs introduce a language-model-in-the-loop, making them computationally expensive and potentially subject to the same faithfulness concerns as any model-generated explanation; Anthropic finds that NLA explanations sometimes confabulate details about the input, even when their overall theme is right. They also cannot easily represent sub-symbolic features (geometric patterns, exact numerical values) that SAEs handle naturally as activation magnitudes.
+NLAs 引入了一个“语言模型在回路中”的设计，使其计算昂贵，并且可能与任何模型生成的解释一样面临忠实性担忧；Anthropic 发现 NLA 的解释有时会虚构关于输入的细节，即使其整体主题正确。它们也不能轻易表示亚符号特征（几何模式、精确数值），而 SAE 能将这些自然地作为激活幅度处理。
 
 \begin{intuitionbox}[可解释性层级栈]
 % Think of interpretability tools as a hierarchy:
@@ -1212,8 +1237,8 @@ Transformer 主干网络为每个位置产生上下文隐藏状态 $\mathbf{h}_t
 \begin{figure}[ht!]
 \centering
 \includegraphics[width=0.85\textwidth]{figures/fig_008_prediction-heads.png}
-% \caption{The same transformer backbone supports different tasks by swapping the prediction head. All three heads used in this paper share identical architecture below the final projection layer.}
-\caption{同一个 Transformer 主干网络通过更换预测头即可支持不同任务。本文使用的全部三种预测头在最终投影层之下具有完全相同的架构。}
+% \caption{The same transformer backbone supports different tasks by swapping the prediction head. The three heads shown share identical architecture below the final projection layer.}
+\caption{同一个 Transformer 主干网络通过更换预测头即可支持不同任务。图中展示的三种预测头在最终投影层之下具有完全相同的架构。}
 \label{fig:prediction-heads}
 \end{figure}
 
@@ -1227,8 +1252,8 @@ Transformer 主干网络为每个位置产生上下文隐藏状态 $\mathbf{h}_t
 P(x_{t+1} | x_{\leq t}) = \text{softmax}(\mathbf{W}_{\text{head}} \cdot \mathbf{h}_t + \mathbf{b})
 \end{equation}
 
-% where $\mathbf{W}_{\text{head}} \in \mathbb{R}^{|\mathcal{V}| \times d}$ (often tied with the embedding matrix: $\mathbf{W}_{\text{head}} = \mathbf{E}^T$).
-其中 $\mathbf{W}_{\text{head}} \in \mathbb{R}^{|\mathcal{V}| \times d}$（通常与 embedding 矩阵权重共享：$\mathbf{W}_{\text{head}} = \mathbf{E}^T$）。
+% where $\mathbf{W}_{\text{head}} \in \mathbb{R}^{|\mathcal{V}| \times d}$ (often tied with the embedding matrix: $\mathbf{W}_{\text{head}} = \mathbf{E}$, since $\mathbf{E} \in \mathbb{R}^{|\mathcal{V}| \times d}$ has the same shape).
+其中 $\mathbf{W}_{\text{head}} \in \mathbb{R}^{|\mathcal{V}| \times d}$（通常与嵌入矩阵权重共享：$\mathbf{W}_{\text{head}} = \mathbf{E}$，因为 $\mathbf{E} \in \mathbb{R}^{|\mathcal{V}| \times d}$ 形状相同）。
 
 \begin{keybox}[LM 头的特性]
 \begin{itemize}
@@ -1276,8 +1301,8 @@ LM 头和 SFT 头在架构上完全相同（同一个 $\mathbf{W}_{\text{head}}$
 \subsection{价值头（用于 RL 的回归头）}
 \label{value-head-regression-for-rl}
 
-% In reinforcement learning (PPO, GRPO), we need to estimate \emph{how good} a state is---this requires a scalar output, not vocabulary logits. The \textbf{value head} replaces the LM projection with a simple regression layer:
-在强化学习（PPO、GRPO）中，我们需要估计某个状态\emph{有多好}——这需要一个标量输出，而不是词表 logits。\textbf{价值头（Value Head）}用一个简单的回归层替换了 LM 投影：
+% In reinforcement learning with a learned critic (PPO; GRPO drops the critic), we need to estimate \emph{how good} a state is---this requires a scalar output, not vocabulary logits. The \textbf{value head} replaces the LM projection with a simple regression layer:
+在带学习得到的 critic 的强化学习中（PPO；GRPO 去掉了 critic），我们需要估计某个状态\emph{有多好}——这需要一个标量输出，而不是词表 logits。\textbf{价值头（Value Head）}用一个简单的回归层替换了 LM 投影：
 
 \begin{equation}
 V(s_t) = \mathbf{w}_{\text{value}}^T \cdot \mathbf{h}_t + b \in \mathbb{R}
@@ -1301,6 +1326,41 @@ V(s_t) = \mathbf{w}_{\text{value}}^T \cdot \mathbf{h}_t + b \in \mathbb{R}
 \end{itemize}
 \end{keybox}
 
+\subsection{多 Token 预测头（Multi-Token Prediction Heads）}
+\label{subsec:mtp-heads}
+
+% A multi-token prediction (MTP) head predicts a token further ahead than the next one. With K extra heads, head k reads the hidden state at position t and predicts x_{t+k+1}.
+\textbf{多 Token 预测}（MTP）头预测的是比下一个 Token 更靠后的 Token。给定 $K$ 个额外预测头，第 $k$ 个头读取位置 $t$ 的隐藏状态并预测 $x_{t+k+1}$。Gloeckle 等人~\cite{gloeckle2024multi} 把并行预测头接到共享主干上，DeepSeek-V3~\cite{deepseekv3} 则把它们串接起来。无论它们为训练带来什么，MTP 头还可充当自投机解码（第~\ref{speculative-decoding-methods}~节）的内置草稿模型：由这些头提议 Token，再由主下一 Token 预测（NTP）头验证~\cite{leviathan2023fast}。
+
+MTP 头通常以数据 Token 为目标、使用普通交叉熵训练。Teoh~\cite{teoh2026softmtp} 证明该梯度可精确分解为两部分。令 $W$ 为共享输出投影，$p_t^{(k)}$ 为第 $k$ 个预测头的分布，$q_t^{(k)} = p_{t+k}^{(0)}$ 为预测同一 Token 的位置上的 NTP 分布。以 $\mathbf{x}_{t+k+1}$ 表示 one-hot 目标，
+\begin{equation}
+g_{\text{hard}} = \underbrace{W^{\top}\bigl(p_t^{(k)} - q_t^{(k)}\bigr)}_{g_{\mathrm{KL}}} + \underbrace{W^{\top}\bigl(q_t^{(k)} - \mathbf{x}_{t+k+1}\bigr)}_{g_{\text{res}}}.
+\end{equation}
+第一项是 KL 散度的梯度，把 MTP 头拉向模型自身的 NTP 分布——这正是投机解码时验证器所检查的分布。第二项是 NTP 相对数据的误差，携带永不消失的 one-hot 采样噪声。其信噪比大约比 KL 项低四倍（167M 参数时 4.1$\times$，1.2B 时 4.6$\times$），却构成到达主干的 MTP 梯度的约 80\%。
+
+\textbf{Soft-MTP} 保留第一项并抵消第二项。显式 KL 损失需要额外 logits，也不适配融合的交叉熵内核。Soft-MTP 改为在 NTP 隐藏状态上加一个数值为零、但能重路由梯度的项：
+\begin{equation}
+\tilde{\mathbf{h}}_t = \mathbf{h}_t^{(0)} + \sum_{k=1,\, t-k \geq 1}^{K} \bigl[\mathrm{sg}(\mathbf{h}_{t-k}^{(k)}) - \mathbf{h}_{t-k}^{(k)}\bigr],
+\end{equation}
+其中 $\mathrm{sg}$ 为停止梯度算子。前向传播与 NTP 梯度保持不变，但 NTP 损失现在会把 $-g_{\text{res}}$ 送入每个 MTP 隐藏状态，于是 MTP 头与主干恰好收到 $g_{\mathrm{KL}}$。共享输出头仍以普通交叉熵训练。在代码中，每个头只需一行：
+
+\begin{lstlisting}[style=pythonstyle, caption={Soft-MTP 的梯度路由}]
+# h0: NTP hidden states; hk: hidden states of MTP head k, aligned by position
+h0[:, k:] += hk.detach() - hk   # zero in value; cancels the residual gradient
+\end{lstlisting}
+
+\textbf{主要结果}~\cite{teoh2026softmtp}（167M 至 1.2B 参数的 LLaMA 风格模型，三个 DeepSeek 风格 MTP 头，约 31.5B 训练 Token）：
+\begin{itemize}
+  \item \textbf{零额外成本获得更好的草稿。} 跨领域平均，被接受的草稿长度提升 1.8\%--2.2\%，加速提升 1.4\%--1.5\%（各规模均如此），且 Soft-MTP 在每个规模、每项投机解码指标上都优于标准 MTP。训练吞吐量不变（1.2B 时 49{,}748 对 49{,}783 tokens/s），而显式 KL 蒸馏更慢（46{,}990 tokens/s），峰值显存需要 128.1~GB，对比 107.0~GB。
+  \item \textbf{更好的基座模型。} 1.2B 上零样本平均准确率从 56.80（标准 MTP）升至 57.31；纯 NTP 为 56.75。
+  \item \textbf{微调后更好。} 1.2B 上 HumanEval~\cite{chen2021evaluating} pass@64 从 40.85 升至 43.90，GSM8K~\cite{cobbe2021gsm8k} 准确率从 48.60 升至 49.66。
+  \item \textbf{更丰富的输出头。} logit 映射的有效秩在 Soft-MTP 下为 437，标准 MTP 为 131（单用 NTP：496），这与在共享头上保留交叉熵一致。
+\end{itemize}
+
+\begin{intuitionbox}[为什么有偏梯度在这里反而有益]
+Soft-MTP 有意把 MTP 头训练趋向模型自身的下一 Token 分布，而不是训练数据。对于一个职责是提议会被 NTP 头接受的草稿的预测头而言，这种偏差正是要点。收益不算大（被接受草稿约长 2\%），且目前只在最高 1.2B 参数上得到验证，但改动只有一行，不增加任何参数，训练时也没有额外开销。
+\end{intuitionbox}
+
 \subsection{预测头选择总览}
 \label{head-selection-summary}
 
@@ -1321,6 +1381,8 @@ Conditional Head & $\mathbb{R}^{|\mathcal{V}|}$ & 交叉熵（仅回复部分）
 Value Head & $\mathbb{R}^1$ & MSE & RL (PPO) & 估计状态价值以计算优势 \\
 % Reward Head & $\mathbb{R}^1$ & Pairwise ranking & RM training & Score response quality \\
 Reward Head & $\mathbb{R}^1$ & 成对排序 & 奖励模型训练 & 给回复质量打分 \\
+% MTP Heads & $K \times \mathbb{R}^{|\mathcal{V}|}$ & Cross-entropy or self-distillation & Pretraining & Predict tokens further ahead; draft for speculative decoding \
+MTP Heads & $K \times \mathbb{R}^{|\mathcal{V}|}$ & 交叉熵或自蒸馏 & 预训练 & 预测更靠后的 Token；为投机解码提供草稿 \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -1405,9 +1467,9 @@ inputs = tokenizer("Good response here", return_tensors="pt")
 reward_score = reward_model(**inputs).logits  # 形状：(batch, 1)
 \end{lstlisting}
 
-\begin{intuitionbox}[权重共享：LM 头 = embedding 矩阵的转置]
-% Most modern LLMs \emph{tie} the LM head weights with the input embedding matrix: \texttt{lm\_head.weight = model.embed\_tokens.weight}. This means the LM head is \emph{not} a separately learned layer---it reuses the embedding table. Benefits: fewer parameters ($|\mathcal{V}| \times d$ saved), better generalization, and the geometric structure of the embedding space directly determines token probabilities. You can verify this in HuggingFace: \texttt{model.lm\_head.weight is model.model.embed\_tokens.weight} returns \texttt{True} for most models.
-大多数现代 LLM 会将 LM 头的权重与输入 embedding 矩阵\emph{共享（tie）}：\texttt{lm\_head.weight = model.embed\_tokens.weight}。这意味着 LM 头\emph{并非}独立学习的一层——它直接复用了 embedding 表。好处包括：参数更少（节省 $|\mathcal{V}| \times d$）、泛化更好，并且 embedding 空间的几何结构直接决定了 token 概率。你可以在 HuggingFace 中验证这一点：对大多数模型而言，\texttt{model.lm\_head.weight is model.model.embed\_tokens.weight} 会返回 \texttt{True}。
+\begin{intuitionbox}[权重共享：LM 头 = embedding 矩阵]
+% Many LLMs, especially smaller ones (for example GPT-2, Gemma, Llama~3.2~1B and Qwen2.5-0.5B) \emph{tie} the LM head weights with the input embedding matrix: \texttt{lm\_head.weight = model.embed\_tokens.weight}. This means the LM head is \emph{not} a separately learned layer---it reuses the embedding table. Benefits: fewer parameters ($|\mathcal{V}| \times d$ saved), better generalization, and the geometric structure of the embedding space directly determines token probabilities. You can verify this in HuggingFace: \texttt{model.lm\_head.weight is model.model.embed\_tokens.weight} returns \texttt{True} for tied models. Larger models such as Llama~3.1~8B and Mistral~7B keep a separate head (\texttt{config.tie\_word\_embeddings} is \texttt{False}), so the check returns \texttt{False} for the model in the listing below.
+许多 LLM，尤其是较小的模型（例如 GPT-2、Gemma、Llama~3.2~1B 和 Qwen2.5-0.5B）会把 LM 头权重与输入 embedding 矩阵\emph{绑定（tie）}：\texttt{lm\_head.weight = model.embed\_tokens.weight}。这意味着 LM 头\emph{并非}单独学习的一层——它复用了 embedding 表。好处包括：参数更少（节省 $|\mathcal{V}| \times d$）、泛化更好，并且 embedding 空间的几何结构直接决定 token 概率。你可以在 HuggingFace 中验证：对于绑定权重的模型，\texttt{model.lm\_head.weight is model.model.embed\_tokens.weight} 返回 \texttt{True}。Llama~3.1~8B 与 Mistral~7B 等较大模型保留独立的头（\texttt{config.tie\_word\_embeddings} 为 \texttt{False}），因此对下面代码清单中的模型该检查返回 \texttt{False}。
 \end{intuitionbox}
 
 \newpage
@@ -1430,8 +1492,8 @@ reward_score = reward_model(**inputs).logits  # 形状：(batch, 1)
 \theta_{t+1} = \theta_t - \eta \nabla_\theta \mathcal{L}(\theta_t)
 \end{equation}
 
-% where $\eta > 0$ is the \textbf{learning rate} --- the step size. This is \textbf{gradient descent}~\cite{rumelhart1986learning}.
-其中 $\eta > 0$ 是\textbf{学习率（Learning Rate）}——也就是步长。这就是\textbf{梯度下降（Gradient Descent）}~\cite{rumelhart1986learning}。
+% where $\eta > 0$ is the \textbf{learning rate} --- the step size. This is \textbf{gradient descent}; in neural networks the gradient itself is computed by backpropagation~\cite{rumelhart1986learning}.
+其中 $\eta > 0$ 是\textbf{学习率（Learning Rate）}——也就是步长。这就是\textbf{梯度下降（Gradient Descent）}；在神经网络中，梯度本身由反向传播计算~\cite{rumelhart1986learning}。
 
 \begin{figure}[ht!]
 \centering
@@ -1454,8 +1516,8 @@ reward_score = reward_model(**inputs).logits  # 形状：(batch, 1)
 \[
 \nabla_\theta \mathcal{L}(\theta) \approx \frac{1}{B}\sum_{i=1}^{B} \nabla_\theta \ell(\theta; x_i)
 \]
-% where $B$ is the batch size (typically 1K--4M tokens for LLMs). The mini-batch gradient is a \emph{noisy but unbiased} estimate of the true gradient.
-其中 $B$ 是批大小（对 LLM 通常是 1K--4M 个 token）。小批量梯度是真实梯度的\emph{含噪但无偏}的估计。
+% where $B$ is the batch size (from a few thousand tokens in fine-tuning to millions in pretraining; Llama~3 405B reached 16M tokens~\cite{grattafiori2024llama3}). The mini-batch gradient is a \emph{noisy but unbiased} estimate of the true gradient.
+其中 $B$ 是批大小（从微调时的几千个 Token 到预训练时的数百万个；Llama~3 405B 达到 16M Token~\cite{grattafiori2024llama3}）。小批量梯度是真实梯度的\emph{含噪但无偏}的估计。
 
 \begin{keybox}[为何小批量 SGD 有效]
 \begin{itemize}
@@ -1465,8 +1527,8 @@ reward_score = reward_model(**inputs).logits  # 形状：(batch, 1)
   \item \textbf{噪声即正则化}：随机噪声有助于逃离尖锐的局部极小值，找到泛化性更好的平坦区域。
   % \item \textbf{GPU utilization}: Mini-batches are large enough to saturate GPU parallelism (matrix multiplications become compute-bound rather than memory-bound).
   \item \textbf{GPU 利用率}：小批量足够大，能充分占满 GPU 并行度（矩阵乘法变为计算受限，而不再受内存带宽限制）。
-  % \item \textbf{Convergence}: Theoretically converges to a local minimum at rate $O(1/\sqrt{T})$ (slower than exact GD’s $O(1/T)$, but each step is millions of times cheaper).
-  \item \textbf{收敛性}：理论上以 $O(1/\sqrt{T})$ 的速率收敛到局部极小值（比精确 GD 的 $O(1/T)$ 慢，但每步开销便宜数百万倍）。
+  % \item \textbf{Convergence}: Theoretically converges to a stationary point at rate $O(1/\sqrt{T})$ (slower than exact GD’s $O(1/T)$, but each step is millions of times cheaper).
+  \item \textbf{收敛性}：理论上以 $O(1/\sqrt{T})$ 的速率收敛到稳定点（比精确 GD 的 $O(1/T)$ 慢，但每步开销便宜数百万倍）。
 \end{itemize}
 \end{keybox}
 
@@ -1487,8 +1549,8 @@ reward_score = reward_model(**inputs).logits  # 形状：(batch, 1)
 
 \begin{warningbox}[SGD 在 LLM 上的问题]
 \begin{itemize}
-  % \item \textbf{Different gradient scales per layer:} Early layers in a transformer have much smaller gradients than later layers (vanishing gradients). A single learning rate $\eta$ is too large for some parameters and too small for others.
-  \item \textbf{各层梯度尺度不同：}Transformer 早期层的梯度远小于后期层（梯度消失）。单一学习率 $\eta$ 对一些参数过大，对另一些参数又过小。
+  % \item \textbf{Different gradient scales per layer:} Gradient magnitudes differ widely across layers and parameter types (embeddings, attention, MLP, normalization). A single learning rate $\eta$ is too large for some parameters and too small for others.
+  \item \textbf{各层梯度尺度不同：}梯度量级在不同层和不同参数类型（embedding、attention、MLP、归一化）之间差异很大。单一学习率 $\eta$ 对一些参数过大，对另一些参数又过小。
   % \item \textbf{Sparse gradients:} Embedding layers receive gradients only for tokens in the current batch. Most embedding rows have zero gradient. SGD with momentum wastes momentum on zero-gradient rows.
   \item \textbf{稀疏梯度：}embedding 层只对当前批次出现的 token 有梯度，大部分行的梯度为零。带动量的 SGD 会在零梯度行上浪费动量。
   % \item \textbf{Saddle points:} High-dimensional loss landscapes have many saddle points. SGD can stall; adaptive methods escape faster.
@@ -2006,6 +2068,21 @@ for batch in train_dataloader:
 \paragraph{FP8 与 FP4：下一代训练精度。}
 % DeepSeek-V3~\cite{deepseekv3} demonstrated that 671B-parameter training in FP8 (E4M3 for forward pass, E5M2 for backward) with fine-grained tile-wise scaling achieves less than 0.25\% relative loss degradation versus BF16---at a total training cost of approximately \$5.6M. Key techniques include stochastic rounding to reduce quantization bias, per-tile scaling factors that adapt to local activation magnitudes, and keeping the first and last layers in higher precision where quantization sensitivity is greatest. NVIDIA's Nemotron~3 pushes further to NVFP4 (4-bit), demonstrating stability over 25T training tokens by maintaining approximately 15\% of layers in BF16. The economic implication is profound: careful precision engineering reduces frontier training costs by 3--5$\times$, making billion-parameter training accessible beyond the largest labs.
 DeepSeek-V3~\cite{deepseekv3} 证明：以 FP8（前向传播用 E4M3，反向传播用 E5M2）配合细粒度逐 tile 缩放训练 671B 参数模型，相对 BF16 仅损失不到 0.25\%——而总训练成本约为 \$5.6M。关键技术包括：用随机舍入（stochastic rounding）降低量化偏差、让缩放因子逐 tile 适应局部激活幅度，以及在量化敏感度最高的首尾层保持更高精度。NVIDIA 的 Nemotron~3 更进一步，采用 NVFP4（4-bit），通过在大约 15\% 的层上维持 BF16，在超过 25T 训练 token 上证明了稳定性。其经济含义极为深远：精心的精度工程能把前沿训练成本降低 3--5$\times$，让数十亿参数的训练不再只是最大实验室的专利。
+
+\paragraph{Softmax 与交叉熵的数值失效模式。}
+\label{par:softmax-ce-fix}
+
+较低精度还暴露了标准 softmax 与交叉熵中的两类缺陷，即使已经采用常见的减去最大 logit 的做法。Barron 等人~\cite{barron2026softmaxfix} 通过\emph{logit 间隔} $m = z_t - \log\sum_{j \neq t} e^{z_j}$ 统一解释它们：即目标 logit $z_t$ 与其他 logit 的对数和之间的差距。硬目标交叉熵等于 $\log(1 + e^{-m})$；一旦 $m$ 越过精度的悬崖，$1 + e^{-m}$ 会舍入为恰好 1。损失与目标梯度都变为零，而非目标梯度仍为正，于是梯度之和不再为零。这就是\textbf{softmax 坍缩}。悬崖位于 bf16 约 5.5、fp32 约 16.6、fp64 约 36.7 的间隔处，因此一个自信的 bf16 模型很早就会碰到它。第二个缺陷\textbf{softmax 抵消}影响软目标蒸馏：梯度是两个几乎相等概率之差 $q - p$，会损失精度，并且即使在学生与教师 logit 完全相同时仍留下非零梯度。
+
+坍缩的修复方法是永远不要形成 $1 + e^{-m}$。平移 logits 使目标恰为 0，仅在其他 logits 上用 log-sum-exp 计算间隔，并将损失写为 $\operatorname{softplus}(-m)$。自动微分便会给出等于非目标梯度之和相反数的目标梯度。对于蒸馏，把教师 logits 传入损失，用 \texttt{expm1} 与 \texttt{log1p} 从 logit 差计算 $q - p$。两种修复都不改变前向损失，也不需要升到更宽的数据类型。
+
+同一分析还解释了与 Adam 的相互作用。一旦目标梯度归零，二阶矩估计会衰减；当梯度回归时会被很小的分母相除，产生大步长与损失尖峰（“弹弓效应”）。在平衡点，AdamW 把间隔推向 $m^\star \approx \log(1/\epsilon)$，对默认 $\epsilon = 10^{-8}$ 约为 18.4，已经越过 fp32 的悬崖。
+
+\textbf{主要结果}~\cite{barron2026softmaxfix}：在 $\epsilon = 10^{-8}$ 的模加法 grokking 任务上，修复后的损失在 fp32 中把测试准确率从 94.3\% 提升到 100\%，在 bf16 中从 93.3\% 提升到 100\%。在四个算法基准上，fp32 的修复交叉熵与 fp64 的标准交叉熵持平。在蒸馏中，修复后的损失在所有精度下都使学生精确跟随教师，而标准损失在 bf16 中发生漂移。
+
+\begin{warningbox}[证据的适用范围]
+这些结果来自小型算法与蒸馏设定，其中间隔会变得极大，或学生与教师几乎重合。作者指出这类极端情形在大规模标准训练中不太常见，并称修复不会带来明显减速，但没有报告计时数字。实践教训仍然适用：在自信的低精度训练中留意损失尖峰，依据 $\log(1/\epsilon)$ 选择 Adam 的 $\epsilon$，并从 logit 差而不是两个 softmax 输出相减来计算蒸馏梯度（第~\ref{knowledge-distillation}~节）。
+\end{warningbox}
 
 \subsection{各训练阶段的优化器配置实践}
 \label{practical-optimizer-settings-by-training-phase}
@@ -2577,8 +2654,8 @@ SFT 能教会格式和基础的指令遵循，但无法可靠地教会：\emph{�
 \section{LoRA 与参数高效微调}
 \label{lora-and-parameter-efficient-fine-tuning}
 
-% Full fine-tuning of a 70B model requires storing 70B trainable parameters plus their optimizer states (560+ GB of memory). LoRA~\cite{hu2021lora} (Low-Rank Adaptation) provides a way to fine-tune with $<$1\% of the parameters while achieving comparable quality.
-对 70B 模型进行全量微调需要存储 70B 可训练参数及其优化器状态（560+ GB 内存）。低秩适配（Low-Rank Adaptation，LoRA）~\cite{hu2021lora}提供了一种仅用 $<$1\% 参数即可微调、并达到相当质量的方法。
+% Full fine-tuning of a 70B model requires storing 70B trainable parameters plus their optimizer states (560+ GB of memory). LoRA~\cite{hu2022lora} (Low-Rank Adaptation) provides a way to fine-tune with $<$1\% of the parameters while achieving comparable quality.
+对 70B 模型进行全量微调需要存储 70B 可训练参数及其优化器状态（560+ GB 内存）。低秩适配（Low-Rank Adaptation，LoRA）~\cite{hu2022lora}提供了一种仅用 $<$1\% 参数即可微调、并达到相当质量的方法。
 
 \subsection{LoRA 的核心洞察}
 \label{the-lora-insight}
@@ -2827,8 +2904,8 @@ LoRA 主导了现代实践，但并非唯一的参数高效方法。为完整起
 \toprule
 \textbf{方法} & \textbf{机制} & \textbf{优点 / 缺点} & \textbf{现状} \\
 \midrule
-% \textbf{LoRA}~\cite{hu2021lora} (and variants) & Low-rank matrices added to existing weights & Mergeable at inference (zero overhead); well-supported; works for all architectures & \textbf{Standard} \\
-\textbf{LoRA}~\cite{hu2021lora}（及变体） & 在现有权重上添加低秩矩阵 & 推理时可合并（零开销）；支持完善；适用于所有架构 & \textbf{标准} \\
+% \textbf{LoRA}~\cite{hu2022lora} (and variants) & Low-rank matrices added to existing weights & Mergeable at inference (zero overhead); well-supported; works for all architectures & \textbf{Standard} \\
+\textbf{LoRA}~\cite{hu2022lora}（及变体） & 在现有权重上添加低秩矩阵 & 推理时可合并（零开销）；支持完善；适用于所有架构 & \textbf{标准} \\
 % \textbf{Adapters}~\cite{houlsby2019adapters} & Small bottleneck MLPs inserted between layers & Modular; stackable; adds inference latency (extra sequential layers) & Rarely used \\
 \textbf{Adapters}~\cite{houlsby2019adapters} & 在层之间插入小型瓶颈 MLP & 模块化；可堆叠；增加推理延迟（额外的串行层） & 很少使用 \\
 % \textbf{Prefix Tuning}~\cite{li2021prefix} & Learnable ``virtual tokens'' prepended to keys/values at each layer & No weight modification; effective for generation tasks; consumes context length & Niche \\
@@ -2850,6 +2927,25 @@ LoRA 成为标准是因为它独特地兼具：(1)~\textbf{零推理开销}—�
 \end{intuitionbox}
 
 \clearpage
+\paragraph{删除微调（Deletion Tuning）：通过移除权重来学习。}
+\label{par:deletion-tuning}
+
+这一家族的新进展追问：模型能否完全不写入任何新的权重值而学会任务？在\textbf{删除微调}中，Lu 等人~\cite{lu2026deletion} 冻结基座权重 $W$，为 MLP 门投影的每个权重附加一个可训练 logit，汇集为同形状的张量 $G$。训练使用锐度 $\alpha$ 随时间递增的软掩码，部署时使用硬掩码：
+\begin{equation}
+\widetilde{W}(t) = W \odot \sigma\bigl(\alpha(t)\, G\bigr), \qquad \widehat{W} = W \odot \mathbf{1}[G > 0].
+\end{equation}
+正 logit 保留该权重，负 logit 将其置零，因此适配器对每个被掩码的权重只需一位。掩码从 Wanda 剪枝得分~\cite{sun2024wanda} 初始化，初始仅约 0.18\% 的权重被置零；可用 GRPO、SFT 或自蒸馏训练。
+
+\textbf{主要结果}~\cite{lu2026deletion}：
+\begin{itemize}
+  \item \textbf{约 7B 以上追平全量微调。} 在 GSM8K~\cite{cobbe2021gsm8k} 上，Llama3-8B-Instruct 达到 83.55，全量微调为 83.24；Qwen2.5-14B 与 Qwen3-30B-A3B 在六项基准的数学平均上也略超全量微调。最终被删除的权重不足 0.05\%。
+  \item \textbf{极小的适配器。} 14B 与 30B 模型分别仅 11.4~MB 与 29.6~MB，而全量微调 checkpoint 约为 56~GB 与 116~GB。
+  \item \textbf{几乎不遗忘。} 相对基座模型的前向 KL 保持在 0.05 或以下，旧任务准确率与基座相差不超过一点；全量微调损失 1.3 至 3.1 点，LoRA 与随机稀疏微调最多损失 5.4 点。
+  \item \textbf{小规模较弱。} 1B 模型落后于全量微调（54.44 对 60.50）。
+\end{itemize}
+
+掩码必须经过学习：单独使用 Wanda 剪枝只能保持在基座模型 2.4 点以内。训练所需显存也高于 LoRA，因为每个被掩码的权重都携带一个 logit。当主要顾虑是遗忘时（第~\ref{sec:sft-pitfalls}~节），或当需要廉价地换入换出大量任务适配器时，删除掩码值得考虑。
+
 \section{专家混合模型（Mixture of Experts，MoE）}
 \label{mixture-of-experts-moe}
 
@@ -3013,6 +3109,55 @@ Qwen-MoE~\cite{qwen2024qwen25} & 14.3B & 2.7B & 60, Top-4 & 为提升效率而�
 DBRX~\cite{databricks2024dbrx} & 132B & 36B & 16, Top-4 & 每块 4 个专家的细粒度结构 \\
 \bottomrule
 \end{tabularx}
+
+\subsection{循环混合专家的缩放律（Scaling Laws for Looped Mixture of Experts）}
+\label{subsec:looped-moe-scaling}
+
+标准 MoE 模型通过增加专家数量来扩大容量，同时保持每 Token 计算量不变。一条互补的轴——直到近期仍基本未被探索——是\textbf{通过循环复用深度}：在一次前向传播中多次运行同一组 Transformer 层（及其专家），而不是堆叠彼此独立的层。
+
+\textbf{Looped MoE}~\cite{loopedmoe2026} 结合了这两种思想：在非共享的前奏（prelude，前两层）与尾声（coda，最后两层）之间，把中间的 MoE 层块循环应用 $L$ 次，各次迭代共享权重。每次循环迭代可以使用不同的路由决策，使同一专家池以不同的门控模式被多次查询。
+
+\begin{keybox}[Looped MoE：形式化定义]
+令 $B$ 为含 $N$ 个专家、采用 Top-$k$ 路由的循环堆叠 MoE Transformer 层。迭代 $L$ 次的 Looped MoE 计算：
+\begin{equation}
+h^{(0)} = P(\text{Embed}(x)), \qquad h^{(\ell)} = B(h^{(\ell-1)}), \quad \ell = 1, \ldots, L, \qquad y = \text{Head}(C(h^{(L)}))
+\end{equation}
+这里 $P$（前奏）与 $C$（尾声）是不共享的层。块 $B$ 在全部 $L$ 次迭代中权重固定；只有路由决策 $g^{(\ell)}(h^{(\ell-1)})$ 随迭代变化。
+\end{keybox}
+
+\textbf{缩放律发现}~\cite{loopedmoe2026}：循环为 MoE 缩放增加了一条递归轴，其收益遵循依赖稀疏度的有界规律：
+\begin{itemize}
+  \item \textbf{循环充当额外的有效参数，但收益递减}：有效规模按 $N_{\text{eff}}(L, m) = N_{\text{act}} + \kappa_1(m)\, N_{\text{loop}} \bigl(1 - e^{-(L-1)/\kappa_2(m)}\bigr)$ 增长，其中 $N_{\text{act}}$ 是激活参数量，$N_{\text{loop}}$ 统计循环块中的参数，$m$ 索引稀疏度水平。每多一次循环增量更小，收益趋近有限极限。
+  \item \textbf{稀疏性抬高上限}：更多专家既扩大循环带来的增益，也让它能在更多迭代中保持增长。
+  \item \textbf{算力最优的循环次数随预算增长}：激活模型越小、越稀疏，最优循环次数越高。显存预算紧张时递归是更好的算力用法；显存充足时增加专家更胜一筹。
+  \item \textbf{交换比率}：在推理任务上，稀疏性的收益约抵得上激活模型大 3$\times$，递归的收益约抵得上总参数多 2$\times$。
+  \item \textbf{跨循环的路由多样性}：专家路径多样性分数随循环次数和专家数一同上升（8 个专家时，两次循环为 1.21，四次为 1.42，八次为 1.70），因此后续迭代会在同一专家池中走不同路径。
+\end{itemize}
+
+\begin{table}[ht!]
+\centering
+\caption{在匹配训练算力下（约 $1.5\times10^{22}$ FLOPs，各含 8 个专家），Looped MoE 与更大标准 MoE 的对比~\cite{loopedmoe2026}。模型名给出激活参数与总参数；推理算力相对于标准 MoE。总参数不到一半的 LoopMoE 在 4--5 次测试时循环时于 BBH~\cite{suzgun2022bbh} 和 GSM8K~\cite{cobbe2021gsm8k} 上追平更大的 MoE，但总体平均仍落后。}
+{\small
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+\textbf{模型} & \textbf{循环次数} & \textbf{相对推理算力} & \textbf{BBH} & \textbf{GSM8K} & \textbf{总体} \\
+\midrule
+MoE A0.6B-2.9B & 1 & 1.0$\times$ & 29.8 & 42.9 & 50.2 \\
+LoopMoE A0.3B-1.3B & 1 & 0.4$\times$ & 18.6 & 10.5 & 36.6 \\
+LoopMoE A0.3B-1.3B & 2 & 0.8$\times$ & 26.7 & 30.0 & 43.0 \\
+LoopMoE A0.3B-1.3B & 3 & 1.1$\times$ & 30.1 & 41.0 & 46.0 \\
+LoopMoE A0.3B-1.3B & 4 & 1.5$\times$ & 31.5 & 41.5 & 46.7 \\
+LoopMoE A0.3B-1.3B & 5 & 1.8$\times$ & 31.8 & 41.2 & 46.9 \\
+\bottomrule
+\end{tabular}
+}
+\end{table}
+
+\begin{intuitionbox}[为什么循环有效]
+标准 MoE 扩展的是\emph{广度}（更多专家 = 更大容量）。循环扩展的是\emph{深度}（更多迭代 = 每 Token 更多计算）。二者结合威力大，因为两条轴相互增强：广度提供多样的专家知识，深度提供迭代精化。在已报告的实验中，带 8 个专家、运行 4--5 次迭代的循环 MoE 在推理基准上追平总参数两倍以上的标准 MoE，因为同一批专家会在不断演化的隐藏状态下被反复咨询。
+\end{intuitionbox}
+
+\textbf{工程启示}：Looped MoE 减少显存占用（独特参数更少），代价是串行计算增加（循环迭代无法流水线并行）。这使它适用于以存储参数数目为瓶颈的\textbf{显存受限}部署，以及可根据任务难度动态追加循环迭代的\textbf{测试时算力扩展}。
 
 \section{LLM 训练中的多样性}
 \label{diversity-in-llm-training}
@@ -4478,30 +4623,29 @@ Chuang 等人~\cite{chuang2024dola} 观察到事实知识在 Transformer 较深�
 % No combination of techniques provides absolute safety. New attack vectors are discovered continuously (multi-modal jailbreaks, fine-tuning attacks that remove safety training, many-shot prompting). Safety requires ongoing monitoring, rapid response to new threats, and defense-in-depth (multiple independent layers).
 任何技术组合都无法提供绝对的安全。新的攻击向量不断被发现（多模态越狱、剥除安全训练的微调攻击、many-shot prompting）。安全需要持续监控、对新威胁的快速响应，以及纵深防御（多层独立防线）。
 \end{warningbox}
-
 \chapter{面向 LLM 的系统基础}
 \label{systems-foundations-for-llms}
 
 \begin{keybox}[GAS 关联 —— 面向 LLM 的系统基础]
-GAS 被设计为在单台开发者机器上运行，但它所做的每一项基础设施决策，都是接下来的章节所述生产系统的一个缩影。
+GAS 被设计为在单台开发者机器上运行，但它所做的每一项基础设施决策，都是本章所述生产系统的一个缩影。
 
 \textbf{GPU 显存管理（\hyperref[gpu-architecture-from-silicon-to-llm-training]{\S~GPU 架构}）}。
 运行 GAS 各智能体需要仔细规划显存预算。\texttt{capstone\_gas/gas\_system.py} 中的 \texttt{GASLLMClient} 使用 Ollama 的 \texttt{num\_predict} 参数，为每次智能体调用强制最大 token 数限制。理解 CUDA 内存分配、张量布局以及模型间上下文切换的开销，对于在多患者部署中调优这一配置至关重要。
 
-\textbf{推理吞吐（\hyperref[vllm-pagedattention-and-high-throughput-inference]{\S~vLLM——分页注意力与高吞吐推理}）}。
-在多患者部署中（例如有 50 名患者的医院病区），GAS 会使用 vLLM 的 PagedAttention，以连续批处理服务所有智能体模型。当前原型使用 Ollama 进行本地开发；\texttt{GASLLMClient} 的后端自动检测使切换到 vLLM 端点变得非常简单，只需设置 \texttt{OPENAI\_API\_BASE} 环境变量。
+\textbf{推理吞吐（\hyperref[vllm-pagedattention-and-high-throughput-inference]{\S~vLLM——PagedAttention}）}。
+在多患者部署中（例如有 50 名患者的医院病区），GAS 会使用 vLLM 的 PagedAttention，以连续批处理服务所有智能体模型。当前原型使用 Ollama 进行本地开发；\texttt{GASLLMClient} 的后端自动检测使接入 vLLM 端点变得简单：设置 \texttt{OPENAI\_API\_KEY} 会选择 OpenAI 后端，其 SDK 客户端从 \texttt{OPENAI\_BASE\_URL} 环境变量读取端点 URL（所服务的模型名通过客户端的 \texttt{model} 参数传入）。
 
-\textbf{量化与服务（\hyperref[memory-optimization-techniques]{\S~显存优化技术}）}。
-本地开发环境使用 Ollama 对 \texttt{llama3.2:3b} 进行 GGUF Q4\_K\_M 量化。这把模型占用降至 $\sim$2 GB，使完整的 GAS 能在笔记本电脑上运行。量化质量与服务速度之间的权衡，可以通过在 \texttt{capstone\_gas/notebook\_capstone.ipynb} 中比较 Mock、Ollama 和 OpenAI 后端直接观察。
+\textbf{量化与服务（\hyperref[quantization]{\S~量化}）}。
+本地开发环境使用 Ollama 对 \texttt{llama3.2:3b} 进行 GGUF Q4\_K\_M 量化。这把模型占用降至 $\sim$2 GB，使完整的 GAS 能在笔记本电脑上运行。量化质量与服务速度之间的权衡，可以通过在每个后端（Mock、Ollama、OpenAI）上各运行一次 \texttt{capstone\_gas/notebook\_capstone.ipynb} 直接观察；该 notebook 在启动时选择一个后端，并报告每次读数的延迟。
 
 \textbf{延迟预算}。
-GAS 有一项硬性延迟要求：从检测到血糖异常起，完整流水线（\texttt{monitor\_node} $\to$ \texttt{advisor\_node} $\to$ \texttt{safety\_node} $\to$ \texttt{caregiver\_node}）必须在 10 秒内完成。该流水线在 \texttt{capstone\_gas/gas\_system.py} 的 \texttt{build\_gas\_graph()} 中使用 LangGraph 的 \texttt{StateGraph} API 组装。
+GAS 围绕一项延迟预算设计：从检测到血糖异常起，完整流水线（\texttt{monitor\_node} $\to$ \texttt{advisor\_node} $\to$ \texttt{safety\_node} $\to$ \texttt{caregiver\_node}，其间由 \texttt{supervisor\_node} 路由）应在 10 秒内完成；这是 capstone notebook 会测量（每次读数的延迟）但代码并不强制实施的设计目标。该流水线在 \texttt{capstone\_gas/gas\_system.py} 的 \texttt{build\_gas\_graph()} 中使用 LangGraph 的 \texttt{StateGraph} API 组装。
 
 \textbf{容错}。
 GAS 实现了优雅降级：如果 LLM 后端不可用，\texttt{GASLLMClient} 会回退到基于规则的 Mock 响应。环境变量 \texttt{NOTEBOOK\_TEST\_MODE=1} 会强制启用 Mock 模式，从而在没有 LLM 依赖的情况下进行适合 CI 的测试。
 \end{keybox}
 
-训练和服务大语言模型，既是一项机器学习挑战，也是一项系统工程的挑战。一个 70B 参数的模型需要数百 GB 的内存、数千 GPU 小时的训练，以及在数十个加速器之间精心编排的通信。任何一环出错——次优的并行策略、内存泄漏、配置错误的集合通信操作——都可能决定一次训练是收敛，还是在耗费数天算力后崩溃。本章涵盖让 LLM 成为可能的硬件与软件基础设施：GPU 架构与内存层次、分布式训练策略（数据并行、张量并行与流水线并行），以及基于 vLLM 的高吞吐推理。目标不仅是理解这些系统如何工作，还要培养在它们出问题时进行调试所需的直觉。
+训练和服务大语言模型，既是一项机器学习挑战，也是一项系统工程的挑战。一个 70B 参数的模型需要数百 GB 的内存、数百万 GPU 小时的预训练，以及在数十个加速器之间精心编排的通信。任何一环出错——次优的并行策略、内存泄漏、配置错误的集合通信操作——都可能决定一次训练是收敛，还是在耗费数天算力后崩溃。本章涵盖让 LLM 成为可能的硬件与软件基础设施：GPU 架构与内存层次、分布式训练策略（数据并行、张量并行与流水线并行），以及基于 vLLM 的高吞吐推理。目标不仅是理解这些系统如何工作，还要培养在它们出问题时进行调试所需的直觉。
 
 \section{GPU 架构——从硅片到 LLM 训练}
 \label{gpu-architecture-from-silicon-to-llm-training}
@@ -4512,20 +4656,20 @@ GAS 实现了优雅降级：如果 LLM 后端不可用，\texttt{GASLLMClient} �
 \subsection{为什么深度学习要用 GPU？}
 \label{why-gpus-for-deep-learning}
 
-% GPUs and CPUs represent fundamentally different hardware philosophies. Understanding this difference explains why LLM training is 100--1000$\times$ faster on GPUs.
-GPU 和 CPU 代表了根本不同的硬件设计哲学。理解这种差异能解释为何 LLM 训练在 GPU 上能快 100--1000 倍。
+% GPUs and CPUs represent fundamentally different hardware philosophies. Understanding this difference explains why LLM training runs far faster on GPUs.
+GPU 和 CPU 代表了根本不同的硬件设计哲学。理解这种差异能解释为何 LLM 训练在 GPU 上运行得快得多。
 
 \begin{intuitionbox}[CPU 与 GPU——基本设计哲学]
 \begin{itemize}
   % \item \textbf{CPUs} are optimized for \emph{latency} -- they execute a few threads as fast as possible, with large caches, branch predictors, and out-of-order execution. A modern CPU has 8--96 cores.
-  \item \textbf{CPU} 针对\emph{延迟}进行优化——它们以尽可能快的速度执行少量线程，配备大型缓存、分支预测器和乱序执行单元。现代 CPU 拥有 8--96 个核心。
+  \item \textbf{CPU} 针对\emph{延迟}进行优化——它们以尽可能快的速度执行少量线程，配备大型缓存、分支预测器和乱序执行单元。现代 CPU 从 8 个核心（桌面）到数百个核心（服务器）不等。
   % \item \textbf{GPUs} are optimized for \emph{throughput} -- they execute thousands of threads in parallel, each doing simple work. A modern GPU has thousands of ``cores'' (execution units) grouped into Streaming Multiprocessors (SMs).
   \item \textbf{GPU} 针对\emph{吞吐量}进行优化——它们并行执行数千个线程，每个线程只做简单工作。现代 GPU 拥有数千个“核心”（执行单元），它们被组织成流式多处理器（Streaming Multiprocessor，SM）。
 \end{itemize}
 
-% Deep learning workloads are dominated by matrix multiplications ($O(n^3)$ operations on $O(n^2)$ data), which are embarrassingly parallel. A single transformer forward pass for a 70B model requires $\sim$140 TFLOP of compute per token -- perfect for GPU throughput.
-% 勘误（英文 v1.4 有误）：前向约 2×70e9=140e9 FLOP，即 140 GFLOP，不是 140 TFLOP。
-深度学习工作负载以矩阵乘法（在 $O(n^2)$ 数据上执行 $O(n^3)$ 操作）为主，这是天然并行的。70B 模型的单次 transformer 前向传播每个 token 需要约 140 GFLOP 计算量——非常适合 GPU 的吞吐能力。
+% Deep learning workloads are dominated by matrix multiplications ($O(n^3)$ operations on $O(n^2)$ data), which are embarrassingly parallel. A single transformer forward pass for a 70B model requires $\sim$140 GFLOP (about 2 FLOPs per parameter) of compute per token -- perfect for GPU throughput.
+% 勘误（英文 v1.4 有误，v1.5 已更正为 GFLOP）：前向约 2×70e9=140e9 FLOP，即 140 GFLOP，不是 140 TFLOP。
+深度学习工作负载以矩阵乘法（在 $O(n^2)$ 数据上执行 $O(n^3)$ 操作）为主，这是天然并行的。70B 模型的单次 transformer 前向传播每个 token 需要约 140 GFLOP（约为每个参数 2 FLOPs）的计算量——非常适合 GPU 的吞吐能力。
 \end{intuitionbox}
 
 \subsection{NVIDIA GPU 微架构代际演进}
@@ -4541,7 +4685,7 @@ NVIDIA 已经发布了一系列 GPU 架构，每一代都为深度学习带来�
 \toprule
 \textbf{架构} & \textbf{年份} & \textbf{旗舰} & \textbf{深度学习关键创新} \\
 \midrule
-Pascal & 2016 & P100 & 首款 HBM GPU；FP16 支持；NVLink 1 \\
+Pascal & 2016 & P100 & 首款 NVIDIA HBM2 GPU；FP16 支持；NVLink 1 \\
 Volta & 2017 & V100 & \textbf{Tensor Cores}（第一代）；混合精度训练 \\
 Turing & 2018 & T4 & INT8 推理；RT cores（非 ML 用途） \\
 Ampere & 2020 & A100 & BF16 Tensor Cores；TF32；第 3 代 NVLink；MIG \\
@@ -4556,22 +4700,22 @@ Blackwell & 2024 & B200 & 第 2 代 Transformer Engine；NVLink 5（1.8 TB/s）�
 
 \begin{table}[ht!]
 \centering
-\caption{与 LLM 工作负载相关的 GPU 规格。所有带宽数字均为双向。}
+\caption{与 LLM 工作负载相关的 GPU 规格。NVLink 与 ICI 数字为每芯片的总双向带宽；HBM BW 为显存带宽。*V100 不支持 BF16，该数字为 FP16 Tensor Core 吞吐量。BF16 数字为稠密（无稀疏）吞吐量。}
 \footnotesize
 \noindent\begin{tabularx}{\linewidth}{@{}l l l l l l Z{1}@{}}
 \toprule
 \textbf{GPU} & \textbf{架构} & \textbf{HBM} & \textbf{BF16 TF} & \textbf{HBM 带宽} & \textbf{NVLink} & \textbf{LLM 角色} \\
 \midrule
 V100-32GB & Volta & 32 GB & 125 TF* & 900 GB/s & 300 GB/s & 旧型号；小模型微调 \\
-A100-40GB & Ampere & 40 GB & 312 TF & 1.5 TB/s & 600 GB/s & 经济型训练/推理 \\
+A100-40GB & Ampere & 40 GB & 312 TF & 1.6 TB/s & 600 GB/s & 经济型训练/推理 \\
 A100-80GB & Ampere & 80 GB & 312 TF & 2.0 TB/s & 600 GB/s & 标准 RLHF（70B 模型用 8--64 卡） \\
 H100 SXM & Hopper & 80 GB & 990 TF & 3.35 TB/s & 900 GB/s & 训练快 3$\times$ \\
 H200 SXM & Hopper & 141 GB & 990 TF & 4.8 TB/s & 900 GB/s & 用更少 GPU 装下 70B 策略+参考模型 \\
-B200 SXM & Blackwell & 192 GB & 2250 TF & 8.0 TB/s & 1800 GB/s & 新一代；比 H100 快 2$\times$ \\
+B200 SXM & Blackwell & 180 GB & 2250 TF & 8.0 TB/s & 1800 GB/s & 新一代；比 H100 快 2$\times$ \\
 \midrule
 \multicolumn{7}{@{}l}{\emph{AMD 和 Google 替代方案：}} \\
 MI300X & CDNA3 & 192 GB & 1300 TF & 5.3 TB/s & N/A & 显存最大；ROCm \\
-TPU v5e & Google & 16 GB & 197 TF & 1.6 TB/s & ICI 1.6 TB/s & 仅云端；JAX/XLA \\
+TPU v5e & Google & 16 GB & 197 TF & 819 GB/s & ICI 400 GB/s & 仅云端；JAX/XLA \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -4671,7 +4815,7 @@ NVMe SSD & TB 级 & 7 GB/s & $\sim$100 $\mu$s & 主机存储 \\
 \end{keybox}
 
 \begin{intuitionbox}[为何各层级差距如此巨大]
-% Each level of the hierarchy is roughly \textbf{10$\times$ slower and 100--1000$\times$ larger} than the one above it. The A100 has 312 TFLOP/s of BF16 tensor-core throughput but only 2 TB/s of HBM bandwidth. That means for every byte loaded from HBM you can do $312 \times 10^{12} / (2 \times 10^{12}) \approx 156$ floating-point operations before the next byte arrives. If your kernel does fewer than 156 FLOPs per byte, it is \emph{memory-bound} -- the compute units are idle waiting for data.
+% Each level of the hierarchy is \textbf{slower} than the one above it, and from L2 down each level is also \textbf{far larger}; from on-chip SRAM to HBM, bandwidth drops by about 10$\times$ while capacity grows by more than 1000$\times$. The A100 has 312 TFLOP/s of BF16 tensor-core throughput but only 2 TB/s of HBM bandwidth. That means for every byte loaded from HBM you can do $312 \times 10^{12} / (2 \times 10^{12}) \approx 156$ floating-point operations before the next byte arrives. If your kernel does fewer than 156 FLOPs per byte, it is \emph{memory-bound} -- the compute units are idle waiting for data.
 内存层级中每一级大约比上一级\textbf{慢 10$\times$，大 100--1000$\times$}。A100 有 312 TFLOP/s 的 BF16 tensor-core 吞吐，但 HBM 带宽只有 2 TB/s。这意味着从 HBM 每加载一字节，你可以在下一字节到达之前完成 $312 \times 10^{12} / (2 \times 10^{12}) \approx 156$ 次浮点运算。如果你的内核每字节运算少于 156 FLOPs，它就是\emph{内存密集（Memory-Bound）}的——计算单元在空等数据。
 \end{intuitionbox}
 
@@ -4690,7 +4834,7 @@ A100 上每个 SM 拥有 192 KB 的 L1/共享内存池（H100 为 256 KB），�
 \paragraph{L2 缓存。}
 \label{l2-cache.}
 
-% The 40 MB L2 on A100 is shared across all 108 SMs. It acts as a staging area between SRAM and HBM. For workloads with good spatial locality (e.g., weight matrices accessed repeatedly across a batch), L2 hit rates can dramatically reduce effective HBM traffic.
+% The 40 MB L2 on A100 is shared across all 108 SMs. It acts as a staging area between SRAM and HBM. For workloads with good temporal locality (e.g., weight matrices accessed repeatedly across a batch), L2 hit rates can dramatically reduce effective HBM traffic.
 A100 上的 40 MB L2 由所有 108 个 SM 共享。它充当 SRAM 与 HBM 之间的中转区。对于具有良好空间局部性的工作负载（例如在一个 batch 内被反复访问的权重矩阵），L2 命中率可以大幅降低实际 HBM 流量。
 
 \paragraph{HBM——高带宽显存。}
@@ -4708,8 +4852,8 @@ GPU HBM 与 CPU DRAM 之间的数据传输需经过 PCIe 总线。PCIe Gen4 $\ti
 \paragraph{NVMe。}
 \label{nvme.}
 
-% NVMe SSDs (e.g., Samsung 990 Pro) reach $\sim$7 GB/s sequential read. ZeRO-Infinity can offload optimizer states to NVMe, but this is only viable when the compute-to-IO ratio is very high (large batch sizes, slow training steps).
-NVMe SSD（例如 Samsung 990 Pro）顺序读取可达约 7 GB/s。ZeRO-Infinity 可以将优化器状态卸载到 NVMe，但只有在计算与 I/O 比率非常高（大 batch 尺寸、训练步骤较慢）时才可行。
+% NVMe SSDs (e.g., Samsung 990 Pro) reach $\sim$7 GB/s sequential read. ZeRO-Infinity~\cite{rajbhandari2021zeroinfinity} can offload optimizer states to NVMe, but this is only viable when the compute-to-IO ratio is very high (large batch sizes, slow training steps).
+NVMe SSD（例如 Samsung 990 Pro）顺序读取可达约 7 GB/s。ZeRO-Infinity~\cite{rajbhandari2021zeroinfinity} 可以将优化器状态卸载到 NVMe，但只有在计算与 I/O 比率非常高（大 batch 尺寸、训练步骤较慢）时才可行。
 
 \subsection{算术强度与 Roofline 模型}
 \label{arithmetic-intensity-and-the-roofline-model}
@@ -4730,7 +4874,7 @@ I_{\text{ridge}} = \frac{\text{峰值 FLOP/s}}{\text{峰值带宽}}
 \begin{figure}[ht!]
 \centering
 \includegraphics[width=0.85\textwidth]{figures/fig_017_fig17.png}
-\caption{A100 BF16 的 Roofline 模型（Roofline Model）。Attention 深陷于内存密集区间；大型 GEMM（FFN 层）则是计算密集的。}
+\caption{A100 BF16 的 Roofline 模型（Roofline Model）。Attention 深陷于内存密集区间；大型 GEMM（FFN 层）则是计算密集的。标记位置仅为示意、不按比例；attention 标记（$I\approx1$）对应解码期 attention，而下方示例的未融合预填充 attention 达到约 62 FLOP/Byte。}
 \end{figure}
 
 \begin{examplebox}[Attention 的算术强度]
@@ -4771,7 +4915,7 @@ I = \frac{8.6 \times 10^9}{138 \times 10^6} \approx 62 \text{ FLOP/Byte}
 这是 A100 脊点的 $62/156 = 40\%$——\textbf{明确属于内存密集}。GPU 有 60\% 的时间在等内存空转。
 
 % \textbf{FlashAttention fix}: By never materializing the $n \times n$ matrix (tiling $Q, K, V$ in SRAM), FlashAttention reduces HBM traffic to just reading $Q, K, V$ and writing $O$: $4 \times n \times d \times 2 = 4$ MB. Each byte loaded is reused in $O(n)$ computations (every query attends to every key), so:
-\textbf{FlashAttention 解决方案}：通过永远不物化 $n \times n$ 矩阵（在 SRAM 中对 $Q, K, V$ 分块），FlashAttention 把 HBM 流量降至仅读取 $Q, K, V$ 并写入 $O$：$4 \times n \times d \times 2 = 4$ MB。每个加载的字节被复用于 $O(n)$ 次计算（每个 query 都要 attend 所有 key），因此：
+\textbf{FlashAttention 解决方案}~\cite{dao2022flashattention}：通过永远不物化 $n \times n$ 矩阵（在 SRAM 中对 $Q, K, V$ 分块），FlashAttention 把 HBM 流量降至仅读取 $Q, K, V$ 并写入 $O$：$4 \times n \times d \times 2 = 4$ MB；这是每个输入只读取一次的理想情况（对于 SRAM 大小 $M$，Dao 等人将真实流量界定为 $\Theta(n^2d^2/M)$，因为有些输入会在每次分块遍历时重新加载一次；这仍比标准实现少很多倍）。每个加载的字节被复用于 $O(n)$ 次计算（每个 query 都要 attend 所有 key），因此：
 \[
 I = \frac{4n^2 d}{4 \cdot n \cdot d \cdot 2} = \frac{n}{2} = \frac{4096}{2} = 2048 \text{ FLOP/Byte}
 \]
@@ -4796,7 +4940,7 @@ I = \frac{4n^2 d}{4 \cdot n \cdot d \cdot 2} = \frac{n}{2} = \frac{4096}{2} = 20
 \end{itemize}
 
 % This is why FlashAttention (memory optimization) helps attention but not FFN, while quantization (reducing weight size) helps FFN more than attention.
-这就是为什么 FlashAttention（内存优化）对 attention 有效但对 FFN 无效，而量化（缩小权重体积）对 FFN 的帮助比对 attention 更大。
+这就是为什么 FlashAttention（内存优化）对 attention 有效但对 FFN 无效。反过来，权重量化主要在小 batch 解码时帮助 FFN：此时 FFN 的 GEMM 退化为矩阵—向量乘积，加载权重（而非计算）成为瓶颈。
 \end{intuitionbox}
 
 \subsection{Tensor Cores}
@@ -4804,19 +4948,19 @@ I = \frac{4n^2 d}{4 \cdot n \cdot d \cdot 2} = \frac{n}{2} = \frac{4096}{2} = 20
 
 \begin{keybox}[什么是 Tensor Cores？]
 % Tensor Cores are specialized matrix-multiply-accumulate (MMA) units introduced in Volta (2017). Each Tensor Core performs a $4\times4\times4$ matrix multiply in a single clock cycle:
-张量核心（Tensor Core）是 Volta 架构（2017）引入的专用矩阵乘加（MMA）单元。每个 Tensor Core 在单个时钟周期内执行一次 $4\times4\times4$ 矩阵乘法：
+张量核心（Tensor Core）是 Volta 架构（2017）引入的专用矩阵乘加（MMA）单元。第一代（Volta）Tensor Core 在单个时钟周期内执行一次 $4\times4\times4$ 矩阵融合乘加（64 次 FMA）；A100 的第三代 Tensor Core 每周期执行 256 次 FP16/BF16 FMA。A100 每个 SM 有 4 个 Tensor Core，在支持的精度下提供相对 CUDA cores $16\times$ 的吞吐量：
 \[
 D = A \times B + C \quad (4\times4 \text{ matrices})
 \]
 % The A100 has \textbf{432 Tensor Cores} across 108 SMs (4 per SM, one per sub-partition). At BF16 precision, they deliver 312 TFLOP/s -- roughly $16\times$ the throughput of FP32 CUDA cores.
-A100 在 108 个 SM 中共有 \textbf{432 个 Tensor Cores}（每个 SM 4 个，每个子分区 1 个）。在 BF16 精度下提供 312 TFLOP/s 吞吐——约是 FP32 CUDA cores 吞吐的 $16\times$。
+A100 在 108 个 SM 中共有 \textbf{432 个 Tensor Cores}（每个 SM 4 个，每个子分区 1 个），每个每周期执行 256 次 FP16/BF16 FMA。在 BF16 精度下提供 312 TFLOP/s 吞吐——约是 FP32 CUDA cores 吞吐的 $16\times$。
 \end{keybox}
 
 \begin{itemize}
   % \item \textbf{Supported precisions:} FP64, TF32, BF16, FP16, INT8, FP8 (H100+).
   \item \textbf{支持的精度：}FP64、TF32、BF16、FP16、INT8、FP8（H100+）。
   % \item \textbf{Accumulation:} Always in FP32 internally, even for BF16 inputs. This prevents catastrophic cancellation during the dot product.
-  \item \textbf{累加：}内部始终使用 FP32，即使输入为 BF16。这能防止点积过程中的灾难性抵消。
+  \item \textbf{累加：}通常使用 FP32，即使输入为 BF16（也可用 FP16 累加，Hopper 的 FP8 累加使用较低的内部精度）。这限制了点积过程中的舍入误差。
   % \item \textbf{Requirement:} Tensor Cores are most efficient when matrix dimensions are multiples of 8 (BF16) or 16 (FP8). Padding to these multiples is often worthwhile.
   \item \textbf{要求：}当矩阵维度是 8（BF16）或 16（FP8）的倍数时，Tensor Cores 效率最高。为此进行填充通常是值得的。
   % \item \textbf{WGMMA (H100):} Hopper introduces warpgroup-level MMA instructions that operate on larger tiles (64$\times$256$\times$16) and can be pipelined with TMA (Tensor Memory Accelerator) data movement.
@@ -4846,8 +4990,8 @@ PCIe（Peripheral Component Interconnect Express）是连接 GPU 与主机 CPU �
 \textbf{代际} & \textbf{x16 带宽（每方向）} & \textbf{双向} & \textbf{备注} \\
 \midrule
 PCIe Gen3 & 16 GB/s & 32 GB/s & 常见于较旧服务器 \\
-PCIe Gen4 & 32 GB/s & 64 GB/s & A100 PCIe、当前主流服务器 \\
-PCIe Gen5 & 64 GB/s & 128 GB/s & H100 PCIe，正在普及 \\
+PCIe Gen4 & 32 GB/s & 64 GB/s & A100 PCIe、许多现有服务器 \\
+PCIe Gen5 & 64 GB/s & 128 GB/s & H100 PCIe、当前服务器 \\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -4860,14 +5004,14 @@ PCIe 用于：
   % \item CPU $\leftrightarrow$ GPU data transfers (model loading, CPU offloading)
   \item CPU $\leftrightarrow$ GPU 数据传输（模型加载、CPU 卸载）
   % \item Cross-node GPU communication when NVLink is unavailable (rare, very slow)
-  \item 当 NVLink 不可用时的跨节点 GPU 通信（罕见，且非常慢）
+  \item 节点内 NVLink 不可用时的 GPU 到 GPU 通信（较慢）
   % \item NVMe storage access (via CPU)
   \item NVMe 存储访问（经由 CPU）
 \end{itemize}
 
 \begin{warningbox}[PCIe 不应用于 GPU 间通信]
-% Never route GPU-GPU communication through PCIe if NVLink is available. PCIe bandwidth (32 GB/s) is 28$\times$ lower than NVLink 4 (900 GB/s). In a multi-GPU server without NVLink (e.g., consumer GPUs), inter-GPU bandwidth is limited to PCIe, making tensor parallelism extremely slow.
-如果有 NVLink 可用，绝不要让 GPU-GPU 通信走 PCIe。PCIe 带宽（32 GB/s）比 NVLink 4（900 GB/s）低 28$\times$。在没有 NVLink 的多 GPU 服务器中（例如消费级 GPU），GPU 间带宽被限制在 PCIe 水平，使得张量并行极其缓慢。
+% Never route GPU-GPU communication through PCIe if NVLink is available. PCIe Gen4 bandwidth (64 GB/s bidirectional) is 14$\times$ lower than NVLink 4 (900 GB/s bidirectional). In a multi-GPU server without NVLink (e.g., consumer GPUs), inter-GPU bandwidth is limited to PCIe, making tensor parallelism extremely slow.
+如果有 NVLink 可用，绝不要让 GPU-GPU 通信走 PCIe。PCIe Gen4 带宽（双向 64 GB/s）比 NVLink 4（双向 900 GB/s）低 14$\times$。在没有 NVLink 的多 GPU 服务器中（例如消费级 GPU），GPU 间带宽被限制在 PCIe 水平，使得张量并行极其缓慢。
 \end{warningbox}
 
 \newpage
@@ -4899,8 +5043,8 @@ NVLink 是同一节点内 GPU 之间的点对点互联。每条链路都是双�
 在 DGX H100 系统中，所有 8 块 GPU 都通过 NVSwitch 互联——这是一种提供\emph{全二分带宽（full bisection bandwidth）}的专用交换芯片。这意味着任意 GPU 都能以完整 NVLink 速度同时与任何其他 GPU 通信，而不仅仅是环上邻居。
 
 \begin{intuitionbox}[环形拓扑 vs. 全二分]
-% In a ring topology (8 GPUs), an AllReduce requires data to travel around the ring. Each link must carry $\frac{2(N-1)}{N}$ of the total data, so the algorithm bandwidth is $B_{\text{link}} \times \frac{N}{2(N-1)}$ (about $0.57 \times B_{\text{link}}$ for $N=8$). With NVSwitch full bisection, AllReduce can use all links simultaneously with tree-based algorithms, achieving near-peak bandwidth. In practice on DGX H100: ring achieves $\sim$700 GB/s bus bandwidth, NVSwitch achieves $\sim$900 GB/s.
-在环形拓扑（8 GPU）中，AllReduce 需要数据绕环传输。每条链路必须承载总数据的 $\frac{2(N-1)}{N}$，因此算法带宽为 $B_{\text{link}} \times \frac{N}{2(N-1)}$（$N=8$ 时约为 $0.57 \times B_{\text{link}}$）。借助 NVSwitch 的全二分带宽，AllReduce 可以使用基于树的算法同时使用所有链路，达到接近峰值的带宽。在 DGX H100 实际测试中：ring 达到约 700 GB/s 总线带宽，NVSwitch 达到约 900 GB/s。
+% In a ring topology (8 GPUs), an AllReduce requires data to travel around the ring. Each link must carry $\frac{2(N-1)}{N}$ of the total data, so the algorithm bandwidth is $B_{\text{link}} \times \frac{N}{2(N-1)}$ (about $0.57 \times B_{\text{link}}$ for $N=8$). With NVSwitch full bisection, every GPU can drive its full NVLink bandwidth whichever peer it talks to, and on H100 the switches can also perform the reduction inside the network (NVLink SHARP), which cuts the data each GPU must send and raises effective AllReduce bandwidth above what a ring achieves.
+在环形拓扑（8 GPU）中，AllReduce 需要数据绕环传输。每条链路必须承载总数据的 $\frac{2(N-1)}{N}$，因此算法带宽为 $B_{\text{link}} \times \frac{N}{2(N-1)}$（$N=8$ 时约为 $0.57 \times B_{\text{link}}$）。借助 NVSwitch 的全二分带宽，每块 GPU 无论与哪个对等方通信都能驱动其完整 NVLink 带宽；在 H100 上，交换机还能在网络内完成归约（NVLink SHARP），从而减少每块 GPU 必须发送的数据，把有效 AllReduce 带宽提升到环形算法之上。
 \end{intuitionbox}
 
 \paragraph{InfiniBand——节点间通信。}
@@ -4920,7 +5064,7 @@ NVLink 是同一节点内 GPU 之间的点对点互联。每条链路都是双�
   % \item \textbf{GPUDirect RDMA:} Data goes directly HBM $\to$ NIC $\to$ network $\to$ NIC $\to$ HBM, bypassing CPU and system DRAM entirely
   \item \textbf{GPUDirect RDMA：}数据直接经由 HBM $\to$ NIC $\to$ 网络 $\to$ NIC $\to$ HBM，完全绕过 CPU 和系统 DRAM
   % \item \textbf{Latency:} $\sim$1--2 $\mu$s for small messages (vs.~$\sim$100 $\mu$s for TCP/IP)
-  \item \textbf{延迟：}小消息约 1--2 $\mu$s（对比 TCP/IP 的约 100 $\mu$s）
+  \item \textbf{延迟：}小消息约 1--2 $\mu$s（对比 TCP/IP 的数十 $\mu$s）
 \end{itemize}
 \end{keybox}
 
@@ -4948,10 +5092,10 @@ NVLink 是同一节点内 GPU 之间的点对点互联。每条链路都是双�
 \toprule
 \textbf{原语} & \textbf{使用场景} & \textbf{通信量} \\
 \midrule
-AllReduce & 梯度同步（DDP、FSDP） & $2(N-1)/N \times$ 参数大小 \\
+AllReduce & 梯度同步（DDP） & $2(N-1)/N \times$ 参数大小 \\
 AllGather & 收集分片权重（FSDP） & $(N-1)/N \times$ 参数大小 \\
 ReduceScatter & 分散梯度（FSDP） & $(N-1)/N \times$ 参数大小 \\
-AllGather & 张量并行激活 & 激活大小 \\
+AllReduce & 张量并行激活 & 激活大小 \\
 Point-to-Point & 流水线并行（send/recv） & micro-batch 激活 \\
 Broadcast & 权重同步（新 worker） & 完整模型大小 \\
 \bottomrule
@@ -4988,7 +5132,7 @@ Broadcast & 权重同步（新 worker） & 完整模型大小 \\
 \begin{figure}[ht!]
 \centering
 \includegraphics[width=0.85\textwidth]{figures/fig_018_fig18.png}
-\caption{两节点 8-GPU 拓扑。节点内：通过 NVSwitch 的 NVLink 4（总计 900 GB/s）。节点间：通过机架顶端交换机的 InfiniBand NDR 400Gb/s。每个节点配有 8 块 IB 网卡（每块 GPU 一块），用于轨道优化 AllReduce。}
+\caption{两节点 8-GPU 拓扑。节点内：通过 NVSwitch 的 NVLink 4（总计 900 GB/s）。节点间：通过机架顶端交换机的 InfiniBand NDR 400Gb/s。每个节点配有 8 块 IB 网卡（每块 GPU 一块），用于轨道优化 AllReduce；为清晰起见，图中每个节点只画出四块 GPU 和一块网卡。}
 \end{figure}
 
 \begin{intuitionbox}[根据带宽选择并行策略]
@@ -5038,15 +5182,15 @@ vLLM~\cite{kwon2023efficient} 引入了分页注意力（PagedAttention），它
 % \textbf{External fragmentation:} After many sequences complete, the free memory consists of many small non-contiguous gaps. A new long sequence cannot be allocated even if total free memory is sufficient, because no single contiguous block is large enough.
 \textbf{外部碎片：}许多序列完成后，剩余空闲内存由许多小的不连续空隙组成。即使总空闲内存足够，新的长序列也无法被分配，因为没有任何一块连续区域足够大。
 
-% In practice, GPU memory utilization with naive allocation is often only 20--40\%.
-实际中，朴素分配下的 GPU 显存利用率通常只有 20--40\%。
+% Kwon et al. measured that in such systems only about 20--40\% of the KV cache memory holds actual token states~\cite{kwon2023efficient}.
+Kwon 等人实测发现，在此类系统中只有约 20--40\% 的 KV cache 显存真正保存了 token 状态~\cite{kwon2023efficient}。
 \end{intuitionbox}
 
 \subsection{分页注意力——为 KV cache 引入虚拟内存}
 \label{pagedattention-virtual-memory-for-kv-caches}
 
 % PagedAttention (Kwon et al., 2023) borrows the \emph{paging} abstraction from operating systems. Instead of one contiguous block per sequence, the KV cache is carved into fixed-size \textbf{pages} (blocks), and an indirection table---analogous to a CPU page table---translates each sequence's logical token positions into scattered physical GPU memory addresses.
-分页注意力（PagedAttention，Kwon 等，2023）借鉴了操作系统的\emph{分页}抽象。它不再为每条序列分配一块连续内存，而是把 KV cache 切分成固定大小的\textbf{页（page）}（即块），并通过一个间接表——类似 CPU 页表——将每条序列的逻辑 token 位置翻译为分散的物理 GPU 内存地址。
+分页注意力（PagedAttention，Kwon 等人~\cite{kwon2023efficient}）借鉴了操作系统的\emph{分页}抽象。它不再为每条序列分配一块连续内存，而是把 KV cache 切分成固定大小的\textbf{页（page）}（即块），并通过一个间接表——类似 CPU 页表——将每条序列的逻辑 token 位置翻译为分散的物理 GPU 内存地址。
 
 \begin{keybox}[PagedAttention 核心概念]
 \begin{itemize}
@@ -5114,18 +5258,18 @@ vLLM~\cite{kwon2023efficient} 引入了分页注意力（PagedAttention），它
 \paragraph{通过 swap 抢占。}
 \label{preemption-via-swap.}
 
-% When GPU memory is exhausted, vLLM can \emph{preempt} a sequence by swapping its KV blocks to CPU DRAM (or simply discarding them and recomputing later). This is only feasible because blocks are self-contained and non-contiguous -- swapping a contiguous allocation would require copying the entire buffer.
-当 GPU 显存耗尽时，vLLM 可以通过把某条序列的 KV 块换出到 CPU DRAM（或者直接丢弃，之后重新计算）来\emph{抢占}该序列。这之所以可行，是因为块是自包含且非连续的——若是连续分配则需要复制整个缓冲区。
+% When GPU memory is exhausted, vLLM can \emph{preempt} a sequence by swapping its KV blocks to CPU DRAM (or simply discarding them and recomputing later). Paging makes this cheap to manage: blocks are evicted and restored individually into whatever physical blocks are free, so a resumed sequence does not need a contiguous free region. (Current vLLM releases preempt by recomputation rather than swapping.)
+当 GPU 显存耗尽时，vLLM 可以通过把某条序列的 KV 块换出到 CPU DRAM（或者直接丢弃，之后重新计算）来\emph{抢占}该序列。分页让这一管理成本很低：块被单独逐出并恢复到任意空闲的物理块中，因此恢复的序列不需要一块连续的空闲区域。（当前 vLLM 版本通过重新计算而非换出来抢占。）
 
 \subsection{连续批处理}
 \label{continuous-batching}
 
-% Traditional batching (``static batching``) waits until \emph{all} sequences in a batch finish before starting new ones. If one sequence generates 500 tokens and another generates 10, the GPU is idle for 490 steps on the short sequence. This is extremely wasteful.
+% Traditional batching (``static batching'') waits until \emph{all} sequences in a batch finish before starting new ones. If one sequence generates 500 tokens and another generates 10, the GPU is idle for 490 steps on the short sequence. This is extremely wasteful.
 传统的批处理（“静态批处理”）会等到一批中\emph{所有}序列都完成后才开始新批次。如果一条序列生成 500 个 token、另一条生成 10 个，那么 GPU 在短序列上有 490 步是空闲的。这极其浪费。
 
 \begin{keybox}[连续批处理（Continuous Batching）]
-% Continuous batching (also called iteration-level scheduling) processes one \emph{decode step} at a time. After each step:
-连续批处理（Continuous Batching，也叫迭代级调度）一次处理一个\emph{解码步}。每一步之后：
+% Continuous batching (also called iteration-level scheduling, introduced by Orca~\cite{yu2022orca}) processes one \emph{decode step} at a time. After each step:
+连续批处理（Continuous Batching，也叫迭代级调度，由 Orca~\cite{yu2022orca} 提出）一次处理一个\emph{解码步}。每一步之后：
 
 \begin{enumerate}
   % \item Check which sequences have finished (generated EOS token)
@@ -5138,28 +5282,28 @@ vLLM~\cite{kwon2023efficient} 引入了分页注意力（PagedAttention），它
   \item 在更新后的批上运行下一解码步
 \end{enumerate}
 
-% The batch composition changes every step --- sequences join and leave dynamically. This keeps GPU utilization near 100\% and dramatically improves throughput (1.5--3$\times$ over static batching). PagedAttention is essential here: adding/removing sequences mid-batch requires dynamic KV block allocation/deallocation, which is only efficient with paged memory.
-批次组成每一步都在变化——序列动态地加入和离开。这让 GPU 利用率接近 100\%，并大幅提升吞吐（相对静态批处理提升 1.5--3$\times$）。PagedAttention 在这里至关重要：在批次中动态添加/移除序列需要动态分配/释放 KV 块，只有在分页内存下才高效。
+% The batch composition changes every step --- sequences join and leave dynamically. This keeps batch slots occupied and substantially improves throughput over static batching. PagedAttention complements this: adding/removing sequences mid-batch requires dynamic KV block allocation/deallocation, which paged memory makes cheap (Orca itself reserved KV space for the maximum length of each request~\cite{kwon2023efficient}).
+批次组成每一步都在变化——序列动态地加入和离开。这使批处理槽位保持被占用，相对静态批处理显著提升吞吐。PagedAttention 与之相辅相成：在批次中动态添加/移除序列需要动态分配/释放 KV 块，而分页内存让这一操作成本很低（Orca 本身会为每个请求按其最大长度为 KV 预留空间~\cite{kwon2023efficient}）。
 \end{keybox}
 
 \subsection{vLLM 中的投机解码}
 \label{speculative-decoding-integration}
 
-% Speculative decoding uses a small \emph{draft model} (e.g., 1B parameters) to propose $k$ candidate tokens quickly, which the large \emph{target model} verifies in a single forward pass. All tokens up to the first rejection are accepted (expected acceptance: 3--5 tokens per verification step). This yields 2--3$\times$ speedup for latency-sensitive single-sequence generation without any quality loss.
-投机解码（Speculative Decoding）使用一个小型\emph{草稿模型}（draft model，例如 1B 参数）快速提出 $k$ 个候选 token，再由大型\emph{目标模型}（target model）在一次前向传播中验证。从第一个被拒绝处之前的所有 token 都会被接受（预期接受数：每次验证 3--5 个 token）。这为延迟敏感的单序列生成带来 2--3$\times$ 提速，且无质量损失。
+% Speculative decoding uses a small \emph{draft model} (e.g., 1B parameters) to propose $k$ candidate tokens quickly, which the large \emph{target model} verifies in a single forward pass. All tokens up to the first rejection are accepted (the expected number per verification step depends on how well the draft matches the target). Leviathan et al. report 2--3$\times$ speedups for latency-sensitive single-sequence generation with identical output distribution~\cite{leviathan2023fast}.
+投机解码（Speculative Decoding）使用一个小型\emph{草稿模型}（draft model，例如 1B 参数）快速提出 $k$ 个候选 token，再由大型\emph{目标模型}（target model）在一次前向传播中验证。从第一个被拒绝处之前的所有 token 都会被接受（每次验证的预期接受 token 数取决于草稿与目标模型的匹配程度）。Leviathan 等人报告，在输出分布完全相同的前提下，对延迟敏感的单序列生成可提速 2--3$\times$~\cite{leviathan2023fast}。
 
 % vLLM integrates speculative decoding with PagedAttention:
 vLLM 将投机解码与 PagedAttention 集成：
 
 \begin{itemize}
   % \item Draft tokens are allocated speculative KV blocks
-  \item 草稿 token 被分配投机性 KV 块
+  \item 为 $k$ 个草稿 token 在序列的普通 KV 块中、紧接已验证 token 之后分配槽位
   % \item On rejection, speculative blocks are freed (cheap with paged allocation)
-  \item 拒绝时，投机块被释放（在分页分配下成本极低）
+  \item 拒绝时，被拒绝 token 的槽位只需不计入已计算，随后会被后续 token 覆盖；只有已验证 token 进入前缀缓存
   % \item On acceptance, speculative blocks are promoted to the main sequence
-  \item 接受时，投机块被提升为主序列的一部分
+  \item 接受时无需复制：已接受 token 的 key 和 value 已经在正确位置
   % \item The block table update is $O(k)$ -- just updating a few table entries
-  \item 块表更新为 $O(k)$——只需更新少量表项
+  \item 簿记最多触及最后几个块表项，每步 $O(k)$
 \end{itemize}
 
 \subsection{具体显存节约——大规模 70B 模型}
@@ -5184,13 +5328,13 @@ vLLM 将投机解码与 PagedAttention 集成：
 % \textbf{With 128 concurrent sequences of 4096 tokens each:} $128 \times 4096 = 524{,}288$ tokens -- well within budget.
 \textbf{当 128 条并发序列每条 4096 个 token 时：}$128 \times 4096 = 524{,}288$ 个 token——完全在预算之内。
 
-% \textbf{Without PagedAttention} (pre-allocating max length 4096 for each): Same math, but fragmentation wastes $\sim$50\% on average $\to$ only 64 sequences fit.
-\textbf{若不使用 PagedAttention}（为每条序列预分配最大长度 4096）：同样的计算，但碎片化平均浪费约 50\% $\to$ 只能容纳 64 条序列。
+% \textbf{Without PagedAttention} (pre-allocating max length 4096 for each): at most $1.45\text{M}/4096 \approx 354$ sequences fit, however short they turn out to be. If sequences use on average only half of their reservation, paging fits roughly twice as many concurrent sequences in the same memory.
+\textbf{若不使用 PagedAttention}（为每条序列预分配最大长度 4096）：最多只能容纳 $1.45\text{M}/4096 \approx 354$ 条序列，无论它们实际多么短。如果序列平均只用到预留空间的一半，分页就能在同一显存中容纳约两倍的并发序列。
 \end{examplebox}
 
 \begin{warningbox}[块大小的权衡]
-% Larger block sizes reduce the overhead of the block table and improve memory access locality (fewer scattered reads). Smaller block sizes reduce internal fragmentation and enable finer-grained prefix sharing. vLLM defaults to 16 tokens/block, which is a good balance. For very long sequences (100K+ tokens), larger blocks (32--64) may be preferable.
-更大的块大小可减少块表开销，并提高内存访问局部性（更少的分散读取）。更小的块大小可减少内部碎片，并支持更细粒度的前缀共享。vLLM 默认每块 16 个 token，是一个不错的平衡。对于非常长的序列（10 万+ token），更大的块（32--64）可能更合适。
+% Larger block sizes reduce the overhead of the block table and improve memory access locality (fewer scattered reads). Smaller block sizes reduce internal fragmentation and enable finer-grained prefix sharing. vLLM long defaulted to 16 tokens/block, which is a good balance (since vLLM 0.34 the default is 64). For very long sequences (100K+ tokens), larger blocks (32--64) may be preferable.
+更大的块大小可减少块表开销，并提高内存访问局部性（更少的分散读取）。更小的块大小可减少内部碎片，并支持更细粒度的前缀共享。vLLM 长期默认每块 16 个 token，是一个不错的平衡（自 vLLM 0.34 起默认值为 64）。对于非常长的序列（10 万+ token），更大的块（32--64）可能更合适。
 \end{warningbox}
 
 \subsection{vLLM：端到端系统}
@@ -5293,7 +5437,7 @@ vLLM 将 PagedAttention 封装在一整套服务栈中：连续批处理（Conti
   \item 驱逐：LRU 策略。缓存块仅在内存压力需要时才被释放。
 \end{enumerate}
 
-% \textbf{Impact}: For chat applications with long system prompts (2K+ tokens shared across all users), prefix caching reduces TTFT by 60--80\%.
+% \textbf{Impact}: For chat applications with long system prompts (2K+ tokens shared across all users), prefix caching can cut TTFT substantially, because the shared tokens skip prefill entirely; the gain grows with the shared fraction of the prompt.
 \textbf{影响}：对于具有长 System Prompt（2K+ token、所有用户共享）的聊天应用，前缀缓存可降低 TTFT 60--80\%。
 
 \subsection{vLLM 中的引导（受约束）解码}
@@ -5305,7 +5449,7 @@ vLLM 通过可插拔的后端原生支持受约束解码（参见第~\ref{sec:co
 \paragraph{支持的约束类型。}
 \label{supported-constraint-types.}
 
-% The OpenAI-compatible API accepts constraints via the \texttt{guided\_*} parameters or the \texttt{response\_format} field:
+% The OpenAI-compatible API accepts constraints via the \texttt{structured\_outputs} extra parameter (which replaced the older \texttt{guided\_*} fields) or the \texttt{response\_format} field:
 OpenAI 兼容 API 通过 \texttt{guided\_*} 参数或 \texttt{response\_format} 字段接受约束：
 
 \begin{lstlisting}[style=pythonstyle]
@@ -5368,7 +5512,7 @@ vLLM 将掩码计算委托给后端引擎：
 \paragraph{性能影响。}
 \label{performance-impact.}
 
-% Because the constraint only masks logits (no recomputation of attention or FFN), throughput loss is negligible ($<$2\% in benchmarks). The main cost is \emph{compilation} of the schema into an FSM/PDA index, which takes 0.5--5 s depending on schema complexity. vLLM caches compiled schemas across requests, so this cost is paid once per unique schema.
+% Because the constraint only masks logits (no recomputation of attention or FFN), throughput loss is negligible (Dong et al. report near-zero end-to-end overhead for XGrammar inside a serving engine~\cite{dong2024xgrammar}). The main cost is \emph{compilation} of the schema into an FSM/PDA index, which ranges from milliseconds to seconds depending on schema complexity and backend. vLLM caches compiled schemas across requests, so this cost is paid once per unique schema.
 由于约束仅对 logits 进行掩码（不重新计算 attention 或 FFN），吞吐损失可忽略（基准测试中 $<$2\%）。主要成本来自把 schema \emph{编译}成 FSM/PDA 索引，耗时 0.5--5 秒，取决于 schema 复杂度。vLLM 会跨请求缓存已编译的 schema，因此每个独特 schema 只需支付一次成本。
 
 \begin{warningbox}[结构化输出 $\neq$ 正确输出]
@@ -5397,7 +5541,7 @@ vLLM 将掩码计算委托给后端引擎：
 
 % \paragraph{Dynamo: Datacenter-Scale Inference Orchestration.}
 \paragraph{Dynamo：数据中心级推理编排。}
-% Dynamo~\cite{dynamo2025nvidia} is NVIDIA's open-source orchestration layer that sits \emph{above} individual inference engines (SGLang, TensorRT-LLM, vLLM) and turns them into a coordinated multi-node serving system. Key capabilities include disaggregated serving (separating prefill and decode phases across specialized node pools), intelligent request routing based on KV cache locality, multi-tier KV caching (GPU $\to$ CPU $\to$ SSD), and automatic scaling. It addresses the gap between single-GPU inference optimization (covered by vLLM) and production serving at datacenter scale.
+% Dynamo~\cite{dynamo2025nvidia} is an open-source NVIDIA framework that sits on top of existing inference engines (SGLang, TensorRT-LLM, vLLM) and coordinates many of their instances across nodes as a single serving system. It splits prefill and decode onto separately scaled GPU pools (disaggregated serving), routes each request to a worker whose KV cache already holds much of its prefix, stores KV blocks in a tiered cache (GPU $\to$ CPU $\to$ SSD), and resizes the pools automatically to meet latency targets. It addresses the gap between single-GPU inference optimization (covered by vLLM) and production serving at datacenter scale.
 Dynamo~\cite{dynamo2025nvidia} 是 NVIDIA 的开源编排层，位于各推理引擎（SGLang、TensorRT-LLM、vLLM）之\emph{上}，把它们组织成协同的多节点服务系统。关键能力包括：分离式服务（把 prefill 与 decode 阶段拆到专用节点池）、基于 KV 缓存局部性的智能请求路由、多级 KV 缓存（GPU $\to$ CPU $\to$ SSD），以及自动扩缩容。它填补了单 GPU 推理优化（由 vLLM 覆盖）与数据中心级生产服务之间的空白。
 
 % \chapter{Introduction to Reinforcement Learning}
@@ -5405,25 +5549,25 @@ Dynamo~\cite{dynamo2025nvidia} 是 NVIDIA 的开源编排层，位于各推理�
 \label{sec:rl}
 
 \begin{keybox}[GAS 关联 —— 强化学习导论]
-即便当前原型使用的是基于规则的逻辑而非学习得到的策略，也完全可以借助接下来的章节所引入的 RL 框架来理解 GAS。
+即便当前原型使用的是基于规则的逻辑而非学习得到的策略，也完全可以借助本章所引入的 RL 框架来理解 GAS。
 
 \textbf{MDP 建模（\hyperref[the-markov-decision-process-mdp]{\S~马尔可夫决策过程}）}。
 GAS 可以清晰地映射为一个 MDP：
 \begin{itemize}
-  \item \textbf{状态} $s_t$：患者当前的生理上下文——血糖水平（mg/dL）、趋势、近期进食、活动、正在使用的药物，以及过去 30 分钟的 CGM 读数。这就是 \texttt{capstone\_gas/gas\_system.py} 中的 \texttt{GASState} TypedDict。
-  \item \textbf{动作} $a_t$：Supervisor 的路由决策（调用 Monitor、调用 Advisor、发送警报、不做任何事）加上 Advisor 的临床建议（调整基础率、建议加餐、上报医生）。
-  \item \textbf{奖励} $r_t$：一个复合临床奖励——血糖保持在 70--180 mg/dL 目标区间内为正，发生低血糖事件（$<$70 mg/dL）为负，发生严重低血糖（$<$54 mg/dL）为强负值。
-  \item \textbf{转移} $P(s_{t+1}|s_t, a_t)$：患者对所建议动作的生理响应，由 \texttt{shared/patient\_data.py} 中的 \texttt{CGMSimulator} 模拟。
+  \item \textbf{状态} $s_t$：患者当前的生理上下文——血糖水平（mg/dL）、趋势、患者档案（包括正在使用的药物），以及 CGM 读数历史（Advisor 读取其最近 30 分钟）。这就是 \texttt{capstone\_gas/gas\_system.py} 中的 \texttt{GASState} TypedDict。
+  \item \textbf{动作} $a_t$：Supervisor 的路由决策（路由到 Advisor、Safety Critic 或 Caregiver Notifier，或结束本次运行）加上 Advisor 的临床建议（调整基础率、建议加餐、上报医生）。
+  \item \textbf{奖励} $r_t$：一个复合临床奖励——血糖保持在 70--180 mg/dL 目标区间内为正，发生低血糖事件（$<$70 mg/dL）为负，发生 2 级（具临床意义的）低血糖（$<$54 mg/dL）为强负值。
+  \item \textbf{转移} $P(s_{t+1}|s_t, a_t)$：患者对所建议动作的生理响应。\texttt{shared/patient\_data.py} 中的 \texttt{CGMSimulator} 生成的是脚本化场景轨迹，不会对建议作出反应；因此要学习这一转移，需要一个闭环患者模拟器。
 \end{itemize}
 
 \textbf{奖励塑形（\hyperref[reward-shaping]{\S~奖励塑形（Reward Shaping）}）}。
-原始临床奖励很稀疏——血糖结果只有在干预后 30--60 分钟才能观察到。GAS 使用中间信号：安全评审器的评分（0.0--1.0）提供稠密的逐步反馈。评分 $\geq 0.7$ 才获批，从而给 Advisor 一个连续的奖励信号，而非二值结果。
+原始临床奖励很稀疏——血糖结果只有在干预后数十分钟到数小时才能观察到。安全评审器的评分（0.0--1.0）是一个自然的中间信号。目前它只用于放行交付（评分 $\geq 0.7$ 才获批，最多允许 Advisor 重试两次）；但若用作稠密的逐步奖励，它就能为学习得到的 Advisor 提供连续信号，而非二值结果。
 
 \textbf{策略梯度直觉（\hyperref[policy-gradient-methods-reinforce]{\S~策略梯度方法}）}。
-Supervisor 的路由逻辑目前是手工编写的策略（LangGraph \texttt{StateGraph} 中的条件边）。RL 框架清楚地指明了改进方向：收集轨迹（路由决策及其结果的序列），计算回报，并更新策略，以提高那些带来良好血糖结果的决策的概率。\texttt{part2\_rl\_methods/} 中的本章 notebook 演示了这一方法。
+Supervisor 的路由逻辑目前是手工编写的策略（LangGraph \texttt{StateGraph} 中的条件边）。RL 框架清楚地指明了改进方向：收集轨迹（路由决策及其结果的序列），计算回报，并更新策略，以提高那些带来良好血糖结果的决策的概率。\texttt{part2\_rl\_methods/} 中的 notebook 把这些思想应用于简化版、受 GAS 启发的环境（例如，在血糖管理环境中使用表格型 Q-learning）；学习 Supervisor 的路由策略本身则留作扩展。
 
 \textbf{探索与利用}。
-GAS 面临一个临床上的探索-利用困境：它应当推荐已知安全的保守动作（利用），还是尝试可能效果更好的更激进干预（探索）？接下来的章节所述的 $\epsilon$-贪心与 softmax 探索策略，可为 \texttt{GASLLMClient.chat()} 中 Advisor 的温度设置提供依据。
+GAS 面临一个临床上的探索-利用困境：它应当推荐已知安全的保守动作（利用），还是尝试可能效果更好的更激进干预（探索）？对 LLM Agent 而言，采样温度扮演了 softmax 探索的角色（$\epsilon$-贪心规则见本章 DQN 一节）：Advisor 以较低温度（0.3，用于保证临床一致性）调用 \texttt{GASLLMClient.chat()}，这使它保持在靠近利用的一端。
 \end{keybox}
 
 % Reinforcement Learning (RL) is a paradigm where an \textbf{agent} learns to make sequential decisions by interacting with an \textbf{environment}, receiving \textbf{rewards} as feedback, and optimizing its \textbf{policy} to maximize cumulative reward over time~\cite{sutton2018reinforcement}. Unlike supervised learning (which requires labeled input-output pairs), RL discovers optimal behavior through \emph{trial and error}.
@@ -5523,8 +5667,8 @@ Q^\pi(s,a) &= \sum_{s'} P(s'|s,a)\left[R(s,a,s') + \gamma \sum_{a'} \pi(a'|s') Q
 
 % \begin{keybox}[Optimal Policy and Bellman Optimality]
 \begin{keybox}[最优策略与贝尔曼最优性]
-% The optimal policy $\pi^*$ satisfies:
-最优策略 $\pi^*$ 满足：
+% The optimal value functions $V^*$ and $Q^*$ (those of the optimal policy $\pi^*$) satisfy: 
+最优价值函数 $V^*$ 与 $Q^*$（即最优策略 $\pi^*$ 对应的价值函数）满足：
 \begin{equation}
 V^*(s) = \max_a \sum_{s'} P(s'|s,a)\left[R(s,a,s') + \gamma V^*(s')\right]
 \end{equation}
@@ -5536,7 +5680,6 @@ Q^*(s,a) = \sum_{s'} P(s'|s,a)\left[R(s,a,s') + \gamma \max_{a'} Q^*(s', a')\rig
 一旦得到 $Q^*$，最优策略就直接是：$\pi^*(s) = \arg\max_a Q^*(s,a)$。
 \end{keybox}
 
-\newpage
 % \section{Taxonomy of RL Methods}
 \section{强化学习方法的分类}
 \label{taxonomy-of-rl-methods}
@@ -5555,8 +5698,8 @@ Q^*(s,a) = \sum_{s'} P(s'|s,a)\left[R(s,a,s') + \gamma \max_{a'} Q^*(s', a')\rig
 \textbf{无模型（Model-Free） vs 基于模型（Model-Based）}：
 
 \begin{itemize}
-  % \item \textbf{Model-Free}: Learn policy or value function directly from experience. No knowledge of environment dynamics. Most practical for LLMs (language dynamics are intractable to model).
-  \item \textbf{Model-Free}：直接从交互经验中学习策略或价值函数；无需建模环境的转移机制。对 LLM 最实用（语言的转移机制难以建模）。
+  % \item \textbf{Model-Free}: Learn policy or value function directly from experience. No knowledge of environment dynamics. Most practical for LLMs (token-level transitions are trivial; the hard part is the reward, not a dynamics model).
+  \item \textbf{Model-Free}：直接从经验中学习策略或价值函数；无需了解环境动力学。对 LLM 最实用（token 级转移是平凡的；困难在于奖励，而不是动力学模型）。
   % \item \textbf{Model-Based}: Learn or use a model of environment transitions $P(s'|s,a)$. Can plan ahead. More sample-efficient but requires accurate model.
   \item \textbf{Model-Based}：学习或使用环境转移模型 $P(s'|s,a)$。可以提前规划。样本效率更高，但需要准确的模型。
 \end{itemize}
@@ -5567,8 +5710,8 @@ Q^*(s,a) = \sum_{s'} P(s'|s,a)\left[R(s,a,s') + \gamma \max_{a'} Q^*(s', a')\rig
 \begin{itemize}
   % \item \textbf{Value-Based}: Learn $Q(s,a)$ or $V(s)$, derive policy as $\arg\max_a Q(s,a)$. Works well for discrete, small action spaces (e.g., Atari). Struggles with continuous/large action spaces.
   \item \textbf{Value-Based}：学习 $Q(s,a)$ 或 $V(s)$，并通过 $\arg\max_a Q(s,a)$ 得到策略。适合离散、小规模动作空间（如 Atari），在连续或大规模动作空间上表现不佳。
-  % \item \textbf{Policy-Based}: Directly parameterize and optimize $\pi_\theta(a|s)$. Natural for continuous/high-dimensional action spaces. Essential for LLMs (vocabulary = 32K--128K actions).
-  \item \textbf{Policy-Based}：直接参数化并优化 $\pi_\theta(a|s)$。天然适合连续或高维动作空间，对 LLM 至关重要（词表 = 32K--128K 个动作）。
+  % \item \textbf{Policy-Based}: Directly parameterize and optimize $\pi_\theta(a|s)$. Natural for continuous/high-dimensional action spaces. Essential for LLMs (vocabulary = 32K--256K actions).
+  \item \textbf{Policy-Based}：直接参数化并优化 $\pi_\theta(a|s)$。天然适合连续或高维动作空间，对 LLM 至关重要（词表 = 32K--256K 个动作）。
   % \item \textbf{Actor-Critic}: Combine both --- policy (actor) proposes actions, value function (critic) evaluates them. PPO for LLMs is actor-critic.
   \item \textbf{Actor-Critic}：两者结合——策略（actor）提议动作，价值函数（critic）评估动作。用于 LLM 的 PPO 即属于 actor-critic 方法。
 \end{itemize}
@@ -5608,8 +5751,8 @@ TD 学习~\cite{sutton1988learning}采用自举（bootstrap）思想——它使
   \item \textbf{预测}：总共 30 分钟。
   % \item \textbf{The reality shift}: After 10 minutes, you hit unexpected road construction. Your GPS updates, saying you now have 35 minutes left.
   \item \textbf{现实变化}：10 分钟后，你遇到意外的道路施工。GPS 更新提示，你还需要 35 分钟。
-  % \item \textbf{The TD Error}: Total expected time is now 45 minutes (10 elapsed + 35 remaining). The difference between new estimate (45 min) and old estimate (30 min) is a \textbf{+15 minute TD error}. You use this ``surprise'' to change your route next time.
-  \item \textbf{TD 误差}：总预期时间现在是 45 分钟（已过 10 分钟 + 剩余 35 分钟）。新估计（45 分钟）与旧估计（30 分钟）之差就是 \textbf{+15 分钟的 TD 误差}。你下次会用这个「惊讶」来调整路线。
+  % \item \textbf{The TD Error}: Total expected time is now 45 minutes (10 elapsed + 35 remaining). The difference between new estimate (45 min) and old estimate (30 min) is a \textbf{+15 minute TD error}. You use this “surprise” to change your route next time. (Travel time is a cost, so here a positive error is bad news; for rewards, as below, the sign flips.)
+  \item \textbf{TD 误差}：总预期时间现在是 45 分钟（已过 10 分钟 + 剩余 35 分钟）。新估计（45 分钟）与旧估计（30 分钟）之差就是 \textbf{+15 分钟的 TD 误差}。你下次会用这个「惊讶」来调整路线。（旅行时间是成本，所以这里正的误差是坏消息；对于下文中的奖励，符号正好相反。）
 \end{itemize}
 
 % A \textbf{positive TD error} means the outcome was better than expected $\rightarrow$ boost this state's value.\\
@@ -5697,8 +5840,8 @@ Q-Learning~\cite{watkins1989learning}是基础性的\textbf{异策略、基于�
 
 % \begin{intuitionbox}[Why Q-Learning is Off-Policy]
 \begin{intuitionbox}[为什么 Q-Learning 是异策略的]
-% The update uses $\max_{a'} Q(s_{t+1}, a')$ --- the value of the \emph{best} action at the next state, regardless of which action the agent actually took. This means the target is always computed under the optimal policy, even if the behavior policy explores randomly ($\epsilon$-greedy).
-更新使用 $\max_{a'} Q(s_{t+1}, a')$——下一状态下\emph{最优}动作的价值，与智能体实际采取的动作无关。这意味着目标始终在最优策略下计算，即便行为策略以随机方式探索（$\epsilon$-贪心）。
+% The update uses $\max_{a'} Q(s_{t+1}, a')$ --- the value of the \emph{best} action at the next state, regardless of which action the agent actually took. This means the target is always computed under the greedy policy for the current $Q$ (the agent's estimate of the optimal policy), even if the behavior policy explores randomly ($\epsilon$-greedy).
+更新使用 $\max_{a'} Q(s_{t+1}, a')$——下一状态下\emph{最优}动作的价值，与智能体实际采取的动作无关。这意味着目标始终是在当前 $Q$（智能体对最优策略的估计）的贪心策略下计算的，即便行为策略以随机方式探索（$\epsilon$-贪心）。
 
 % This is why Q-Learning can learn from replay buffers, demonstrations, or any source of experience. The data doesn't need to come from the current policy.
 这就是 Q-Learning 可以从重放缓冲区（Replay Buffer）、演示数据或任何经验来源中学习的原因。数据无需来自当前策略。
@@ -5710,8 +5853,8 @@ Q-Learning~\cite{watkins1989learning}是基础性的\textbf{异策略、基于�
 Q(s_t, a_t) \leftarrow Q(s_t, a_t) + \alpha\left[r_t + \gamma Q(s_{t+1}, a_{t+1}) - Q(s_t, a_t)\right]
 \end{equation}
 
-% \textbf{Deep Q-Networks (DQN)}~\cite{mnih2015human}: Replace tabular $Q(s,a)$ with a neural network $Q_\theta(s,a)$. Key innovations: experience replay buffer (off-policy data reuse), target network (stability), $\epsilon$-greedy exploration.
-\textbf{深度 Q 网络（Deep Q-Networks，DQN）}~\cite{mnih2015human}：用神经网络 $Q_\theta(s,a)$ 取代表格化的 $Q(s,a)$。关键创新包括：经验重放缓冲区（异策略数据复用）、目标网络（稳定性）、$\epsilon$-贪心探索。
+% \textbf{Deep Q-Networks (DQN)}~\cite{mnih2015human}: Replace tabular $Q(s,a)$ with a neural network $Q_\theta(s,a)$. Key ingredients: experience replay buffer (off-policy data reuse), target network (stability), $\epsilon$-greedy exploration.
+\textbf{深度 Q 网络（Deep Q-Networks，DQN）}~\cite{mnih2015human}：用神经网络 $Q_\theta(s,a)$ 取代表格化的 $Q(s,a)$。关键要素：经验重放缓冲区（异策略数据复用）、目标网络（稳定性）、$\epsilon$-贪心探索。
 
 % \textbf{DQN Loss Function}: The network is trained to minimize the mean squared TD error over mini-batches sampled from the replay buffer:
 \textbf{DQN 损失函数}：网络通过最小化从重放缓冲区采样的 mini-batch 上的均方 TD 误差来训练：
@@ -5719,33 +5862,33 @@ Q(s_t, a_t) \leftarrow Q(s_t, a_t) + \alpha\left[r_t + \gamma Q(s_{t+1}, a_{t+1}
 \boxed{\mathcal{L}(\theta) = \mathbb{E}_{(s,a,r,s') \sim \mathcal{B}}\!\left[\left(r + \gamma \max_{a'} Q_{\bar{\theta}}(s', a') - Q_\theta(s, a)\right)^2\right]}
 \end{equation}
 
-% where $Q_{\bar{\theta}}$ is the \textbf{target network} --- a frozen copy of $Q_\theta$ updated only every $C$ steps (e.g., $C = 10{,}000$). This prevents the moving target problem: without it, both the prediction and the target shift simultaneously, causing divergence.
-其中 $Q_{\bar{\theta}}$ 是\textbf{目标网络（target network）}——$Q_\theta$ 的冻结副本，每 $C$ 步才更新一次（如 $C = 10{,}000$）。这避免了「移动目标」问题：没有它的话，预测与目标会同时变化，导致发散。
+% where $Q_{\bar{\theta}}$ is the \textbf{target network} --- a frozen copy of $Q_\theta$ updated only every $C$ steps (e.g., $C = 10{,}000$). This prevents the moving target problem: without it, both the prediction and the target shift simultaneously, which can lead to oscillations or divergence.
+其中 $Q_{\bar{\theta}}$ 是\textbf{目标网络（target network）}——$Q_\theta$ 的冻结副本，每 $C$ 步才更新一次（如 $C = 10{,}000$）。这防止了「移动目标」问题：没有它的话，预测与目标会同时移动，可能导致振荡或发散。
 
 % \textbf{Gradient update}: Taking the gradient of the loss w.r.t. $\theta$ (note: the target $y$ is treated as a constant --- no gradient flows through $\bar{\theta}$):
 \textbf{梯度更新}：对损失关于 $\theta$ 求梯度（注意：目标 $y$ 被视为常量——梯度不流经 $\bar{\theta}$）：
 \begin{equation}
-\nabla_\theta \mathcal{L} = -\mathbb{E}\!\left[\underbrace{\left(r + \gamma \max_{a'} Q_{\bar{\theta}}(s', a') - Q_\theta(s, a)\right)}_{\text{TD error } \delta}\; \nabla_\theta Q_\theta(s, a)\right]
+\nabla_\theta \mathcal{L} = -2\,\mathbb{E}\!\left[\underbrace{\left(r + \gamma \max_{a'} Q_{\bar{\theta}}(s', a') - Q_\theta(s, a)\right)}_{\text{TD error } \delta}\; \nabla_\theta Q_\theta(s, a)\right]
 \end{equation}
 
 \begin{equation}
-\theta \leftarrow \theta - \alpha \cdot \delta \cdot \nabla_\theta Q_\theta(s, a)
+\theta \leftarrow \theta \mathbin{+} \alpha \cdot \delta \cdot \nabla_\theta Q_\theta(s, a) \quad \text{(gradient descent on } \mathcal{L}\text{; the factor 2 is absorbed into } \alpha\text{)}
 \end{equation}
 
 % \textbf{Learning scheme} (per training step):
 \textbf{学习流程}（每个训练步）：
 
 \begin{enumerate}
-  % \item \textbf{Act}: Select action via $\epsilon$-greedy: with probability $\epsilon$ take random action, otherwise $a = \arg\max_a Q_\theta(s, a)$. Anneal $\epsilon$ from 1.0 $\rightarrow$ 0.01 over first 1M steps.
-  \item \textbf{行动}：通过 $\epsilon$-贪心选择动作：以概率 $\epsilon$ 选择随机动作，否则 $a = \arg\max_a Q_\theta(s, a)$。在前 100 万步内将 $\epsilon$ 从 1.0 衰减到 0.01。
+  % \item \textbf{Act}: Select action via $\epsilon$-greedy: with probability $\epsilon$ take random action, otherwise $a = \arg\max_a Q_\theta(s, a)$. Anneal $\epsilon$ from 1.0 $\rightarrow$ 0.1 over first 1M frames.
+  \item \textbf{行动}：通过 $\epsilon$-贪心选择动作：以概率 $\epsilon$ 选择随机动作，否则 $a = \arg\max_a Q_\theta(s, a)$。在前 100 万帧（frames）内将 $\epsilon$ 从 1.0 退火到 0.1。
   % \item \textbf{Store}: Save transition $(s, a, r, s', d)$ in replay buffer $\mathcal{B}$ (capacity $\sim$1M).
   \item \textbf{存储}：将转移 $(s, a, r, s', d)$ 存入重放缓冲区 $\mathcal{B}$（容量约 100 万）。
   % \item \textbf{Sample}: Draw mini-batch of 32 transitions uniformly from $\mathcal{B}$.
   \item \textbf{采样}：从 $\mathcal{B}$ 中均匀采样 32 条转移作为 mini-batch。
   % \item \textbf{Compute target}: $y = r + \gamma(1 - d)\max_{a'} Q_{\bar{\theta}}(s', a')$ (zero future value if terminal).
   \item \textbf{计算目标}：$y = r + \gamma(1 - d)\max_{a'} Q_{\bar{\theta}}(s', a')$（若为终止状态则未来价值为零）。
-  % \item \textbf{Update}: Gradient descent on $(y - Q_\theta(s,a))^2$. Clip gradients to $[-1, 1]$ (Huber loss variant).
-  \item \textbf{更新}：对 $(y - Q_\theta(s,a))^2$ 进行梯度下降。将梯度裁剪到 $[-1, 1]$（Huber 损失变体）。
+  % \item \textbf{Update}: Gradient descent on $(y - Q_\theta(s,a))^2$. Clip the TD error term to $[-1, 1]$ (equivalent to a Huber loss).
+  \item \textbf{更新}：对 $(y - Q_\theta(s,a))^2$ 进行梯度下降。将 TD 误差项裁剪到 $[-1, 1]$（等价于 Huber 损失）。
   % \item \textbf{Sync target}: Every $C$ steps, copy $\bar{\theta} \leftarrow \theta$.
   \item \textbf{同步目标网络}：每 $C$ 步执行 $\bar{\theta} \leftarrow \theta$。
 \end{enumerate}
@@ -5768,8 +5911,8 @@ e_t = (s_t, a_t, r_t, s_{t+1}, d_t)
 % \begin{keybox}[Why Replay Buffers Are Essential]
 \begin{keybox}[为何重放缓冲区不可或缺]
 \begin{itemize}
-  % \item \textbf{Breaks data correlation}: Consecutive steps are highly correlated. Neural networks generalize poorly on sequential data. Random sampling from a buffer makes training samples approximately i.i.d.
-  \item \textbf{打破数据相关性}：连续步之间高度相关。神经网络在序列数据上泛化较差。从缓冲区随机采样可使训练样本近似独立同分布（i.i.d.）。
+  % \item \textbf{Breaks data correlation}: Consecutive steps are highly correlated. Training on such correlated samples makes stochastic gradient updates unstable. Random sampling from a buffer makes training samples approximately i.i.d.
+  \item \textbf{打破数据相关性}：连续步之间高度相关。在这种相关样本上训练会使随机梯度更新不稳定。从缓冲区随机采样可使训练样本近似独立同分布（i.i.d.）。
   % \item \textbf{Prevents catastrophic forgetting}: Without a buffer, an agent that passes a difficult level might forget how to clear it while spending the next 10K steps failing on a later level. The buffer ensures it continues to practice old scenarios.
   \item \textbf{防止灾难性遗忘}：没有缓冲区，智能体在通过某个困难关卡后，若在后续 10K 步中持续在更后面的关卡上失败，可能会忘记如何通过先前那关。缓冲区可确保它持续练习旧的场景。
   % \item \textbf{Improves sample efficiency}: Running environments can be slow. A replay buffer allows multiple weight updates from the same transition, extracting more value from every step.
@@ -5798,14 +5941,14 @@ class ReplayBuffer:
 
 % \begin{intuitionbox}[Prioritized Experience Replay (PER)]
 \begin{intuitionbox}[优先级经验回放（Prioritized Experience Replay，PER）]
-% In a standard buffer, all experiences have equal sampling probability. But some are much more educational. \textbf{PER}~\cite{schaul2016prioritized} scales sampling probability by \textbf{TD error magnitude} --- if a transition caused massive ``surprise'' (high $|\delta_t|$), the agent samples it more frequently to correct its model faster. This accelerates learning by 2--3$\times$ on Atari benchmarks.
-在标准缓冲区中，所有经验的采样概率相等。但有些经验信息量大得多。\textbf{PER}~\cite{schaul2016prioritized}按 \textbf{TD 误差幅度}对采样概率进行加权——如果某条转移引发了巨大「惊讶」（$|\delta_t|$ 高），智能体就更频繁地采样它，从而更快修正模型。在 Atari 基准上可将学习速度加快 2--3 倍。
+% In a standard buffer, all experiences have equal sampling probability. But some are much more educational. \textbf{PER}~\cite{schaul2016prioritized} scales sampling probability by \textbf{TD error magnitude} --- if a transition caused massive “surprise” (high $|\delta_t|$), the agent samples it more frequently to correct its model faster. Schaul et al. report that, on aggregate over Atari games, learning becomes about twice as fast, and that PER improves DQN's score on 41 of 49 games.
+在标准缓冲区中，所有经验的采样概率相等。但有些经验信息量大得多。\textbf{PER}~\cite{schaul2016prioritized}按 \textbf{TD 误差幅度}对采样概率进行加权——如果某条转移引发了巨大「惊讶」（$|\delta_t|$ 高），智能体就更频繁地采样它，从而更快修正模型。Schaul 等人报告，在 Atari 游戏上总体而言学习速度约提升一倍，且 PER 在 49 个游戏中的 41 个上提升了 DQN 的得分。
 \end{intuitionbox}
 
 % \begin{warningbox}[Why Q-Learning Fails for LLMs]
 \begin{warningbox}[为什么 Q-Learning 对 LLM 不适用]
-% The action space in language generation is the full vocabulary ($|A| = 32\text{K}$--$128\text{K}$), and the state space is all possible token sequences (infinite). Computing $\max_a Q(s,a)$ over 128K actions at every token position is intractable. This is why LLM RL uses \textbf{policy-based} methods (PPO, GRPO) instead.
-语言生成中的动作空间是整个词表（$|A| = 32\text{K}$--$128\text{K}$），状态空间是所有可能的 token 序列（无限）。在每个 token 位置对 128K 个动作计算 $\max_a Q(s,a)$ 是不可行的。这就是 LLM RL 使用\textbf{基于策略}方法（PPO、GRPO）的原因。
+% The action space in language generation is the full vocabulary ($|A| = 32\text{K}$--$256\text{K}$), and the state space is all possible token sequences (infinite). Learning accurate $Q(s,a)$ values for every one of these actions at every token position, from sparse sequence-level rewards, is impractical (taking the max itself is cheap). This is why LLM RL uses \textbf{policy-based} methods (PPO, GRPO) instead.
+语言生成中的动作空间是整个词表（$|A| = 32\text{K}$--$256\text{K}$），状态空间是所有可能的 token 序列（无限）。在每个 token 位置从稀疏的序列级奖励中为这些动作中的每一个学习准确的 $Q(s,a)$ 值是不切实际的（取最大值本身开销很低）。这就是 LLM RL 改用\textbf{基于策略}方法（PPO、GRPO）的原因。
 \end{warningbox}
 
 \newpage
@@ -5853,8 +5996,8 @@ J(\theta) = \mathbb{E}_{\tau \sim \pi_\theta}\!\left[\sum_{t=0}^T r_t\right] = \
 \nabla_\theta \log P(\tau|\theta) = \sum_{t=0}^T \nabla_\theta \log \pi_\theta(a_t|s_t)
 \]
 
-% \textbf{Step 5}: Combine. Future rewards don't depend on past actions (causality), so each $\nabla\log\pi$ pairs only with future return $G_t = \sum_{t'=t}^T r_{t'}$:
-\textbf{第 5 步}：合并。未来奖励不依赖于过去动作（因果性），因此每个 $\nabla\log\pi$ 仅与未来回报 $G_t = \sum_{t'=t}^T r_{t'}$ 配对：
+% \textbf{Step 5}: Combine. Rewards received before time $t$ cannot depend on the action $a_t$ (causality), so each $\nabla\log\pi$ pairs only with future return $G_t = \sum_{t'=t}^T r_{t'}$: 
+\textbf{第 5 步}：合并。在时间 $t$ 之前已获得的奖励不可能依赖于动作 $a_t$（因果性），因此每个 $\nabla\log\pi$ 仅与未来回报 $G_t = \sum_{t'=t}^T r_{t'}$ 配对：
 \[
 \boxed{\nabla_\theta J = \mathbb{E}_{\pi_\theta}\!\left[\sum_{t=0}^T \nabla_\theta \log \pi_\theta(a_t|s_t) \cdot G_t\right]}
 \]
@@ -5862,8 +6005,8 @@ J(\theta) = \mathbb{E}_{\tau \sim \pi_\theta}\!\left[\sum_{t=0}^T r_t\right] = \
 
 % \begin{intuitionbox}[Why This Is Beautiful]
 \begin{intuitionbox}[这一结果为何优美]
-% The gradient does \textbf{not require differentiating through the environment dynamics} $p(s'|s,a)$. The log-derivative trick converts it into an expectation we can estimate by simply \emph{running the policy and observing rewards}. Replacing $G_t$ with advantage $\hat{A}_t = G_t - V(s_t)$ reduces variance without bias (since $\mathbb{E}[\nabla\log\pi \cdot b(s)] = 0$ for any state-dependent baseline).
-该梯度\textbf{不需要对环境的状态转移} $p(s'|s,a)$ \textbf{求导}。对数求导技巧将其转化为一个期望，只需\emph{运行策略并观察奖励}就能估计。把 $G_t$ 替换为优势 $\hat{A}_t = G_t - V(s_t)$ 可以在不引入偏差的前提下降低方差（因为对任何仅依赖状态的基线 $b(s)$，都有 $\mathbb{E}[\nabla\log\pi \cdot b(s)] = 0$）。
+% The gradient does \textbf{not require differentiating through the environment dynamics} $p(s'|s,a)$. The log-derivative trick converts it into an expectation we can estimate by simply \emph{running the policy and observing rewards}. Replacing $G_t$ with advantage $\hat{A}_t = G_t - V(s_t)$ typically reduces variance without bias (since $\mathbb{E}[\nabla\log\pi \cdot b(s)] = 0$ for any state-dependent baseline).
+该梯度\textbf{不需要对环境的状态转移} $p(s'|s,a)$ \textbf{求导}。对数求导技巧将其转化为一个期望，只需\emph{运行策略并观察奖励}就能估计。把 $G_t$ 替换为优势 $\hat{A}_t = G_t - V(s_t)$ 通常可以在不引入偏差的前提下降低方差（因为对任何仅依赖状态的基线 $b(s)$，都有 $\mathbb{E}[\nabla\log\pi \cdot b(s)] = 0$）。
 \end{intuitionbox}
 
 % \textbf{REINFORCE Algorithm}~\cite{williams1992simple} (Williams, 1992):
@@ -5899,8 +6042,8 @@ $\nabla_\theta \log \pi_\theta(a_t|s_t)$ 是提升动作 $a_t$ 概率的方向�
 \begin{equation}
 \nabla_\theta J(\theta) = \mathbb{E}_{\pi_\theta}\left[\sum_{t=0}^T \nabla_\theta \log \pi_\theta(a_t|s_t) \cdot (G_t - b(s_t))\right]
 \end{equation}
-% Any baseline $b(s_t)$ that doesn't depend on $a_t$ keeps the gradient unbiased but reduces variance. Best choice: $b(s_t) = V^\pi(s_t)$. Then $G_t - V(s_t) \approx A^\pi(s_t, a_t)$ = advantage.
-任何与 $a_t$ 无关的基线 $b(s_t)$ 都能在保持梯度无偏的同时降低方差。最佳选择：$b(s_t) = V^\pi(s_t)$。此时 $G_t - V(s_t) \approx A^\pi(s_t, a_t)$ = 优势。
+%  Any baseline $b(s_t)$ that doesn’t depend on $a_t$ keeps the gradient unbiased but can reduce variance. Standard (near-optimal) choice: $b(s_t) = V^\pi(s_t)$. Then $G_t - V(s_t) \approx A^\pi(s_t, a_t)$ = advantage.
+任何与 $a_t$ 无关的基线 $b(s_t)$ 都能保持梯度无偏，但可以降低方差。标准（近乎最优）的选择：$b(s_t) = V^\pi(s_t)$。此时 $G_t - V(s_t) \approx A^\pi(s_t, a_t)$ = 优势。
 
 % \begin{warningbox}[REINFORCE Limitations]
 \begin{warningbox}[REINFORCE 的局限]
@@ -5959,8 +6102,8 @@ $\nabla_\theta \log \pi_\theta(a_t|s_t)$ 是提升动作 $a_t$ 概率的方向�
   \item \textbf{TRPO}~\cite{schulman2015trust}：约束策略更新前后的 KL 散度。稳定但代价高（二阶方法）。
   % \item \textbf{PPO}~\cite{schulman2017proximal}: Clips the policy ratio to achieve similar stability as TRPO with first-order optimization only. The standard for LLM RL training.
   \item \textbf{PPO}~\cite{schulman2017proximal}：通过裁剪策略比率，仅用一阶优化就达到与 TRPO 类似的稳定性。是 LLM RL 训练的标准方法。
-  % \item \textbf{GRPO}: Removes the critic entirely. Uses group statistics as baseline. Simpler and effective for verifiable rewards.
-  \item \textbf{GRPO}：完全去掉 critic，使用组内统计量作为基线。更简单，对可验证奖励有效。
+  % \item \textbf{GRPO}~\cite{shao2024deepseekmath}: Removes the critic entirely. Uses group statistics as baseline. Simpler and effective for verifiable rewards.
+  \item \textbf{GRPO}~\cite{shao2024deepseekmath}：完全去掉 critic，使用组内统计量作为基线。更简单，对可验证奖励有效。
 \end{enumerate}
 \end{keybox}
 
@@ -5992,8 +6135,8 @@ GAE~\cite{schulman2016high}（Schulman 等，2016）通过单一参数 $\lambda 
 \begin{figure}[ht!]
 \centering
 \includegraphics[width=0.85\textwidth]{figures/fig_022_fig22.png}
-% \caption{GAE data flow: each TD residual $\delta_{t+l}^V$ is weighted by $(\gamma\lambda)^l$ before summation. Higher $\lambda$ includes more future residuals (lower bias, higher variance).}
-\caption{GAE 数据流：每个 TD 残差 $\delta_{t+l}^V$ 在求和前被乘以权重 $(\gamma\lambda)^l$。$\lambda$ 越大，纳入的未来残差越多（偏差更低，方差更高）。}
+% \caption{GAE data flow: each TD residual $\delta_{t+l}^V$ is weighted by $(\gamma\lambda)^l$ before summation; the example weights at right are $\lambda^l$ for $\lambda = 0.95$, which assumes $\gamma = 1$. Higher $\lambda$ includes more future residuals (lower bias, higher variance).}
+\caption{GAE 数据流：每个 TD 残差 $\delta_{t+l}^V$ 在求和前被乘以权重 $(\gamma\lambda)^l$；右侧示例权重为 $\lambda = 0.95$ 时的 $\lambda^l$，这假设了 $\gamma = 1$。$\lambda$ 越大，纳入的未来残差越多（偏差更低，方差更高）。}
 \end{figure}
 
 % \begin{intuitionbox}[What $\lambda$ Controls --- Bias-Variance Tradeoff]
@@ -6015,8 +6158,8 @@ GAE~\cite{schulman2016high}（Schulman 等，2016）通过单一参数 $\lambda 
 \subsection{GAE 中偏差与方差的直观映射}
 \label{intuitive-mapping-of-bias-and-variance-in-gae}
 
-% In supervised learning, bias and variance stem from structural model assumptions. In reinforcement learning via GAE, they stem from \textbf{how much you trust a flawed model versus how much you trust a chaotic environment}:
-在监督学习中，偏差与方差源于模型的结构性假设。而在通过 GAE 进行的强化学习中，它们源于\textbf{你信任有缺陷的模型有多深 vs 你信任混乱的环境有多深}：
+% In supervised learning, bias stems from structural model assumptions and variance from sensitivity to the particular training sample. In reinforcement learning via GAE, they stem from \textbf{how much you trust a flawed model versus how much you trust a chaotic environment}:
+在监督学习中，偏差源于模型的结构性假设，方差源于对特定训练样本的敏感性。而在通过 GAE 进行的强化学习中，它们源于\textbf{你信任有缺陷的模型有多深 vs 你信任混乱的环境有多深}：
 
 \begin{itemize}
   % \item \textbf{Bias (Systemic Misalignment):} Arises when the estimator relies on the structural assumptions and imperfect predictions of the value network $V_\theta$. If $\theta$ is under-trained or lacks capacity, the baseline guesses are systematically wrong.
@@ -6032,8 +6175,8 @@ GAE~\cite{schulman2016high}（Schulman 等，2016）通过单一参数 $\lambda 
 \begin{figure}[ht!]
 \centering
 \includegraphics[width=0.85\textwidth]{figures/fig_023_fig23.png}
-% \caption{Bias vs. Variance in GAE: $\lambda$ controls the trade-off. Small $\lambda$ (left) yields high bias / low variance via bootstrapping; large $\lambda$ (right) yields low bias / high variance using full Monte Carlo returns. The optimal choice ($\lambda \in [0.9, 0.95]$) balances stable training with accurate long-horizon credit assignment.}
-\caption{GAE 中的偏差 vs 方差：$\lambda$ 控制这一权衡。较小的 $\lambda$（左）通过自举得到高偏差/低方差；较大的 $\lambda$（右）使用完整 Monte Carlo 回报得到低偏差/高方差。最优选择（$\lambda \in [0.9, 0.95]$）在稳定训练与准确的长程信用分配之间取得平衡。}
+% \caption{Bias vs. Variance in GAE: $\lambda$ controls the trade-off. Small $\lambda$ (left) yields high bias / low variance via bootstrapping; large $\lambda$ (right) yields low bias / high variance using full Monte Carlo returns. In practice, intermediate values (Schulman et al. report the best results for $\lambda$ between about 0.92 and 0.99) balance stable training with accurate long-horizon credit assignment. The curves and the shaded band are schematic, not measured.}
+\caption{GAE 中的偏差 vs 方差：$\lambda$ 控制这一权衡。较小的 $\lambda$（左）通过自举得到高偏差/低方差；较大的 $\lambda$（右）使用完整 Monte Carlo 回报得到低偏差/高方差。在实践中，中间取值（Schulman 等人报告 $\lambda$ 约在 0.92 到 0.99 之间时效果最佳）能在稳定训练与准确的长程信用分配之间取得平衡。图中曲线与阴影带仅为示意，并非实测数据。}
 \end{figure}
 
 % The hyperparameter $\lambda$ serves as a slide-rule between two fundamental estimation paradigms.
@@ -6077,8 +6220,8 @@ GAE~\cite{schulman2016high}（Schulman 等，2016）通过单一参数 $\lambda 
 \subsection{权衡矩阵}
 \label{the-trade-off-matrix}
 
-% By selecting $\lambda \in [0.95, 0.99]$, GAE minimizes the total mean squared error of the advantage estimate:
-通过选择 $\lambda \in [0.95, 0.99]$，GAE 可以最小化优势估计的总均方误差：
+% Schulman et al. found the best results at intermediate values, roughly $\lambda \in [0.92, 0.99]$, which trade a little bias for a large reduction in variance:
+Schulman 等人发现，在中间取值处效果最好，大致为 $\lambda \in [0.92, 0.99]$，它们以少量偏差换取方差的大幅降低：
 
 \begin{table}[ht!]
 \centering\small
@@ -6091,8 +6234,8 @@ GAE~\cite{schulman2016high}（Schulman 等，2016）通过单一参数 $\lambda 
 \midrule
 % $\lambda = 0$ & High Bias, Low Variance & Model parameters ($\theta$) & Policy traps in sub-optimal local minima \\
 $\lambda = 0$ & 高偏差、低方差 & 模型参数（$\theta$） & 策略陷入次优局部极小 \\
-% $\lambda \in [0.95, 0.99]$ & Balanced (Optimal MSE) & Hybrid blending & Requires tuning based on environment stochasticity \\
-$\lambda \in [0.95, 0.99]$ & 均衡（最优 MSE） & 混合融合 & 需要根据环境随机性进行调参 \\
+% $\lambda \in [0.92, 0.99]$ & Balanced (empirically best) & Hybrid blending & Requires tuning based on environment stochasticity \\
+$\lambda \in [0.92, 0.99]$ & 均衡（经验上最佳） & 混合融合 & 需要根据环境随机性进行调参 \\
 % $\lambda = 1$ & Low Bias, High Variance & Empirical environment rollout & Destructive gradient updates; training explosion \\
 $\lambda = 1$ & 低偏差、高方差 & 经验性环境 rollout & 破坏性梯度更新；训练爆炸 \\
 \bottomrule
@@ -6140,8 +6283,8 @@ $\lambda = 1$ & 低偏差、高方差 & 经验性环境 rollout & 破坏性梯�
 
 % \begin{intuitionbox}[On/Off-Policy for RLHF Methods]
 \begin{intuitionbox}[RLHF 方法的同/异策略属性]
-% \textbf{PPO/GRPO are on-policy}: Generate responses with current policy, compute advantages, update, discard data, generate again. This is why generation is 60\% of compute --- you regenerate every step.
-\textbf{PPO/GRPO 是同策略}：用当前策略生成回复，计算优势，更新，丢弃数据，再次生成。这就是为何生成占据 60\% 算力——每一步都要重新生成。
+% \textbf{PPO/GRPO are on-policy}: Generate responses with current policy, compute advantages, update, discard data, generate again. This is why generation often dominates RL training time --- you regenerate every step.
+\textbf{PPO/GRPO 是同策略}：用当前策略生成回复，计算优势，更新，丢弃数据，再次生成。这就是为何生成常常主导 RL 训练时间——每一步都要重新生成。
 
 % \textbf{DPO is off-policy}: Train on a fixed preference dataset. No generation during training. Much cheaper but suffers from distribution shift (data becomes stale as policy changes).
 \textbf{DPO 是异策略}：在固定的偏好数据集上训练。训练过程中无需生成。便宜得多，但会遭受分布偏移问题（随策略变化数据逐渐过时）。
@@ -6149,8 +6292,8 @@ $\lambda = 1$ & 低偏差、高方差 & 经验性环境 rollout & 破坏性梯�
 % \textbf{Online DPO is a hybrid}: Generates fresh data (on-policy generation) but uses DPO's supervised loss (off-policy-style optimization). Gets benefits of both.
 \textbf{在线 DPO 是混合体}：生成新鲜数据（同策略生成），但使用 DPO 的监督损失（异策略式优化）。兼具两者优势。
 
-% \textbf{PPO's cleverness}: Uses the clip ratio $r = \pi_\text{new}/\pi_\text{old}$ to squeeze multiple gradient steps from one batch of on-policy data (4 epochs), making it ``slightly off-policy'' in a controlled way.
-\textbf{PPO 的巧妙之处}：使用裁剪比率 $r = \pi_\text{new}/\pi_\text{old}$，从同一批同策略数据中榨取多步梯度更新（通常 4 个 epoch），以可控方式使其变得「略带异策略」。
+% \textbf{PPO’s cleverness}: Uses the clip ratio $r = \pi_\text{new}/\pi_\text{old}$ to squeeze multiple gradient steps from one batch of on-policy data (typically a few epochs, e.g., 4), making it “slightly off-policy” in a controlled way.
+\textbf{PPO 的巧妙之处}：使用裁剪比率 $r = \pi_\text{new}/\pi_\text{old}$，从同一批同策略数据中榨取多步梯度更新（通常为数个 epoch，例如 4 个），以可控方式使其变得「略带异策略」。
 \end{intuitionbox}
 
 % \section{Model-Based vs Model-Free}
@@ -6158,12 +6301,13 @@ $\lambda = 1$ & 低偏差、高方差 & 经验性环境 rollout & 破坏性梯�
 \label{model-based-vs-model-free}
 
 \begin{center}
+\small
 \begin{tabular}{@{}l l l@{}}
 \toprule
  & \textbf{Model-Free} & \textbf{Model-Based} \\
 \midrule
-% \textbf{What's learned} & Policy $\pi$ and/or value $V$/$Q$ directly & Environment model $\hat{P}(s'|s,a)$ \\
-\textbf{所学内容} & 直接学习策略 $\pi$ 和/或价值 $V$/$Q$ & 环境模型 $\hat{P}(s'|s,a)$ \\
+% \textbf{What’s learned} & Policy $\pi$ and/or value $V$/$Q$ directly & Environment model $\hat{P}(s'|s,a)$ or a latent dynamics model (MuZero) \\
+\textbf{所学内容} & 直接学习策略 $\pi$ 和/或价值 $V$/$Q$ & 环境模型 $\hat{P}(s'|s,a)$ 或潜在动力学模型（MuZero） \\
 % \textbf{Planning} & No planning, reactive decisions & Can simulate future trajectories \\
 \textbf{规划能力} & 无规划，反应式决策 & 可以模拟未来轨迹 \\
 % \textbf{Sample efficiency} & Low (must experience everything) & High (can plan in imagination) \\
@@ -6172,8 +6316,8 @@ $\lambda = 1$ & 低偏差、高方差 & 经验性环境 rollout & 破坏性梯�
 \textbf{准确性} & 无模型偏差 & 模型误差会累积 \\
 % \textbf{When to use} & Complex/unknown dynamics & Simple dynamics, need efficiency \\
 \textbf{何时使用} & 复杂/未知的转移 & 简单转移，追求效率 \\
-% \textbf{Examples} & PPO, DQN, SAC~\cite{haarnoja2018soft} & MuZero~\cite{schrittwieser2020mastering}, Dreamer~\cite{hafner2020dream}, AlphaGo~\cite{silver2016mastering} \\
-\textbf{示例} & PPO、DQN、SAC~\cite{haarnoja2018soft} & MuZero~\cite{schrittwieser2020mastering}、Dreamer~\cite{hafner2020dream}、AlphaGo~\cite{silver2016mastering} \\
+% \textbf{Examples} & PPO, DQN, SAC~\cite{haarnoja2018soft} & MuZero~\cite{schrittwieser2020mastering}, Dreamer~\cite{hafner2020dream}, AlphaGo~\cite{silver2016mastering} (given model) \\
+\textbf{示例} & PPO、DQN、SAC~\cite{haarnoja2018soft} & MuZero~\cite{schrittwieser2020mastering}、Dreamer~\cite{hafner2020dream}、AlphaGo~\cite{silver2016mastering}（给定模型） \\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -6244,9 +6388,9 @@ R'(s, a, s') = R(s, a, s') + \gamma\, \Phi(s') - \Phi(s)
 \begin{itemize}
   % \item \textbf{Policy Invariance}: The optimal policy $\pi^*$ under the reshaped reward $R'$ is \textbf{identical} to the optimal policy under the original reward $R$. The shaping cannot introduce sub-optimal behaviors.
   \item \textbf{策略不变性}：在重塑奖励 $R'$ 下的最优策略 $\pi^*$ 与原始奖励 $R$ 下的最优策略\textbf{完全相同}。塑形不会引入次优行为。
-  % \item \textbf{Loop Immunity}: Any cyclic trajectory starting and ending at the same state results in net potential change of exactly zero ($\Phi(s) - \Phi(s) = 0$). The agent cannot exploit loops to hack the reward.
-  \item \textbf{回路免疫}：任何从某状态出发又回到同一状态的循环轨迹，其净势能变化恰好为零（$\Phi(s) - \Phi(s) = 0$）。智能体无法利用回路来作弊式刷奖励。
-  % \item \textbf{Convergence Acceleration}: While the optimal policy is unchanged, the shaped reward provides denser gradient signals, enabling the agent to converge 5--50$\times$ faster in sparse reward environments.
-  \item \textbf{收敛加速}：尽管最优策略不变，塑形后的奖励提供了更稠密的梯度信号，使智能体在稀疏奖励环境下收敛速度提升 5--50 倍。
+  % \item \textbf{Loop Immunity}: With $\gamma = 1$, the shaping terms along any cyclic trajectory starting and ending at the same state sum to exactly zero ($\Phi(s) - \Phi(s) = 0$); with $\gamma < 1$ they telescope to $(\gamma^k - 1)\Phi(s)$ for a $k$-step cycle, and policy invariance still holds. The agent cannot exploit loops to hack the reward.
+  \item \textbf{回路免疫}：当 $\gamma = 1$ 时，任何从同一状态出发并回到该状态的循环轨迹，其塑形项之和恰好为零（$\Phi(s) - \Phi(s) = 0$）；当 $\gamma < 1$ 时，对 $k$ 步循环它们望远镜式相消为 $(\gamma^k - 1)\Phi(s)$，策略不变性仍然成立。智能体无法利用回路来作弊式刷奖励。
+  % \item \textbf{Convergence Acceleration}: While the optimal policy is unchanged, the shaped reward provides denser gradient signals, enabling the agent to converge much faster in sparse reward environments.
+  \item \textbf{收敛加速}：尽管最优策略不变，塑形后的奖励提供了更稠密的梯度信号，使智能体在稀疏奖励环境中收敛得快得多。
 \end{itemize}
 \end{keybox}

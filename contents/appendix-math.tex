@@ -7,7 +7,7 @@
 \section{线性代数}
 \label{app:linear-algebra}
 
-\emph{用于：第 1--3 章（注意力、嵌入、权重矩阵），第 2 章（GPU 显存），第 4--12 章（策略梯度推导）。}
+\emph{用于：第 1--3 章（注意力、嵌入、权重矩阵），第 2 章（GPU 显存），第 4--13 章（策略梯度推导）。}
 
 \paragraph{向量。}
 一个\textbf{向量} $\mathbf{x} \in \mathbb{R}^n$ 是 $n$ 个实数的有序列表，写作列向量：
@@ -63,7 +63,7 @@ $\ell_2$ 范数出现在权重衰减正则化（$\lambda\|\theta\|_2^2$）、梯
 \[
 \cos(\mathbf{x}, \mathbf{y}) = \frac{\mathbf{x}^\top \mathbf{y}}{\|\mathbf{x}\|_2 \|\mathbf{y}\|_2} \in [-1, 1]
 \]
-取值 $+1$：方向相同。取值 $0$：正交。取值 $-1$：方向相反。用于嵌入检索（RAG，第~16 章）与相似度搜索。
+取值 $+1$：方向相同。取值 $0$：正交。取值 $-1$：方向相反。用于嵌入检索（RAG，第~18 章）与相似度搜索。
 
 \paragraph{线性无关性与秩。}
 若向量 $\mathbf{v}_1, \ldots, \mathbf{v}_k$ 中没有任何一个可以写成其余向量的线性组合，则它们是\textbf{线性无关}的。矩阵 $\mathbf{A}$ 的\textbf{秩}是线性无关的行（或列）的最大数目。若 $\mathrm{rank}(\mathbf{A}) = \min(m, n)$，则矩阵是\textbf{满秩}的。低秩结构是 LoRA（第~1 章）的核心：权重更新 $\Delta\mathbf{W} = \mathbf{B}\mathbf{A}$ 被约束为秩 $r \ll \min(m,n)$，从而大幅减少可训练参数。
@@ -82,7 +82,7 @@ $\ell_2$ 范数出现在权重衰减正则化（$\lambda\|\theta\|_2^2$）、梯
 \]
 其中 $\mathbf{U} \in \mathbb{R}^{m \times m}$ 与 $\mathbf{V} \in \mathbb{R}^{n \times n}$ 是正交矩阵，$\boldsymbol{\Sigma} \in \mathbb{R}^{m \times n}$ 是对角矩阵，其非负对角元素 $\sigma_1 \geq \sigma_2 \geq \cdots \geq 0$ 称为\textbf{奇异值}。$\mathbf{U}$ 的各列是\textbf{左奇异向量}；$\mathbf{V}$ 的各列是\textbf{右奇异向量}。
 
-这是 LoRA 的数学基础：预训练权重矩阵具有近似低秩的结构，因此其更新可以被高效地参数化为 $\Delta\mathbf{W} = \mathbf{B}\mathbf{A}$，且 $\mathrm{rank}(\Delta\mathbf{W}) = r$。
+这是 LoRA 的数学基础：保留最大的 $r$ 个奇异值可得到矩阵的最佳秩-$r$ 近似；LoRA 假设适配所需的权重更新具有较低的内在秩，因此这些更新可以高效地参数化为 $\Delta\mathbf{W} = \mathbf{B}\mathbf{A}$，且 $\mathrm{rank}(\Delta\mathbf{W}) = r$。% v1.5 改写；LoRA 位置勘误：见第 1 章。
 
 \paragraph{张量。}
 \textbf{张量}是向量（1D）与矩阵（2D）的多维推广。三维张量 $\mathcal{X} \in \mathbb{R}^{a \times b \times c}$ 有三个轴。在深度学习中，激活值通常是形状为 $(\text{batch}, \text{sequence}, \text{hidden})$ 的三维张量。注意力得分是四维的：$(\text{batch}, \text{heads}, \text{seq}, \text{seq})$。PyTorch 的 \texttt{torch.Tensor} 与 NumPy 的 \texttt{ndarray} 实现了带有自动广播的张量运算。
@@ -112,15 +112,15 @@ Transformer 中的自注意力机制本质上是一系列线性代数运算：
   \item 归一化：$\mathbf{P} = \mathrm{softmax}(\mathbf{S})$ \quad（逐行 softmax）
   \item 聚合：$\mathbf{O} = \mathbf{P}\mathbf{V}$ \quad（值向量的加权和）
 \end{enumerate}
-每一步都是线性代数运算。理解矩阵形状以及每个投影矩阵的作用，对于推理注意力头的行为、显存开销，以及 GQA（分组查询注意力）等架构选择的影响，至关重要。
+除逐行 softmax 是非线性运算外，每一步都是矩阵乘积。理解矩阵形状以及每个投影矩阵的作用，对于推理注意力头的行为、显存开销，以及 GQA（分组查询注意力）等架构选择的影响，至关重要。
 
 %% ---------------------------------------------------------------
 \section{微积分与自动微分}
 \label{app:calculus}
 
-\emph{用于：第 1--3 章（反向传播），第 4--12 章（策略梯度、损失函数）。}
+\emph{用于：第 1--3 章（反向传播），第 4--13 章（策略梯度、损失函数）。}
 
-\emph{第~1 章“优化理论”完整覆盖了梯度下降、SGD、梯度消失/爆炸、混合精度训练与梯度裁剪，并配有图表和代码。本节讨论该章未涉及的两个主题。}
+\emph{第~1 章“优化理论”完整覆盖了梯度下降、SGD、Adam 与 AdamW、混合精度训练与梯度裁剪，并配有图表和代码。本节讨论该章未涉及的两个主题。}
 
 \paragraph{导数、梯度、链式法则与自动微分。}
 梯度 $\nabla_{\mathbf{x}} f \in \mathbb{R}^n$ 是偏导数构成的向量；它指向最速上升方向。反向传播是在计算图上反复应用链式法则；\texttt{loss.backward()} 在一次反向遍历中计算出所有 $\partial\mathcal{L}/\partial\theta_i$。\emph{参见第~1 章“梯度下降与 Adam”。}
@@ -130,7 +130,7 @@ Transformer 中的自注意力机制本质上是一系列线性代数运算：
 \[
 \log p(\mathbf{x}) = \sum_t \log p(x_t \mid x_{<t})
 \]
-这就是为什么策略梯度目标使用 $\log \pi_\theta(a_t \mid s_t)$，而不是直接使用 $\pi_\theta(a_t \mid s_t)$。\textbf{log-sum-exp 技巧}通过减去最大值来稳定地计算 $\log\sum_i e^{z_i}$：
+策略梯度目标同样使用 $\log \pi_\theta(a_t \mid s_t)$ 而不是 $\pi_\theta(a_t \mid s_t)$：一方面是因为对数导数恒等式 $\nabla_\theta \pi_\theta = \pi_\theta \nabla_\theta \log \pi_\theta$，另一方面是因为对数概率之和在数值上更稳定。\textbf{log-sum-exp 技巧}通过减去最大值来稳定地计算 $\log\sum_i e^{z_i}$：
 \[
 \log \sum_i e^{z_i} = c + \log \sum_i e^{z_i - c}, \quad c = \max_i z_i
 \]
@@ -143,7 +143,7 @@ Transformer 中的自注意力机制本质上是一系列线性代数运算：
 \section{概率与统计学}
 \label{app:probability}
 
-\emph{用于：第 3--12 章（损失函数、采样、奖励建模），第 13 章（不确定性下的推理），第 15--28 章（智能体决策）。}
+\emph{用于：第 3--13 章（损失函数、采样、奖励建模），第 15 章（不确定性下的推理），第 17--32 章（智能体决策）。}
 
 \paragraph{概率分布。}
 一个\textbf{概率分布} $p(x)$ 为各结果赋予非负权重，且这些权重之和为 1。与本书最相关的三种分布是：
@@ -160,7 +160,7 @@ Transformer 中的自注意力机制本质上是一系列线性代数运算：
 策略梯度方法最大化 $\mathbb{E}_{\tau \sim \pi_\theta}[R(\tau)]$。通过基线与优势估计进行方差缩减是核心关切，因为高方差的梯度估计会减慢收敛。
 
 \paragraph{条件概率与贝叶斯定理。}
-$p(A \mid B) = p(A \cap B)/p(B)$。\textbf{贝叶斯定理}：$p(\theta \mid \mathcal{D}) = p(\mathcal{D} \mid \theta)\,p(\theta) / p(\mathcal{D})$，它将后验、似然与先验联系起来。用于认知升级中的贝叶斯置信度跟踪（第~19 章），以及从 Bradley--Terry 偏好模型推导 DPO 的过程（第~6 章）。
+$p(A \mid B) = p(A \cap B)/p(B)$。\textbf{贝叶斯定理}：$p(\theta \mid \mathcal{D}) = p(\mathcal{D} \mid \theta)\,p(\theta) / p(\mathcal{D})$，它将后验、似然与先验联系起来。用于认知升级中的贝叶斯置信度跟踪（第~22 章），以及 DPO 背后的 KL 正则化最优解（第~6 章）。
 
 \paragraph{对数似然与最大似然估计。}
 给定数据 $\{x_1,\ldots,x_N\}$ 时，参数 $\theta$ 的\textbf{对数似然}为：
@@ -188,14 +188,14 @@ $\mathbb{E}_{x\sim p}[f(x)] = \mathbb{E}_{x\sim q}[(p(x)/q(x))f(x)]$；比值 $p
 \section{信息论}
 \label{app:information-theory}
 
-\emph{用于：第 4--12 章（熵正则化），第 14 章（评估指标）。}
+\emph{用于：第 4--13 章（熵正则化），第 16 章（评估指标）。}
 
 \paragraph{熵。}
 分布 $p$ 的\textbf{香农熵}度量其不确定性：
 \begin{equation}
 H(p) = -\sum_x p(x) \log p(x) \geq 0
 \end{equation}
-确定性分布的 $H = 0$；对于 $V$ 个结果上的均匀分布，$H = \log V$。RL 中的\textbf{熵正则化}将 $\alpha H(\pi_\theta)$ 加入奖励，防止策略过早坍缩到单一动作（第~5 章）。
+确定性分布的 $H = 0$；对于 $V$ 个结果上的均匀分布，$H = \log V$。RL 中的\textbf{熵正则化}将 $\alpha H(\pi_\theta)$ 加入目标，防止策略过早坍缩到单一动作（第~5 章）。
 
 \paragraph{KL 散度与交叉熵的关系。}
 这三个量通过下式联系起来：
@@ -205,7 +205,7 @@ H(p, q) = H(p) + D_{\mathrm{KL}}(p \| q)
 由于 $H(p)$ 固定不变（仅取决于数据），最小化交叉熵等价于最小化 KL 散度。这一恒等式将预训练目标（最小化交叉熵）与 RLHF 目标（KL 约束下的奖励最大化）联系起来。
 
 \paragraph{困惑度（perplexity）。}
-$\mathrm{PPL} = \exp\!\left(-\frac{1}{N}\sum_t \log p(x_t \mid x_{<t})\right)$：即每个 Token 的平均负对数似然取指数。越低越好。\emph{包括跨分词器比较以及用作合理性检查的完整讨论，见第~14 章“困惑度”。}
+$\mathrm{PPL} = \exp\!\left(-\frac{1}{N}\sum_t \log p(x_t \mid x_{<t})\right)$：即每个 Token 的平均负对数似然取指数。越低越好。\emph{包括跨分词器比较以及用作合理性检查的完整讨论，见第~16 章“困惑度”。}
 
 %% ---------------------------------------------------------------
 \newpage
@@ -222,7 +222,7 @@ $\mathrm{PPL} = \exp\!\left(-\frac{1}{N}\sum_t \log p(x_t \mid x_{<t})\right)$�
 \midrule
 $\theta$ & 模型参数（所有权重与偏置构成的向量） \\
 $\pi_\theta$ & 由 $\theta$ 参数化的策略（语言模型） \\
-$\pi_{\mathrm{ref}}$ & 参考策略（用作 KL 锚点的冻结预训练模型） \\
+$\pi_{\mathrm{ref}}$ & 参考策略（冻结的起始模型，通常是 SFT 检查点，用作 KL 锚点） \\
 $\mathcal{L}(\theta)$ & 损失函数 \\
 $\nabla_\theta \mathcal{L}$ & 损失关于 $\theta$ 的梯度 \\
 $\eta$ & 学习率 \\
@@ -251,7 +251,8 @@ $d_k$ & 每个注意力头的键/查询维度 \\
 $n_{\mathrm{heads}}$ & 注意力头数量 \\
 $L$ & Transformer 层数 \\
 $B$ & 批大小 \\
-$\beta_1, \beta_2$ & Adam 动量系数 \\
+$\beta_1, \beta_2$ & Adam 一阶与二阶矩估计的衰减率 \\
+$\beta$ & KL 正则化强度（RLHF、DPO） \\
 \bottomrule
 \end{tabular}
 \end{table}

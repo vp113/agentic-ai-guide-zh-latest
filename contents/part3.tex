@@ -10,16 +10,16 @@
 GAS Advisor 可以在推理时使用 Best-of-N 采样：生成 $N$ 个候选建议，用 Safety Critic（\texttt{capstone\_gas/gas\_system.py} 中的 \texttt{safety\_node()}）为全部 $N$ 个打分，并选择得分最高的已批准建议。Safety Critic 的重试机制（最多 2 次重试）是该模式在原型中的版本。
 
 \textbf{DeepSeek-R1 风格训练（\hyperref[subsec:deepseek_r1]{\S~DeepSeek-R1}）。}
-GAS Advisor v2 可以使用 R1 配方训练：GRPO 配合格式 reward（推理轨迹必须遵循结构化模板）与结果 reward（Safety Critic 分数 $\geq 0.7$）。格式 reward 确保推理轨迹始终存在且可解析；结果 reward 确保它导向安全的建议。本章 notebook \texttt{part2\_rl\_methods/ch07\_grpo/notebook.ipynb} 演示了这一训练配方。
+GAS Advisor v2 可以使用 R1 配方训练：GRPO 配合格式奖励（推理轨迹须遵循结构化模板）与结果奖励（Safety Critic 分数 $\geq 0.7$）。格式奖励确保推理轨迹始终存在且可解析；结果奖励确保它导向安全的建议。本章 notebook \texttt{part2\_rl\_methods/ch07\_grpo/notebook.ipynb} 演示的是核心 GRPO 步骤（对 $G=8$ 条由基于规则的医疗奖励打分的模拟 Advisor 回答计算组相对优势）；上述格式奖励与 Safety Critic 结果奖励属于提议的扩展。
 
 \textbf{过程奖励模型（\hyperref[subsec:reasoning_methods]{\S~关键方法及其数学基础}）。}
-GAS Monitor（\texttt{capstone\_gas/gas\_system.py} 中的 \texttt{monitor\_node()}）使用思维链 Prompt 逐步推理血糖异常：当前读数（mg/dL）、趋势方向、与目标范围（70--180 mg/dL）的比较，以及警报级别分配。过程奖励模型（PRM）可以为每个推理步骤打分，从而提供比仅使用最终警报级别更密集的训练信号。
+GAS Monitor（\texttt{capstone\_gas/gas\_system.py} 中的 \texttt{monitor\_node()}）用确定性规则分配警报级别：它将当前读数（mg/dL）与固定阈值比较（低侧为 54、70、80、90 mg/dL；高侧为 200、250、300、400 mg/dL），再对快速下降或快速上升的趋势提高级别。一个 LLM 版本的 Monitor 可以用思维链推理这些相同步骤（当前读数、趋势方向、与 70--180 mg/dL 目标范围的比较、警报级别），随后由过程奖励模型（PRM）为每一步打分，从而提供比仅使用最终警报级别更密集的训练信号。
 
 \textbf{面向临床医生的可见推理。}
-Advisor 生成的推理轨迹会呈现在 Caregiver Notifier 的警报消息中（\texttt{capstone\_gas/gas\_system.py} 中的 \texttt{caregiver\_node()}）：照护者看到的不仅是建议，还有其背后的推理。这种透明度使临床医生能够推翻他们不同意的建议，并识别 Advisor 推理中的系统性错误。
+Caregiver Notifier 的警报消息（\texttt{capstone\_gas/gas\_system.py} 中的 \texttt{caregiver\_node()}）目前显示血糖值、趋势、警报级别与已批准的建议文本；原型 Advisor 返回一段简短建议，而不是单独的推理轨迹。一个推理模型版 Advisor 可以把其轨迹加入警报，让照护者不仅看到建议，也看到其背后的推理，从而使临床医生能够推翻不同意的建议，并发现 Advisor 推理中的系统性错误。
 
 \textbf{推理时算力扩展（\hyperref[sec:inference-time-scaling]{\S~推理时算力扩展定律}）。}
-GAS 基准测试表明，对 Advisor 而言，在一定范围内，推理时算力（更多候选、更长推理轨迹）比训练时算力（更大模型）更具成本效益。\texttt{capstone\_gas/gas\_system.py} 中的 \texttt{GASLLMClient} 支持控制这一权衡的 temperature 与 max\_tokens 参数。
+对 Advisor 而言，推理时算力（更多候选、更长推理轨迹）在一定范围内可能比训练时算力（更大模型）更具成本效益；但配套代码尚未包含衡量该权衡的基准。\texttt{capstone\_gas/gas\_system.py} 中的 \texttt{GASLLMClient} 支持控制这一权衡的 temperature 与 max\_tokens 参数。
 \end{keybox}
 
 % The emergence of large reasoning models represents one of the most significant developments in modern AI. Unlike standard language model training, which optimizes for next-token prediction, reasoning-focused RL teaches models to \emph{think before answering}---allocating additional computation at inference time to explore, verify, and refine intermediate steps. This chapter provides a comprehensive technical treatment of the methods, architectures, and scaling laws that underpin this paradigm.
@@ -66,9 +66,9 @@ GAS 基准测试表明，对 Advisor 而言，在一定范围内，推理时算�
   \item 通过 RL \textbf{训练得到的 CoT} 让模型\emph{内在地}把生成推理链作为生成过程的一部分，与提示风格无关。这些链条更长、更具探索性，并表现出质上不同的行为（自我纠正、回溯、验证）。
 \end{itemize}
 
-\begin{intuitionbox}[“顿悟时刻”现象（DeepSeek-AI et al. 2025）]
-% During RL training of reasoning models, researchers at DeepSeek observed a striking emergent behavior: at a certain point in training, models spontaneously began to \emph{reconsider} their initial approaches mid-chain, using phrases like ``Wait, let me reconsider\ldots{}'' or ``Actually, I think I made an error\ldots{}''. This self-correction behavior---which was \emph{not} explicitly trained---emerged purely from the RL objective of maximizing final-answer accuracy. It suggests that RL can discover meta-cognitive strategies that are instrumentally useful for solving hard problems.
-在对推理模型进行 RL 训练时，DeepSeek 的研究者观察到一个引人注目的涌现行为：训练到某一阶段，模型开始在推理链中途自发地\emph{重新审视}自己最初的思路，使用诸如“Wait, let me reconsider\ldots{}”或“Actually, I think I made an error\ldots{}”这样的措辞。这种自我纠正行为——\emph{并未}被显式训练——纯粹由“最大化最终答案准确率”的 RL 目标涌现而出。它表明 RL 能够发现对求解难题工具性有用的元认知策略。
+\begin{intuitionbox}[DeepSeek-R1-Zero 中的“顿悟时刻”现象]
+% During RL training of reasoning models, researchers at DeepSeek observed a striking emergent behavior~\cite{deepseek2025r1}: at a certain point in training, models spontaneously began to \emph{reconsider} their initial approaches mid-chain, with a sudden rise in the use of the word “wait” in their reflections (one logged trace reads “Wait, wait. Wait. That’s an aha moment I can flag here.”). This self-correction behavior---which was \emph{not} explicitly trained---emerged purely from the RL objective of maximizing final-answer accuracy. It suggests that RL can discover meta-cognitive strategies that are instrumentally useful for solving hard problems.
+在对推理模型进行 RL 训练时，DeepSeek 的研究者观察到一个引人注目的涌现行为~\cite{deepseek2025r1}：训练到某一阶段，模型开始在推理链中途自发地\emph{重新审视}自己最初的思路，其反思中使用“wait”一词的频率突然上升（一段日志记录写道：“Wait, wait. Wait. That's an aha moment I can flag here.”）。这种自我纠正行为\emph{并未}被显式训练，纯粹由最大化最终答案准确率的 RL 目标涌现而出。它表明 RL 能够发现对求解难题具有工具性价值的元认知策略。
 \end{intuitionbox}
 
 \subsection{测试时计算的扩展律}
@@ -119,13 +119,13 @@ GAS 基准测试表明，对 Advisor 而言，在一定范围内，推理时算�
 \label{zero-shot-cot.}
 
 % Kojima et al.~\cite{kojima2022large} demonstrated that appending ``Let’s think step by step'' to a prompt elicits reasoning behavior without any exemplars. This simple trigger activates latent reasoning capabilities in sufficiently large models ($\geq$100B parameters).
-Kojima 等~\cite{kojima2022large} 证明，仅在 Prompt 末尾追加“Let's think step by step”就能在没有任何示例的情况下激发推理行为。这一简单触发器可以激活足够大模型（$\geq$ 100B 参数）中的潜在推理能力。
+Kojima 等人~\cite{kojima2022large} 证明，在 Prompt 后附加“Let's think step by step”即可在没有任何示例的情况下激发推理行为。这一简单触发激活了足够大的模型中的潜在推理能力（收益随模型规模增长，小模型收益很小）。
 
 \paragraph{少样本 CoT。}
 \label{few-shot-cot.}
 
-% Wei et al.~\cite{wei2022chain} showed that providing a few exemplars with explicit reasoning traces enables smaller models to reason effectively:
-Wei 等~\cite{wei2022chain} 表明，提供少量带有显式推理轨迹的示例能够让较小的模型也有效地进行推理：
+% Wei et al.~\cite{wei2022chain} showed that providing a few exemplars with explicit reasoning traces enables sufficiently large models (roughly 100B parameters and above) to reason effectively; smaller models gain little: 
+Wei 等人~\cite{wei2022chain} 表明，提供少量带有显式推理轨迹的示例，足以让足够大的模型（约 100B 参数及以上）有效推理；较小模型收益甚微：
 \begin{equation}
 \text{Prompt} = [(x_1, z_1, y_1), (x_2, z_2, y_2), \ldots, (x_k, z_k, y_k), (x_{\text{test}}, \texttt{?})]
 \end{equation}
@@ -161,14 +161,14 @@ p(y|x) = \sum_{z} p(y|x, z) \cdot p(z|x) \approx p(y|x, z^*) \cdot p(z^*|x)
 \textbf{关键性质}：
 
 \begin{itemize}
-  % \item Uses temperature $T > 0$ sampling to generate diverse chains (typically $T = 0.7$--$1.0$)
-  \item 使用温度 $T > 0$ 的采样以产生多样的链条（通常 $T = 0.7$--$1.0$）
+%   \item Uses temperature $T > 0$ sampling to generate diverse chains (typically $T = 0.5$--$0.7$, the values Wang et al.\ use)
+  \item 使用温度 $T > 0$ 的采样生成多样的思维链（通常 $T = 0.5$--$0.7$，即 Wang 等人采用的值）
   % \item No interaction between chains --- fully parallelizable
   \item 链条之间无交互——完全可并行化
-  % \item Accuracy improves monotonically with $N$ (diminishing returns after $N \approx 40$)
-  \item 准确率随 $N$ 单调提升（$N \approx 40$ 之后收益递减）
-  % \item On GSM8K: CoT = 56.5\%, Self-Consistency ($N$=40) = 74.4\% (with PaLM-540B~\cite{chowdhery2022palm})
-  \item 在 GSM8K 上：CoT = 56.5\%，Self-Consistency（$N$=40）= 74.4\%（使用 PaLM-540B~\cite{chowdhery2022palm}）
+%   \item Accuracy improves monotonically with $N$ (with diminishing returns; Wang et al.\ sample up to $N = 40$ paths)
+  \item 准确率随 $N$ 单调提升（收益递减；Wang 等人最多采样 $N = 40$ 条路径）
+%   \item On GSM8K~\cite{cobbe2021gsm8k}: CoT = 56.5\%, Self-Consistency ($N$=40) = 74.4\% (with PaLM-540B~\cite{chowdhery2022palm})
+  \item 在 GSM8K~\cite{cobbe2021gsm8k} 上：CoT = 56.5\%，Self-Consistency（$N=40$）= 74.4\%（使用 PaLM-540B~\cite{chowdhery2022palm}）
   % \item Equivalent to \textbf{Best-of-N with outcome reward} (majority vote acts as implicit ORM)
   \item 等价于\textbf{使用结果奖励的 Best-of-N}（多数投票充当隐式的 ORM）
 \end{itemize}
@@ -182,7 +182,7 @@ p(y|x) = \sum_{z} p(y|x, z) \cdot p(z|x) \approx p(y|x, z^*) \cdot p(z^*|x)
 \label{subsec:tot_method}
 
 % Tree-of-Thoughts~\cite{yao2023tree} generalizes CoT from a \textbf{linear chain} to a \textbf{tree structure}, enabling the model to explore multiple reasoning paths, evaluate intermediate states, and backtrack from unpromising branches. This introduces deliberate planning into the reasoning process.
-思维树（Tree-of-Thoughts，ToT）~\cite{yao2023tree} 将 CoT 从\textbf{线性链}推广为\textbf{树形结构}，使模型能够探索多条推理路径、评估中间状态，并从前景不佳的分支回溯。这为推理过程引入了刻意的规划。
+思维树（Tree-of-Thoughts，ToT）~\cite{yao2023tree} 将 CoT 从\textbf{线性链}推广为\textbf{树形结构}，使模型能够探索多条推理路径、评估中间状态，并从前景不佳的分支回溯。这把有意规划引入推理过程。
 
 \paragraph{核心抽象。}
 \label{core-abstraction.}
@@ -296,26 +296,26 @@ Possible next steps:
 \begin{equation}
 \text{LLM calls (BFS)} = \underbrace{k \cdot b}_{\text{generation}} + \underbrace{k \cdot b}_{\text{evaluation}} = 2kb \text{ per level} \implies \text{Total} = 2kbd
 \end{equation}
-% For the 24 game: $b=3, k=2, d=3 \implies 36$ LLM calls vs.~1 for standard CoT.
-对于 24 点游戏：$b=3, k=2, d=3 \implies 36$ 次 LLM 调用，而标准 CoT 仅需 1 次。
+%  For a small Game of 24 configuration with $b=3, k=2, d=3 \implies 36$ LLM calls vs.~1 for standard CoT.
+对于 24 点游戏的一个小型配置 $b=3, k=2, d=3 \implies 36$ 次 LLM 调用，而标准 CoT 仅需 1 次。
 
 \paragraph{结果。}
 \label{results.-dup2}
 
-% On the Game of 24 (a challenging arithmetic reasoning task), ToT achieves 74\% success rate vs.~CoT’s 4\% --- a massive improvement from structured search over the same base model (GPT-4).
-在 24 点游戏（一个具挑战性的算术推理任务）上，ToT 达到 74\% 的成功率，而 CoT 仅 4\%——在相同基础模型（GPT-4）之上，结构化搜索带来了巨大的提升。
+% On the Game of 24~\cite{yao2023tree} (a challenging arithmetic reasoning task), ToT achieves 74\% success rate vs.~CoT’s 4\% --- a massive improvement from structured search over the same base model (GPT-4).
+在 24 点游戏~\cite{yao2023tree}（一项具有挑战性的算术推理任务）上，ToT 达到 74\% 的成功率，而 CoT 仅 4\%——在同一基座模型（GPT-4）上通过结构化搜索取得了巨大提升。
 
 \subsection{思维图（GoT）}
 \label{subsec:got_method}
 
-% Graph-of-Thoughts~\cite{besta2024graph} extends ToT from a tree to a \textbf{directed acyclic graph (DAG)}, introducing a critical capability: \textbf{merging} partial solutions from different branches. This allows the model to synthesize insights from multiple reasoning paths into a single refined solution.
-思维图（Graph-of-Thoughts，GoT）~\cite{besta2024graph} 将 ToT 从树推广到\textbf{有向无环图（DAG）}，引入了一项关键能力：\textbf{合并}来自不同分支的部分解。这让模型可以把多条推理路径中的洞见综合到一个精炼的解答中。
+% Graph-of-Thoughts~\cite{besta2024graph} extends ToT from a tree to a \textbf{directed acyclic graph (DAG)} (strictly an arbitrary directed graph, since Refine adds a self-loop), introducing a critical capability: \textbf{merging} partial solutions from different branches. This allows the model to synthesize insights from multiple reasoning paths into a single refined solution.
+思维图（Graph-of-Thoughts，GoT）~\cite{besta2024graph} 将 ToT 从树推广为\textbf{有向无环图（DAG）}（严格来说是任意有向图，因为 Refine 会添加自环），引入了一项关键能力：\textbf{合并}来自不同分支的部分解。这使模型能够把多条推理路径的洞见综合为一个精炼后的解。
 
 \paragraph{关键操作。}
 \label{key-operations.}
 
-% GoT introduces three operations beyond ToT:
-GoT 在 ToT 之上引入了三种操作：
+% GoT works with four operations, two of which (Aggregate and Refine) go beyond ToT:
+GoT 使用四种操作，其中两种（Aggregate 与 Refine）超越了 ToT：
 
 \begin{itemize}
   % \item \textbf{Generate}: Produce new thoughts from a state (same as ToT)
@@ -363,14 +363,14 @@ GoT 在 ToT 之上引入了三种操作：
 \paragraph{结果。}
 \label{results.-1}
 
-% On sorting (a task requiring merging), GoT achieves 62\% cost reduction vs.~ToT at equivalent quality. On set intersection and keyword counting, GoT matches ToT quality with 30--40\% fewer LLM calls due to the merge operation enabling more efficient decomposition.
-在排序任务（一项需要合并的任务）上，GoT 在质量相当时相比 ToT 节省 62\% 成本。在集合求交与关键词计数任务上，由于合并操作支持更高效的分解，GoT 在相同质量下减少了 30--40\% 的 LLM 调用。
+% On sorting 128 numbers (a task requiring merging), Besta et al. report about 62\% lower median error than ToT together with more than 31\% lower cost. On set intersection, keyword counting and document merging, GoT also improves quality over ToT, and its cost stays below ToT's in all their experiments, because the merge operation allows a cheaper decomposition.
+在对 128 个数排序（一项需要合并的任务）上，Besta 等人报告其中位误差比 ToT 低约 62\%，同时成本降低超过 31\%。在集合求交、关键词计数与文档合并任务上，GoT 的质量也优于 ToT，并且在他们所有实验中成本都低于 ToT，因为合并操作允许更廉价的分解。
 
 \subsection{结合奖励模型的 Best-of-N}
 \label{subsec:bon_method}
 
-% Best-of-N (BoN)~\cite{nakano2021webgpt, stiennon2020learning} is the simplest scaling method that uses a \textbf{learned reward model} to select among candidates:
-Best-of-N 采样（Rejection Sampling）（BoN）~\cite{nakano2021webgpt, stiennon2020learning} 是最简单的扩展方法，它利用一个\textbf{学习得到的奖励模型}在候选中进行选择：
+% Best-of-N (BoN)~\cite{nakano2021webgpt,stiennon2020learning} is the simplest scaling method that uses a \textbf{learned reward model} to select among candidates: 
+Best-of-N（BoN）~\cite{nakano2021webgpt,stiennon2020learning} 是最简单的扩展方法，它使用一个\textbf{学习得到的奖励模型}在候选中进行选择：
 \begin{equation}
 y^* = \arg\max_{y \in \{y_1, \ldots, y_N\}} R_\phi(x, y), \quad y_i \sim \pi_\theta(\cdot | x)
 \end{equation}
@@ -378,8 +378,8 @@ y^* = \arg\max_{y \in \{y_1, \ldots, y_N\}} R_\phi(x, y), \quad y_i \sim \pi_\th
 \textbf{按奖励模型类型的变体}：
 
 \begin{itemize}
-  % \item \textbf{BoN with ORM}: Score complete solutions; select the highest-scoring one. Equivalent to Self-Consistency when ORM $\approx$ correctness check.
-  \item \textbf{结合 ORM 的 BoN}：对完整解答打分，选择得分最高者。当 ORM $\approx$ 正确性检查时等价于 Self-Consistency。
+%   \item \textbf{BoN with ORM}: Score complete solutions; select the highest-scoring one. Self-Consistency is the special case in which each final answer is scored by its vote count among the samples.
+  \item \textbf{带 ORM 的 BoN}：对完整解答打分，选择得分最高者。Self-Consistency 是其特例：每个最终答案的分数等于它在样本中的得票数。
   % \item \textbf{BoN with PRM}: Score at each reasoning step; select the solution with highest minimum step score (least likely to have an error at any step).
   \item \textbf{结合 PRM 的 BoN}：对每一推理步打分，选择最小步得分最高的解答（即在任何步骤上出错的可能性最小）。
   % \item \textbf{Weighted BoN}: Weight candidates by reward: $y^* \sim \text{softmax}(R(y_1)/\tau, \ldots, R(y_N)/\tau)$.
@@ -400,15 +400,15 @@ P(\text{success with BoN}) = 1 - (1-p)^N
   \item $p = 0.1, N = 50$：成功率 = $99.5\%$
 \end{itemize}
 
-% In practice, imperfect reward models cap the effective $N$ --- beyond $N \approx 64$--$256$, reward model errors dominate and accuracy plateaus or decreases (\textbf{reward hacking}).
-在实践中，不完美的奖励模型会限制有效的 $N$——超过 $N \approx 64$--$256$ 后，奖励模型的误差开始主导，准确率趋于停滞甚至下降（\textbf{奖励黑客}）。
+% In practice, imperfect reward models cap the effective $N$ --- beyond a task-dependent $N$, reward model errors dominate and accuracy plateaus or decreases (\textbf{reward hacking}).
+在实践中，不完美的奖励模型会限制有效的 $N$——超过某个取决于任务的 $N$ 后，奖励模型误差开始主导，准确率趋于停滞或下降（\textbf{reward hacking}）。
 \end{keybox}
 
 \subsection{面向推理的蒙特卡洛树搜索（MCTS）}
 \label{monte-carlo-tree-search-mcts-for-reasoning}
 
-% MCTS~\cite{kocsis2006bandit, silver2016mastering} combines the structured exploration of ToT with \textbf{learned value estimates} and \textbf{visit-count statistics} to allocate inference compute optimally. Originally developed for game-playing (AlphaGo~\cite{silver2016mastering}), MCTS has been adapted for LLM reasoning by systems including AlphaProof~\cite{alphaproof2024} and rStar~\cite{qi2024mutual}.
-蒙特卡洛树搜索（MCTS）~\cite{kocsis2006bandit, silver2016mastering} 将 ToT 的结构化探索与\textbf{学习到的价值估计}及\textbf{访问计数统计}结合起来，从而最优地分配推理算力。MCTS 最初为博弈而设计（AlphaGo~\cite{silver2016mastering}），后被 AlphaProof~\cite{alphaproof2024}、rStar~\cite{qi2024mutual} 等系统改造用于 LLM 推理。
+% MCTS~\cite{kocsis2006bandit,silver2016mastering} combines the structured exploration of ToT with \textbf{learned value estimates} and \textbf{visit-count statistics} to allocate inference compute optimally. Originally developed for game-playing (AlphaGo~\cite{silver2016mastering}), MCTS has been adapted for LLM reasoning by systems including AlphaProof~\cite{alphaproof2024} and rStar~\cite{qi2024mutual}.
+蒙特卡洛树搜索（MCTS）~\cite{kocsis2006bandit,silver2016mastering} 将 ToT 的结构化探索与\textbf{学习到的价值估计}及\textbf{访问计数统计}结合起来，从而最优地分配推理算力。MCTS 最初为游戏博弈开发（AlphaGo~\cite{silver2016mastering}），后来被 AlphaProof~\cite{alphaproof2024} 与 rStar~\cite{qi2024mutual} 等系统改造用于 LLM 推理。
 
 \paragraph{算法（针对 LLM 推理改造）。}
 \label{algorithm-adapted-for-llm-reasoning.}
@@ -491,7 +491,7 @@ a^* = \arg\max_a \left[ Q(s, a) + c_{\text{puct}} \cdot P(s, a) \cdot \frac{\sqr
 价值估计 & LLM Prompt（“sure/maybe/impossible”） & 学习得到的价值网络 + Rollout 统计 \\
 探索方式 & 固定束宽；不回访 & UCB 自适应地把预算分配给有前途的节点 \\
 算力分配 & 各深度层均匀 & 聚焦：在更难的子问题上做更多模拟 \\
-训练集成 & 无训练；纯 Prompt & 可将 MCTS 策略蒸馏回基础模型~\cite{silver2016mastering} \\
+训练集成 & 无训练；纯 Prompt & 可将 MCTS 策略蒸馏回基础模型~\cite{silver2017mastering} \\
 最适用于 & 分支简单的问题（24 点） & 需要深度探索的复杂问题（证明、代码） \\
 \bottomrule
 \end{tabularx}
@@ -531,16 +531,16 @@ y^{(t+1)} = \text{LLM}\!\left(\text{``Improve this solution:''}, y^{(t)}, \text{
   \item \textbf{评判模型}：由一个独立模型识别错误
 \end{itemize}
 
-% Notable methods: \textbf{Self-Refine}~\cite{madaan2023selfrefine} (iterative self-feedback), \textbf{Reflexion}~\cite{shinn2023reflexion} (verbal RL via reflections stored in memory), and \textbf{LATS}~\cite{zhou2024lats} (tree search + reflection-based pruning).
-代表性方法：\textbf{Self-Refine}~\cite{madaan2023selfrefine}（迭代自我反馈）、\textbf{Reflexion}~\cite{shinn2023reflexion}（通过存入记忆的反思实现的语言化 RL）以及 \textbf{LATS}~\cite{zhou2024lats}（树搜索 + 基于反思的剪枝）。
+% Notable methods: \textbf{Self-Refine}~\cite{madaan2023selfrefine} (iterative self-feedback), \textbf{Reflexion}~\cite{shinn2023reflexion} (verbal RL via reflections stored in memory), and \textbf{LATS}~\cite{zhou2024lats} (Monte Carlo tree search with LLM-based value estimates and self-reflections).
+代表性方法：\textbf{Self-Refine}~\cite{madaan2023selfrefine}（迭代式自我反馈）、\textbf{Reflexion}~\cite{shinn2023reflexion}（通过存入记忆的反思进行语言化 RL）以及 \textbf{LATS}~\cite{zhou2024lats}（结合基于 LLM 的价值估计与自我反思的蒙特卡洛树搜索）。
 
 \subsection{方法对比与选型指南}
 \label{method-comparison-and-selection-guide}
 
 \begin{table}[ht!]
 \centering
-% \caption{Comprehensive comparison of test-time scaling methods.}
-\caption{测试时扩展方法的综合比较。}
+% \caption{Comprehensive comparison of test-time scaling methods. $N$: number of samples (for LATS, search iterations); $K$: steps per solution scored by the PRM; $b$, $k$, $d$: branching factor, beam width, depth; $N_{\text{sim}}$: MCTS simulations; $T$: refinement rounds.}
+\caption{测试时扩展方法的全面比较。$N$：样本数（对 LATS 为搜索迭代数）；$K$：由 PRM 打分的每个解的步骤数；$b$、$k$、$d$：分支因子、束宽、深度；$N_{\text{sim}}$：MCTS 模拟次数；$T$：精炼轮数。}
 {\footnotesize
 \noindent\begin{tabularx}{\linewidth}{@{}Z{1.05} l l l l Z{0.95}@{}}
 \toprule
@@ -548,12 +548,12 @@ y^{(t+1)} = \text{LLM}\!\left(\text{``Improve this solution:''}, y^{(t)}, \text{
 \midrule
 CoT~\cite{wei2022chain} & 链 & 1 & N/A & 否 & 简单—中等难度问题 \\
 Self-Consistency~\cite{wang2023selfconsistency} & 并行链 & $N$ & \checkmark{} 完全 & 否（多数投票） & 答案离散的数学题 \\
-Best-of-N + ORM & 并行链 & $N$ + 1 & \checkmark{} 完全 & 是（ORM） & 有良好 RM 的通用任务 \\
+Best-of-N + ORM & 并行链 & $N$ + $N$ & \checkmark{} 完全 & 是（ORM） & 有良好 RM 的通用任务 \\
 Best-of-N + PRM & 并行链 & $N$ + $N{\cdot}K$ & \checkmark{} 完全 & 是（PRM） & 复杂多步推理 \\
 ToT~\cite{yao2023tree} & 树（BFS/DFS） & $O(kbd)$ & 部分 & LLM 作判官 & 结构化搜索问题 \\
 GoT~\cite{besta2024graph} & DAG & $O(kbd)$ & 部分 & LLM 作判官 & 可分解的问题 \\
 MCTS~\cite{kocsis2006bandit} & 树 + 价值 & $O(N_{\text{sim}} \cdot d)$ & 部分 & 是（价值网络） & 困难证明、编程 \\
-Self-Refine~\cite{madaan2023selfrefine} & 线性（迭代） & $2T$ & 否 & 自我评判 & 开放式生成 \\
+Self-Refine~\cite{madaan2023selfrefine} & 线性（迭代） & $2T{+}1$ & 否 & 自我评判 & 开放式生成 \\
 LATS~\cite{zhou2024lats} & 树 + 反思 & $O(N \cdot d)$ & 部分 & LLM 作判官 & Agent 任务 \\
 \bottomrule
 \end{tabularx}
@@ -566,8 +566,8 @@ LATS~\cite{zhou2024lats} & 树 + 反思 & $O(N \cdot d)$ & 部分 & LLM 作判�
   \item \textbf{预算 $<$ 5$\times$ 基础成本}：使用 CoT 或 Self-Consistency。性价比最高。
   % \item \textbf{Budget 5--50$\times$}: Use Best-of-N with PRM (if you have a good reward model) or ToT-BFS with $b=3, k=2$.
   \item \textbf{预算 5--50$\times$}：使用结合 PRM 的 Best-of-N（若你有好的奖励模型）或 $b=3, k=2$ 的 ToT-BFS。
-  % \item \textbf{Budget 50--500$\times$}: Use MCTS with a trained value function. This is the regime where DeepSeek-R1 and OpenAI o1 operate --- long reasoning chains with implicit tree search.
-  \item \textbf{预算 50--500$\times$}：使用配备已训练价值函数的 MCTS。这正是 DeepSeek-R1 与 OpenAI o1 所处的区间——以长推理链实现的隐式树搜索。
+%   \item \textbf{Budget 50--500$\times$}: Use MCTS with a trained value function. Reasoning models such as DeepSeek-R1 and OpenAI o1 spend budgets of this size on long reasoning chains with implicit search instead; the R1 authors report that explicit MCTS did not work well for them.
+  \item \textbf{预算 50--500$\times$}：使用带训练价值函数的 MCTS。DeepSeek-R1 与 OpenAI o1 等推理模型则改以隐式搜索在长推理链上花费这种量级的预算；R1 作者报告显式 MCTS 对他们的训练效果不佳。
   % \item \textbf{Parallelism required}: Self-Consistency and Best-of-N are fully parallel; ToT/MCTS require sequential depth expansion.
   \item \textbf{需要并行}：Self-Consistency 与 Best-of-N 完全可并行；ToT/MCTS 需要顺序的深度扩展。
   % \item \textbf{No reward model available}: Use Self-Consistency (majority vote) or ToT with LLM-as-judge evaluation.
@@ -578,17 +578,17 @@ LATS~\cite{zhou2024lats} & 树 + 反思 & $O(N \cdot d)$ & 部分 & LLM 作判�
 \end{keybox}
 
 \begin{intuitionbox}[推理模型中的隐式测试时扩展]
-% Modern reasoning models (DeepSeek-R1~\cite{deepseek2025r1}, OpenAI o1/o3~\cite{openai2024o1, openai2025o3}) perform \textbf{implicit test-time scaling} via long chain-of-thought generation. Their ``thinking'' tokens serve a function analogous to MCTS rollouts: the model explores multiple approaches, backtracks (``Wait, let me reconsider...''), verifies intermediate steps, and allocates more tokens to harder sub-problems. The key insight of R1/o1 training is that GRPO/RL teaches the model to perform this implicit search \emph{within a single generation}, eliminating the need for external orchestration (ToT prompts, MCTS infrastructure). The model becomes its own search algorithm.
-现代推理模型（DeepSeek-R1~\cite{deepseek2025r1}、OpenAI o1/o3~\cite{openai2024o1, openai2025o3}）通过生成长思维链来执行\textbf{隐式测试时扩展}。它们的“思考”Token 起到了类似 MCTS Rollout 的作用：模型探索多种思路、回溯（“Wait, let me reconsider...”）、验证中间步骤，并在更难的子问题上分配更多 Token。R1/o1 训练的关键洞见是：GRPO/RL 让模型在\emph{一次生成内}就执行这种隐式搜索，从而无需外部编排（ToT Prompt、MCTS 基础设施）。模型自身即成为搜索算法。
+% Modern reasoning models (DeepSeek-R1~\cite{deepseek2025r1}, OpenAI o1/o3~\cite{openai2024o1,openai2025o3}) perform \textbf{implicit test-time scaling} via long chain-of-thought generation. Their “thinking” tokens serve a function analogous to MCTS rollouts: the model explores multiple approaches, backtracks (often signalled by a “wait” in the trace), verifies intermediate steps, and allocates more tokens to harder sub-problems. The key insight of R1/o1 training is that GRPO/RL teaches the model to perform this implicit search \emph{within a single generation}, eliminating the need for external orchestration (ToT prompts, MCTS infrastructure). The model becomes its own search algorithm.
+现代推理模型（DeepSeek-R1~\cite{deepseek2025r1}、OpenAI o1/o3~\cite{openai2024o1,openai2025o3}）通过生成长思维链执行\textbf{隐式测试时扩展}。它们的“思考”Token 承担的功能类似于 MCTS rollout：模型探索多种方法、回溯（轨迹中常以“wait”提示）、验证中间步骤，并为更难的子问题分配更多 Token。R1/o1 训练的核心洞见在于，GRPO/RL 教会模型\emph{在单次生成内}完成这种隐式搜索，无需外部编排（ToT Prompt、MCTS 基础设施）。模型本身成为自己的搜索算法。
 \end{intuitionbox}
 
 \section{DeepSeek-R1}
 \label{subsec:deepseek_r1}
 
-% DeepSeek-R1~\cite{deepseek2025r1} is the first fully open-source large reasoning model to match or exceed OpenAI o1 on major benchmarks. Its training pipeline is technically transparent and has become the de facto reference implementation for RL-based reasoning.
-DeepSeek-R1~\cite{deepseek2025r1} 是首个在主要基准上达到或超越 OpenAI o1 的完全开源大型推理模型。其训练流程在技术上完全透明，已成为基于 RL 的推理的事实参考实现。
+% DeepSeek-R1~\cite{deepseek2025r1} is the first open-weight large reasoning model to match or exceed OpenAI o1 on major benchmarks. Its training pipeline is technically transparent and has become the de facto reference implementation for RL-based reasoning.
+DeepSeek-R1~\cite{deepseek2025r1} 是首个在主要基准上达到或超越 OpenAI o1 的开放权重（open-weight）大型推理模型。其训练流程在技术上透明，已成为基于 RL 的推理的事实参考实现。
 
-\subsection{两阶段训练流程}
+\subsection{多阶段训练流程}
 \label{two-stage-training-pipeline}
 
 \paragraph{阶段 1：冷启动监督微调}
@@ -605,7 +605,7 @@ DeepSeek-R1~\cite{deepseek2025r1} 是首个在主要基准上达到或超越 Ope
 \end{enumerate}
 
 % The cold-start dataset contains only $\sim$thousands of examples, deliberately kept small to avoid over-constraining the reasoning style that RL will later discover.
-冷启动数据集仅包含 $\sim$ 数千条样本，刻意保持较小规模，以避免过度约束 RL 后续将发现的推理风格。
+冷启动数据集仅包含 $\sim$ 数千条样本，远少于后续 SFT 阶段约 800K 条样本。
 
 \paragraph{阶段 2：基于 GRPO 的强化学习}
 \label{stage-2-grpo-based-reinforcement-learning}
@@ -619,7 +619,7 @@ DeepSeek-R1~\cite{deepseek2025r1} 是首个在主要基准上达到或超越 Ope
   % \item \textbf{Base model}: DeepSeek-V3 (671B MoE, 37B active parameters)
   \item \textbf{基础模型}：DeepSeek-V3（671B MoE，37B 激活参数）
   % \item \textbf{Cold-start SFT}: $\sim$thousands of long-CoT examples, format: \texttt{<think>...</think><answer>...</answer>}
-  \item \textbf{冷启动 SFT}：$\sim$ 数千条长 CoT 样本，格式：\texttt{<think>...</think><answer>...</answer>}
+  \item \textbf{冷启动 SFT}：$\sim$ 数千条长 CoT 样本，格式为可读的推理过程后接摘要
   % \item \textbf{RL phase}: GRPO with verifiable rewards on math + code problems
   \item \textbf{RL 阶段}：在数学与代码问题上使用带可验证奖励的 GRPO
   % \item \textbf{Rejection sampling}: Generate multiple solutions, keep correct ones
@@ -634,8 +634,8 @@ DeepSeek-R1~\cite{deepseek2025r1} 是首个在主要基准上达到或超越 Ope
 \subsection{奖励设计：准确率奖励与格式奖励}
 \label{reward-design-accuracy-and-format-rewards}
 
-% A key design choice in R1 is the \textbf{absence of a process reward model}. Instead, R1 uses two simple, automatically computable rewards:
-R1 的一个关键设计选择是\textbf{不使用过程奖励模型（PRM）}。取而代之，R1 使用两种简单且可自动计算的奖励：
+% A key design choice in R1 is the \textbf{absence of a process reward model}. Instead, R1-Zero uses two simple, automatically computable rewards, which R1 keeps for its reasoning data (adding a language-consistency reward, and model-based preference rewards in its final RL stage):
+R1 的一个关键设计选择是\textbf{不使用过程奖励模型（PRM）}。R1-Zero 改用两种简单且可自动计算的奖励；R1 在其推理数据上保留这两种奖励（另加语言一致性奖励，并在最终 RL 阶段加入基于模型的偏好奖励）：
 
 \paragraph{准确率奖励}
 \label{accuracy-reward}
@@ -645,8 +645,8 @@ R1 的一个关键设计选择是\textbf{不使用过程奖励模型（PRM）}�
 \begin{equation}
     r_{\text{acc}}(y, y^*) = \begin{cases} 1 & \text{if } \texttt{verify}(y, y^*) = \texttt{True} \\ 0 & \text{otherwise} \end{cases}
 \end{equation}
-% where $y$ is the model’s final answer (extracted from \texttt{<answer>} tags) and $y^*$ is the ground-truth answer. The \texttt{verify} function uses symbolic math comparison (e.g., SymPy) to handle equivalent forms.
-其中 $y$ 是模型的最终答案（从 \texttt{<answer>} 标签中提取），$y^*$ 是真实答案。\texttt{verify} 函数使用符号数学比较（如 SymPy）来处理等价形式。
+% where $y$ is the model’s final answer (which R1 must give in a specified format, for example inside a box, so that a rule-based checker can extract it) and $y^*$ is the ground-truth answer. A practical \texttt{verify} function can use symbolic math comparison (e.g., SymPy) to handle equivalent forms.
+其中 $y$ 是模型的最终答案（R1 必须以规定格式给出答案，例如放在方框中，以便基于规则的检查器提取），$y^*$ 是真实答案。实用的 \texttt{verify} 函数可以使用符号数学比较（如 SymPy）来处理等价形式。
 
 % For code problems, the accuracy reward is determined by passing test cases:
 对于代码问题，准确率奖励由通过测试用例决定：
@@ -660,7 +660,7 @@ R1 的一个关键设计选择是\textbf{不使用过程奖励模型（PRM）}�
 % To enforce the \texttt{<think>...</think>} structure:
 用于强制 \texttt{<think>...</think>} 结构：
 \begin{equation}
-    r_{\text{fmt}}(y) = \begin{cases} 1 & y \text{ 含有有效的 <think> 与 <answer> 标签} \\ 0 & \text{否则} \end{cases}
+    r_{\text{fmt}}(y) = \begin{cases} 1 & y \text{ places its reasoning inside <think> \ldots{} </think> tags} \\ 0 & \text{otherwise} \end{cases}
 \end{equation}
 
 \paragraph{组合奖励}
@@ -668,20 +668,21 @@ R1 的一个关键设计选择是\textbf{不使用过程奖励模型（PRM）}�
 
 \begin{equation}
     r(y, y^*) = r_{\text{acc}}(y, y^*) + \lambda_{\text{fmt}} \cdot r_{\text{fmt}}(y)
+\label{eq:r1_combined_reward}
 \end{equation}
-% with $\lambda_{\text{fmt}} = 0.1$ in the original implementation (small enough not to dominate, large enough to prevent format collapse).
-在原始实现中 $\lambda_{\text{fmt}} = 0.1$（足够小以不至于主导优化，足够大以防止格式崩塌）。
+%  with $\lambda_{\text{fmt}} = 1$ in R1, which adds the accuracy and format rewards with equal weight; implementations that want the format term to act only as a light constraint can use a smaller weight such as $0.1$.
+在 R1 中 $\lambda_{\text{fmt}} = 1$，准确率奖励与格式奖励等权相加；希望格式项只起轻约束的实现可以采用较小权重，例如 $0.1$。
 
 \begin{warningbox}[没有过程奖励模型]
-% A notable and surprising finding of R1 is that \textbf{no process reward model (PRM) is needed}. Despite the long reasoning chains, outcome-only rewards are sufficient for RL to discover high-quality reasoning strategies. The authors hypothesize that the verifiable nature of math/code rewards provides sufficient signal, and that PRMs introduce their own failure modes (reward hacking at the step level). This contrasts with the approach taken by OpenAI (Section~\ref{subsec:openai_o1}).
-R1 一个引人注目且令人意外的发现是：\textbf{不需要过程奖励模型（PRM）}。尽管推理链很长，仅靠结果奖励就足以让 RL 发现高质量的推理策略。作者推测，数学/代码奖励的可验证性提供了足够的信号，而 PRM 自身又会引入新的失效模式（步级别的奖励黑客）。这与 OpenAI 所采取的方法形成对比（见第~\ref{subsec:openai_o1} 节）。
+% A notable and surprising finding of R1 is that \textbf{no process reward model (PRM) is needed}. Despite the long reasoning chains, outcome-only rewards are sufficient for RL to discover high-quality reasoning strategies. The authors rely on rule-based rewards for verifiable math and code, and explain that they set PRMs aside because fine-grained steps are hard to define and to label as correct, and because a model-based PRM invites reward hacking and must be retrained, which complicates the pipeline. This contrasts with the approach OpenAI is believed to take (Section~\ref{subsec:openai_o1}).
+R1 一个引人注目且令人意外的发现是：\textbf{不需要过程奖励模型（PRM）}。尽管推理链很长，仅靠结果奖励就足以让 RL 发现高质量的推理策略。作者对可验证的数学与代码依赖基于规则的奖励，并解释他们搁置 PRM 的原因是：细粒度步骤难以定义且难以标注为正确，而基于模型的 PRM 会招致 reward hacking 且必须重新训练，从而使流水线复杂化。这与 OpenAI 据信采用的方法形成对比（第~\ref{subsec:openai_o1}~节）。
 \end{warningbox}
 
 \subsection{R1 中的 GRPO 公式}
 \label{subsubsec:grpo_r1_math}
 
-% GRPO~\cite{shao2024deepseekmath} is a policy gradient method that avoids training a separate value network by estimating advantages from a \emph{group} of sampled responses. For a question $q$, GRPO samples $G$ responses $\{y_1, y_2, \ldots, y_G\}$ from the current policy $\pi_\theta$ and computes advantages relative to the group mean.
-GRPO~\cite{shao2024deepseekmath} 是一种策略梯度方法，它通过对一\emph{组}采样回答估计优势，从而避免训练独立的价值网络。对于一个问题 $q$，GRPO 从当前 Policy $\pi_\theta$ 采样 $G$ 个回答 $\{y_1, y_2, \ldots, y_G\}$，并相对组均值计算优势。
+% GRPO~\cite{shao2024deepseekmath} is a policy gradient method that avoids training a separate value network by estimating advantages from a \emph{group} of sampled responses. For a question $q$, GRPO samples $G$ responses $\{y_1, y_2, \ldots, y_G\}$ from the old policy $\pi_{\theta_{\text{old}}}$ (the policy before the current update) and computes advantages relative to the group mean.
+GRPO~\cite{shao2024deepseekmath} 是一种策略梯度方法，它通过对一\emph{组}采样回答估计优势，从而避免训练独立的价值网络。对于问题 $q$，GRPO 从旧策略 $\pi_{\theta_{\text{old}}}$（当前更新之前的策略）采样 $G$ 个回答 $\{y_1, y_2, \ldots, y_G\}$，并计算相对于组均值的优势。
 
 \paragraph{分组采样与优势归一化}
 \label{group-sampling-and-advantage-normalization}
@@ -689,11 +690,11 @@ GRPO~\cite{shao2024deepseekmath} 是一种策略梯度方法，它通过对一\e
 % Given question $q$, sample $G$ outputs:
 给定问题 $q$，采样 $G$ 个输出：
 \begin{equation}
-    \{y_i\}_{i=1}^G \sim \pi_\theta(\cdot \mid q)
+    \{y_i\}_{i=1}^G \sim \pi_{\theta_{\text{old}}}(\cdot \mid q)
 \end{equation}
 
-% Compute rewards $\{r_i\}_{i=1}^G$ using the reward function from Eq.~[eq:r1\_combined\_reward]. The normalized advantage for response $i$ is:
-使用式~[eq:r1\_combined\_reward] 的奖励函数计算 Reward $\{r_i\}_{i=1}^G$。第 $i$ 个回答的归一化优势为：
+% Compute rewards $\{r_i\}_{i=1}^G$ using the reward function from Eq.~\eqref{eq:r1_combined_reward}. The normalized advantage for response $i$ is: 
+使用式~\eqref{eq:r1_combined_reward} 的奖励函数计算奖励 $\{r_i\}_{i=1}^G$。第 $i$ 个回答的归一化优势为：
 \begin{equation}
     \hat{A}_i = \frac{r_i - \mu_r}{\sigma_r + \epsilon}
 \end{equation}
@@ -707,7 +708,7 @@ GRPO~\cite{shao2024deepseekmath} 是一种策略梯度方法，它通过对一\e
 GRPO 目标对概率比做截断（与近端策略优化（Proximal Policy Optimization, PPO）相同），并对参考 Policy $\pi_{\text{ref}}$ 加上 KL 惩罚：
 
 \begin{multline}
-\mathcal{L}_{\text{GRPO}}(\theta) = -\mathbb{E}_{q \sim \mathcal{D},\, \{y_i\} \sim \pi_\theta(\cdot|q)} \Bigg[ \frac{1}{G} \sum_{i=1}^{G} \frac{1}{|y_i|} \sum_{t=1}^{|y_i|} \\
+\mathcal{L}_{\text{GRPO}}(\theta) = -\mathbb{E}_{q \sim \mathcal{D},\, \{y_i\} \sim \pi_{\theta_{\text{old}}}(\cdot|q)} \Bigg[ \frac{1}{G} \sum_{i=1}^{G} \frac{1}{|y_i|} \sum_{t=1}^{|y_i|} \\
 \min\!\left( \rho_{i,t}\, \hat{A}_i,\; \text{clip}(\rho_{i,t}, 1{-}\varepsilon, 1{+}\varepsilon)\, \hat{A}_i \right) - \beta\, \mathbb{D}_{\mathrm{KL}}\!\left[\pi_\theta \,\|\, \pi_{\text{ref}}\right] \Bigg]
 \label{eq:grpo_full}
 \end{multline}
@@ -717,13 +718,13 @@ GRPO 目标对概率比做截断（与近端策略优化（Proximal Policy Optim
 \begin{itemize}
   % \item $\rho_{i,t} = \dfrac{\pi_\theta(y_{i,t} \mid q, y_{i,<t})}{\pi_{\theta_{\text{old}}}(y_{i,t} \mid q, y_{i,<t})}$ is the per-token probability ratio
   \item $\rho_{i,t} = \dfrac{\pi_\theta(y_{i,t} \mid q, y_{i,<t})}{\pi_{\theta_{\text{old}}}(y_{i,t} \mid q, y_{i,<t})}$ 是逐 Token 的概率比
-  % \item $\varepsilon \in \{0.1, 0.2\}$ is the PPO clipping parameter
-  \item $\varepsilon \in \{0.1, 0.2\}$ 是 PPO 的截断参数
+%   \item $\varepsilon$ is the clipping parameter; PPO-style values are 0.1--0.2, but DeepSeek report a much larger clip ratio of 10 for R1's first RL stage (with the ratio written per response rather than per token)
+  \item $\varepsilon$ 是截断参数；PPO 风格的取值为 0.1--0.2，但 DeepSeek 报告 R1 第一个 RL 阶段使用了高达 10 的截断比（且比率按回答而非按 Token 书写）
   % \item $\beta > 0$ controls the KL penalty strength
   \item $\beta > 0$ 控制 KL 惩罚的强度
-  % \item $|y_i|$ is the length of response $i$ (length normalization prevents bias toward short responses)
+% \item $|y_i|$ is the length of response $i$ (the $1/|y_i|$ factor averages the per-token terms within each response, so long responses do not dominate the gradient)
   % 勘误（英文 v1.4 有误）：GRPO 的 1/|y_i| 主要消除显式的线性长度缩放（即回答长度对损失与梯度尺度的放大），并非防止偏向短回答。
-  \item $|y_i|$ 是第 $i$ 个回答的长度（长度归一化消除显式的线性长度缩放）
+  \item $|y_i|$ 是第 $i$ 个回答的长度（$1/|y_i|$ 因子对每条回答内的逐 token 项取平均，使长回答不主导梯度）
 \end{itemize}
 
 \paragraph{KL 惩罚的具体形式}
@@ -735,8 +736,8 @@ KL 散度项逐 Token 计算：
     \mathbb{D}_{\mathrm{KL}}\!\left[\pi_\theta \,\|\, \pi_{\text{ref}}\right] = \mathbb{E}_{y \sim \pi_\theta(\cdot|q)} \left[ \sum_{t=1}^{|y|} \log \frac{\pi_\theta(y_t \mid q, y_{<t})}{\pi_{\text{ref}}(y_t \mid q, y_{<t})} \right]
 \end{equation}
 
-% In practice, R1 uses an unbiased estimator of the KL that avoids computing $\pi_{\text{ref}}$ at every step by using the approximation:
-在实践中，R1 使用一种 KL 的无偏估计器，通过下列近似避免在每一步都计算 $\pi_{\text{ref}}$：
+% In practice, GRPO (in DeepSeekMath and R1) uses an unbiased estimator of the KL that needs only the probabilities of the sampled tokens under $\pi_\theta$ and $\pi_{\text{ref}}$ (no sum over the vocabulary), which DeepSeekMath evaluates per token as:
+在实践中，GRPO（在 DeepSeekMath 与 R1 中）使用一种 KL 的无偏估计器，它只需要采样 Token 在 $\pi_\theta$ 与 $\pi_{\text{ref}}$ 下的概率（无需对整个词表求和）；DeepSeekMath 按 Token 将其计算为：
 \begin{equation}
     \mathbb{D}_{\mathrm{KL}}\!\left[\pi_\theta \,\|\, \pi_{\text{ref}}\right] \approx \frac{\pi_{\text{ref}}(y_t \mid q, y_{<t})}{\pi_\theta(y_t \mid q, y_{<t})} - \log \frac{\pi_{\text{ref}}(y_t \mid q, y_{<t})}{\pi_\theta(y_t \mid q, y_{<t})} - 1
 \end{equation}
@@ -744,16 +745,16 @@ KL 散度项逐 Token 计算：
 该估计器恒为非负，且当 $\pi_\theta = \pi_{\text{ref}}$ 时为零。
 
 \begin{examplebox}[GRPO 实战：组大小与稳定性]
-% In R1’s training, $G = 8$ responses are sampled per question. This is a critical hyperparameter:
-在 R1 的训练中，每个问题采样 $G = 8$ 个回答。这是一个关键超参数：
+% In R1’s training, $G = 16$ responses are sampled per question. This is a critical hyperparameter:
+在 R1 的训练中，每个问题采样 $G = 16$ 个回答。这是一个关键超参数：
 
 \begin{itemize}
   % \item Too small ($G=2$): High variance in advantage estimates; training is noisy.
   \item 过小（$G=2$）：优势估计方差高，训练噪声大。
-  % \item Too large ($G=32$): Computational cost scales linearly; diminishing returns.
-  \item 过大（$G=32$）：计算成本线性增长，收益递减。
-  % \item $G=8$: Empirically found to balance variance reduction and compute cost.
-  \item $G=8$：经验上在方差缩减与计算成本之间取得平衡。
+  % \item Larger ($G=64$, as in DeepSeekMath): lower variance, but computational cost scales linearly, with diminishing returns.
+  \item 更大（$G=64$，如 DeepSeekMath）：方差更低，但计算成本线性增长、收益递减。
+  % \item $G=16$: the value DeepSeek reports for R1, a middle ground between variance reduction and compute cost.
+  \item $G=16$：DeepSeek 为 R1 报告的值，是方差缩减与计算成本之间的折中。
 \end{itemize}
 
 % The group sampling also provides a natural \textbf{curriculum signal}: as training progresses, the model’s average reward $\mu_r$ increases, and the variance $\sigma_r$ decreases. Problems where all $G$ responses are correct (or all wrong) contribute zero gradient, naturally focusing learning on problems at the frontier of the model’s capability.
@@ -789,20 +790,20 @@ R1 的一项重要实践贡献在于证明：\textbf{推理能力可以通过在
 \end{itemize}
 \end{keybox}
 
-% The distillation approach raises an important question about the nature of reasoning: is the small model truly ``reasoning,'' or is it pattern-matching on the surface form of reasoning chains? Empirically, distilled models show some generalization to novel problem types, suggesting genuine internalization of reasoning strategies rather than pure memorization.
-蒸馏路径引出了一个关于推理本质的重要问题：小模型究竟是真的在“推理”，还是只是在对推理链的表面形式进行模式匹配？经验上，蒸馏模型对新颖问题类型表现出一定的泛化能力，提示其确实在某种程度上内化了推理策略，而非纯粹的记忆。
+% The distillation approach raises an important question about the nature of reasoning: is the small model truly “reasoning,” or is it pattern-matching on the surface form of reasoning chains? DeepSeek report that the distilled models score well on held-out competition benchmarks, but such scores alone do not settle whether the small models internalize reasoning strategies or imitate their surface form.
+蒸馏路径引出了一个关于推理本质的重要问题：小模型究竟是真的在“推理”，还是只是在对推理链的表面形式进行模式匹配？DeepSeek 报告蒸馏模型在留出的竞赛基准上得分良好，但仅凭这些分数并不能判定小模型是内化了推理策略，还是模仿了其表面形式。
 
 \section{OpenAI o1/o3 系列}
 \label{subsec:openai_o1}
 
-% OpenAI’s o1~\cite{openai2024o1} (released September 2024) and subsequent o3/o4-mini~\cite{openai2025o3} models represent the commercial frontier of reasoning model development. While full technical details remain proprietary, the published system cards, technical reports, and empirical observations provide substantial insight into the methodology.
-OpenAI 的 o1~\cite{openai2024o1}（2024 年 9 月发布）以及后续的 o3/o4-mini~\cite{openai2025o3} 模型代表了推理模型开发的商业前沿。尽管完整的技术细节仍属专有，但已公开的系统卡（system card）、技术报告和实证观察为理解其方法论提供了充足的线索。
+% OpenAI’s o1~\cite{openai2024o1} (announced in September 2024 together with an early release, o1-preview) and subsequent o3/o4-mini~\cite{openai2025o3} models represent the commercial frontier of reasoning model development. While full technical details remain proprietary, the published system cards, technical reports, and empirical observations provide substantial insight into the methodology.
+OpenAI 的 o1~\cite{openai2024o1}（2024 年 9 月宣布，同时推出早期版本 o1-preview）以及后续的 o3/o4-mini~\cite{openai2025o3} 模型代表了推理模型开发的商业前沿。尽管完整的技术细节仍属专有，但已公开的系统卡（system card）、技术报告和实证观察为理解其方法论提供了大量洞见。
 
 \subsection{带隐藏推理 Token 的思维链 RL}
 \label{chain-of-thought-rl-with-hidden-reasoning-tokens}
 
-% The defining architectural choice of o1 is the use of \textbf{hidden reasoning tokens}: the model generates an internal chain-of-thought (called a ``reasoning trace'' or ``thinking tokens'') that is not shown to the user. Only the final answer is returned. This design has several implications:
-o1 最具标志性的架构选择是使用\textbf{隐藏推理 Token（hidden reasoning tokens）}：模型生成一段不向用户展示的内部思维链（称为“推理轨迹（reasoning trace）”或“思考 Token（thinking tokens）”）。最终只返回答案本身。这一设计具有若干意涵：
+% The defining architectural choice of o1 is the use of \textbf{hidden reasoning tokens}: the model generates an internal chain-of-thought (called a “reasoning trace” or “thinking tokens”) that is not shown to the user. Only the final answer is returned (ChatGPT shows a model-written summary of the reasoning, not the raw trace). This design has several implications:
+o1 最具标志性的架构选择是使用\textbf{隐藏推理 Token（hidden reasoning tokens）}：模型生成一段不向用户展示的内部思维链（称为“推理轨迹（reasoning trace）”或“思考 Token（thinking tokens）”）。最终只返回答案本身（ChatGPT 展示的是模型撰写的推理摘要，而不是原始轨迹）。这一设计有若干含义：
 
 \begin{itemize}
   % \item \textbf{No format constraints}: The hidden reasoning can use any format, including scratchpad notation, pseudocode, or even non-English reasoning.
@@ -813,8 +814,8 @@ o1 最具标志性的架构选择是使用\textbf{隐藏推理 Token（hidden re
   \item \textbf{专有保护}：推理过程不被暴露，防止直接模仿。
 \end{itemize}
 
-% The training procedure is described as ``training models to reason using RL,'' with the RL objective applied to the complete (hidden reasoning + final answer) sequence, rewarded only on the quality of the final answer.
-训练流程被描述为“使用 RL 训练模型进行推理”，其 RL 目标作用于完整的（隐藏推理 + 最终答案）序列，奖励仅基于最终答案的质量。
+% The training procedure is described as large-scale RL that teaches the model to use its chain of thought productively, with the RL objective applied to the complete (hidden reasoning + final answer) sequence; OpenAI has not disclosed how the reward is computed.
+训练过程被描述为大规模 RL：教会模型卓有成效地利用其思维链，RL 目标作用于完整的（隐藏推理 + 最终答案）序列；OpenAI 未披露奖励如何计算。
 
 \subsection{过程奖励模型与结果奖励模型}
 \label{process-reward-models-vs.-outcome-reward-models}
@@ -855,8 +856,8 @@ PRM 为推理链 $y = (s_1, s_2, \ldots, s_K)$ 中的每一个推理步骤 $s_k$
 \textbf{PRM} 提供稠密奖励以直接处理信用分配，但也引入了新的挑战：
 
 \begin{itemize}
-  % \item \textbf{Training data}: Step-level labels require human annotation or automated generation (Math-Shepherd, Section~\ref{subsubsec:prm_methods}).
-  \item \textbf{训练数据}：步骤级标签需要人工标注或自动化生成（Math-Shepherd，见 \ref{subsubsec:prm_methods} 节）。
+%   \item \textbf{Training data}: Step-level labels require human annotation or automated generation (Math-Shepherd~\cite{wang2024mathshepherd}, Section~\ref{subsubsec:prm_methods}).
+  \item \textbf{训练数据}：步骤级标签需要人工标注或自动化生成（Math-Shepherd~\cite{wang2024mathshepherd}，见第~\ref{subsubsec:prm_methods}~节）。
   % \item \textbf{Reward hacking}: Models can learn to produce steps that \emph{look} correct to the PRM without actually being correct.
   \item \textbf{奖励作弊}：模型可能学会产生在 PRM 眼中\emph{看起来}正确、但实际上并不正确的步骤。
   % \item \textbf{Distribution shift}: PRMs trained on one distribution of reasoning chains may not generalize to the novel chains produced by RL.
@@ -870,29 +871,29 @@ PRM 为推理链 $y = (s_1, s_2, \ldots, s_K)$ 中的每一个推理步骤 $s_k$
 \subsection{推理时计算扩展}
 \label{inference-time-compute-scaling}
 
-% The o1 technical report demonstrates a clear scaling law: \textbf{more thinking tokens monotonically improve performance} on hard reasoning tasks. This is operationalized through a ``thinking budget'' parameter that controls the maximum number of hidden reasoning tokens.
-o1 技术报告展示了一条清晰的扩展律：在困难推理任务上，\textbf{更多的思考 Token 单调地提升性能}。这通过一个控制隐藏推理 Token 数量上限的“思考预算（thinking budget）”参数得以实现。
+% OpenAI reports a clear scaling law: \textbf{more thinking tokens smoothly improve performance} on hard reasoning tasks, with AIME accuracy rising roughly linearly in the logarithm of test-time compute. In the API, this is exposed through a reasoning-effort setting (low, medium, high) together with a cap on completion tokens, which includes the hidden reasoning tokens.
+OpenAI 报告了一条清晰的扩展律：在困难推理任务上，\textbf{更多的思考 Token 能平滑地提升性能}，AIME 准确率大致随测试时算力的对数线性上升。在 API 中，这通过推理力度（reasoning-effort）设置（low、medium、high）以及一个包含隐藏推理 Token 的补全 Token 上限来体现。
 
-% Let $T$ be the thinking token budget. The empirical scaling law observed is approximately:
-设 $T$ 为思考 Token 预算。经验上观察到的扩展律近似为：
+% Let $T$ be the thinking token budget. A simple saturating form that fits such curves is:
+设 $T$ 为思考 Token 预算。一个能拟合这类曲线的简单饱和形式是：
 \begin{equation}
     \text{Pass@1}(T) \approx a - b \cdot T^{-c}
 \end{equation}
-% for constants $a, b, c > 0$, where $a$ represents the asymptotic accuracy ceiling and $c$ characterizes the rate of improvement. For AIME 2024, o1 with full thinking budget achieves $\sim$83\% accuracy, compared to $\sim$13\% for GPT-4o (which uses no extended thinking).
-其中 $a, b, c > 0$ 为常数，$a$ 表示渐近准确率上限，$c$ 刻画提升速率。在 AIME 2024 上，配备完整思考预算的 o1 达到约 83\% 的准确率，而未使用扩展思考的 GPT-4o 仅约 13\%。
+% for constants $a, b, c > 0$, where $a$ represents the asymptotic accuracy ceiling and $c$ characterizes the rate of improvement. For AIME 2024, o1 at its maximal test-time compute setting reaches 74.4\% pass@1 (83.3\% with consensus over 64 samples), compared to 9.3\% pass@1 (13.4\% consensus) for GPT-4o (which uses no extended thinking)~\cite{openai2024o1}.
+其中 $a, b, c > 0$ 为常数，$a$ 表示渐近准确率上限，$c$ 刻画提升速率。在 AIME 2024 上，o1 在最大测试时算力设置下达到 74.4\% pass@1（对 64 个样本取共识时为 83.3\%），而未使用扩展思考的 GPT-4o 为 9.3\% pass@1（共识 13.4\%）~\cite{openai2024o1}。
 
 \subsection{训练计算量与测试时计算量}
 \label{training-compute-vs.-test-time-compute}
 
-% A fundamental insight from the o1/o3 series is the \textbf{compute equivalence principle}: there exists a tradeoff curve between training compute $C_{\text{train}}$ and test-time compute $C_{\text{test}}$ such that points on the curve achieve similar performance:
-o1/o3 系列带来的一个根本性洞见是\textbf{计算等价原理（compute equivalence principle）}：训练计算量 $C_{\text{train}}$ 与测试时计算量 $C_{\text{test}}$ 之间存在一条权衡曲线，曲线上的各点能够达到相近的性能：
+% A useful way to read the o1/o3 results is as a \textbf{compute tradeoff}: one can picture a tradeoff curve between training compute $C_{\text{train}}$ and test-time compute $C_{\text{test}}$ such that points on the curve achieve similar performance:
+理解 o1/o3 结果的一种有用方式，是把它看作一种\textbf{算力权衡}：可以设想训练算力 $C_{\text{train}}$ 与测试时算力 $C_{\text{test}}$ 之间存在一条权衡曲线，曲线上的各点达到相近的性能：
 
 \begin{equation}
     \text{Performance}(C_{\text{train}}, C_{\text{test}}) = g\!\left(\alpha C_{\text{train}}^{p} + \beta C_{\text{test}}^{q}\right)
 \end{equation}
 
-% Empirically, $p \approx q$ for reasoning tasks, suggesting that training and test-time compute are roughly substitutable. This has profound implications for deployment: a smaller, cheaper model with extended thinking can match a larger model on hard problems, at the cost of higher latency.
-经验上，对于推理任务 $p \approx q$，这意味着训练计算量与测试时计算量大致可互相替代。这对部署有深远影响：一个更小、更便宜但拥有扩展思考能力的模型，可以在困难问题上匹敌更大的模型，代价是更高的延迟。
+% How substitutable the two are depends on problem difficulty. In FLOPs-matched experiments, Snell et al.~\cite{snell2024scaling} find that on problems where a smaller model already has a non-trivial success rate, test-time compute lets it outperform a model about 14 times larger, while on the hardest problems extra pretraining remains the better use of compute. For deployment, this means a smaller, cheaper model with extended thinking can match a larger model on many problems, at the cost of higher latency.
+两者在多大程度上可以相互替代，取决于问题难度。在按 FLOPs 匹配的实验中，Snell 等人~\cite{snell2024scaling} 发现：在小模型已有不可忽略成功率的题目上，测试时算力能让它胜过约 14 倍大的模型；而在最困难的题目上，额外的预训练仍是更划算的算力用法。对部署而言，这意味着更小、更便宜但具备扩展思考的模型可以在许多问题上媲美更大的模型，代价是更高的延迟。
 
 \subsection{o3 与 o4-mini 的架构洞察}
 \label{o3-and-o4-mini-architecture-insights}
@@ -901,10 +902,10 @@ o1/o3 系列带来的一个根本性洞见是\textbf{计算等价原理（comput
 尽管 o3 和 o4-mini 的细节大多仍属专有，但已经浮现出一些观察：
 
 \begin{itemize}
-  % \item \textbf{o3}: Substantially larger thinking budgets than o1; achieves near-human performance on ARC-AGI (87.5\% with high compute). Believed to use more sophisticated search strategies during inference.
-  \item \textbf{o3}：思考预算显著大于 o1；在 ARC-AGI 上达到接近人类的表现（高算力下 87.5\%）。据信在推理时使用了更复杂的搜索策略。
-  % \item \textbf{o4-mini}: Demonstrates that \emph{smaller} models with RL-trained reasoning can be highly competitive. Achieves 93\% on AIME 2025 with extended thinking, suggesting that model size is less important than reasoning capability for math.
-  \item \textbf{o4-mini}：证明了经过 RL 训练推理能力的\emph{更小}模型同样极具竞争力。在 AIME 2025 上配合扩展思考达到 93\%，表明在数学任务上模型规模的重要性不及推理能力。
+%   \item \textbf{o3}: Substantially larger thinking budgets than o1; achieves near-human performance on ARC-AGI-1~\cite{chollet2019measure} (87.5\% on the semi-private set for a pre-release configuration at very high compute)~\cite{arcprize2024o3}. ARC Prize speculate that it searches over chains of thought at test time; OpenAI has not confirmed this.
+  \item \textbf{o3}：思考预算显著大于 o1；在 ARC-AGI-1~\cite{chollet2019measure} 上达到接近人类的表现（一个发布前的配置在极高算力下于半私有集取得 87.5\%）~\cite{arcprize2024o3}。ARC Prize 推测它在测试时对思维链进行搜索；OpenAI 尚未确认这一点。
+%   \item \textbf{o4-mini}: Demonstrates that \emph{smaller} models with RL-trained reasoning can be highly competitive. OpenAI report it as the best-performing model they benchmarked on AIME 2024 and 2025 (and 99.5\% pass@1 on AIME 2025 when it can run a Python interpreter)~\cite{openai2025introducingo3}, suggesting that model size is less important than reasoning capability for math.
+  \item \textbf{o4-mini}：证明经 RL 训练推理能力的\emph{更小}模型极具竞争力。OpenAI 报告它是其在 AIME 2024 与 2025 上基准测试表现最好的模型（当能运行 Python 解释器时，AIME 2025 pass@1 达 99.5\%）~\cite{openai2025introducingo3}，表明对数学任务而言模型规模的重要性不及推理能力。
   % \item \textbf{Tool use}: o3/o4-mini integrate tool use (code execution, web search) into the reasoning process, allowing the model to verify intermediate steps programmatically.
   \item \textbf{工具调用（Tool Calling）}：o3/o4-mini 将工具调用（代码执行、网络搜索）集成到推理过程中，使模型能够以程序化方式验证中间步骤。
 \end{itemize}
@@ -912,33 +913,33 @@ o1/o3 系列带来的一个根本性洞见是\textbf{计算等价原理（comput
 \section{QwQ 与 Qwen 推理模型}
 \label{subsec:qwq_qwen}
 
-% Alibaba’s Qwen team has developed a series of reasoning models (QwQ-32B~\cite{qwen2024qwq}, Qwen3~\cite{qwen2025qwen3}) that represent the open-source frontier alongside DeepSeek-R1. Their approach differs in several key respects.
-阿里巴巴 Qwen 团队开发了一系列推理模型（QwQ-32B~\cite{qwen2024qwq}、Qwen3~\cite{qwen2025qwen3}），与 DeepSeek-R1 一同代表了开源前沿。其方法在若干关键方面有所不同。
+% Alibaba’s Qwen team has developed a series of reasoning models (QwQ-32B-Preview~\cite{qwen2024qwq}, QwQ-32B~\cite{qwen2025qwq32b}, Qwen3~\cite{qwen2025qwen3}) that represent the open-source frontier alongside DeepSeek-R1. Their approach differs in several key respects.
+阿里巴巴 Qwen 团队开发了一系列推理模型（QwQ-32B-Preview~\cite{qwen2024qwq}、QwQ-32B~\cite{qwen2025qwq32b}、Qwen3~\cite{qwen2025qwen3}），与 DeepSeek-R1 一同代表了开源前沿。其方法在若干关键方面有所不同。
 
 \subsection{多阶段 RL 流水线}
 \label{multi-stage-rl-pipeline}
 
-% The Qwen reasoning pipeline uses a more elaborate multi-stage approach:
-Qwen 的推理流水线采用了更精细的多阶段方法：
+% The Qwen3 technical report~\cite{qwen2025qwen3} describes a four-stage post-training pipeline for the flagship models:
+Qwen3 技术报告~\cite{qwen2025qwen3} 描述了旗舰模型采用的四阶段后训练流水线：
 
 \begin{enumerate}
-  % \item \textbf{Base pretraining}: Qwen2.5 base model with strong mathematical and coding capabilities
-  \item \textbf{基础预训练}：具备强大数学与编码能力的 Qwen2.5 基础模型
-  % \item \textbf{SFT on diverse reasoning}: Fine-tuning on a broad mixture of reasoning tasks (math, code, science, logic)
-  \item \textbf{多样推理任务上的 SFT}：在涵盖广泛推理任务（数学、代码、科学、逻辑）的混合数据上进行监督微调（Supervised Fine-Tuning, SFT）
-  % \item \textbf{Rejection sampling fine-tuning (RFT)}: Generate $N$ solutions per problem, keep correct ones, fine-tune
-  \item \textbf{拒绝采样微调（Rejection Sampling Fine-Tuning, RFT）}：对每个问题生成 $N$ 个解，保留正确的解，再进行微调
-  % \item \textbf{RL phase 1}: GRPO on math and code with verifiable rewards
-  \item \textbf{RL 第一阶段}：在数学和代码上使用可验证奖励的组相对策略优化（Group Relative Policy Optimization, GRPO）
-  % \item \textbf{RL phase 2}: Broader RL including instruction following and safety
-  \item \textbf{RL 第二阶段}：更广泛的 RL，包括指令遵循与安全
+  % \item \textbf{Long chain-of-thought cold start}: SFT on curated math, code, logic and STEM problems with verifiable answers, using reasoning traces generated by QwQ-32B and then filtered
+  \item \textbf{长思维链冷启动}：在精选的、答案可验证的数学、代码、逻辑与 STEM 问题上做 SFT，推理轨迹由 QwQ-32B 生成后再过滤
+  % \item \textbf{Reasoning RL}: GRPO on 3,995 query-verifier pairs that were not used during the cold start
+  \item \textbf{推理 RL}：在 3,995 个未用于冷启动的查询—验证器对上做 GRPO
+  % \item \textbf{Thinking mode fusion}: SFT on a mix of thinking data (obtained by rejection sampling from the stage-2 model) and non-thinking data, so a single model can answer with or without a reasoning trace
+  \item \textbf{思考模式融合}：在以思考数据（由第二阶段模型经拒绝采样得到）与非思考数据的混合上做 SFT，使单一模型既能带推理轨迹作答，也能不带推理轨迹作答
+  % \item \textbf{General RL}: broad RL over more than 20 tasks (instruction following, format adherence, preference alignment, agent and tool use), scored with rule-based and model-based rewards
+  \item \textbf{通用 RL}：在 20 多个任务（指令遵循、格式遵循、偏好对齐、Agent 与工具使用）上做广泛 RL，用基于规则与基于模型的奖励打分
 \end{enumerate}
+旗舰模型之外，较小的 Qwen3 模型跳过该流水线的大部分阶段，而是通过从旗舰模型进行强到弱蒸馏来训练。更早发布的 QwQ-32B~\cite{qwen2025qwq32b} 采用了一条更简单、基于冷启动检查点的配方：第一个 RL 阶段在数学和代码上训练，由答案准确率验证器与代码执行服务器给出奖励；第二个 RL 阶段再加入通用奖励模型和基于规则的验证器。
+
 
 \subsection{拒绝采样与 RL 的结合}
 \label{rejection-sampling-rl-combination}
 
-% A key innovation in the Qwen approach is the \textbf{iterative combination of rejection sampling and RL}:
-Qwen 方法的一项关键创新是\textbf{拒绝采样与 RL 的迭代结合}：
+% Rejection sampling appears in the Qwen3 pipeline as a data source between RL stages. A common generalization, which the Qwen reports do not describe in this exact form, is the \textbf{iterative combination of rejection sampling and RL}:
+拒绝采样在 Qwen3 流水线中作为 RL 阶段之间的数据来源出现。一个常见但 Qwen 报告并未以这种确切形式描述的推广，是\textbf{拒绝采样与 RL 的迭代结合}：
 
 \begin{enumerate}
   % \item \textbf{Initialize}: Policy $\pi_0$ from SFT model.
@@ -953,22 +954,22 @@ Qwen 方法的一项关键创新是\textbf{拒绝采样与 RL 的迭代结合}�
   \item \textbf{重复}步骤 2--4 共 $K$ 次迭代，得到最终 Policy $\pi_K$。
 \end{enumerate}
 
-% The rejection sampling step provides high-quality positive examples that anchor the policy, while RL explores beyond the current distribution. This combination is more stable than pure RL and more capable than pure SFT.
-拒绝采样步骤提供高质量的正样本来锚定 Policy，而 RL 则在当前分布之外进行探索。这种组合比纯 RL 更稳定，又比纯 SFT 更有能力。
+% The rejection sampling step provides high-quality positive examples that anchor the policy, while RL explores beyond the current distribution. This combination is designed to be more stable than pure RL and more capable than pure SFT.
+拒绝采样步骤提供高质量的正面示例来锚定策略，而 RL 则探索超出当前分布的答案。这种结合被设计得比纯 RL 更稳定、比纯 SFT 更有能力。
 
 \subsection{工具集成推理}
 \label{tool-integrated-reasoning}
 
-% QwQ-32B and Qwen3 models support \textbf{tool-integrated reasoning}: the model can invoke external tools (Python interpreter, search engine, calculator) during its reasoning chain. This is implemented via special tokens:
-QwQ-32B 与 Qwen3 模型支持\textbf{工具集成推理（tool-integrated reasoning）}：模型可以在其推理链中调用外部工具（Python 解释器、搜索引擎、计算器）。这通过特殊 Token 实现：
+% QwQ-32B and Qwen3 models support \textbf{tool-integrated reasoning}: the model can invoke external tools defined by the developer (for example a Python interpreter or a search API) during its reasoning chain. This is implemented via special tokens in the chat template:
+QwQ-32B 与 Qwen3 模型支持\textbf{工具集成推理（tool-integrated reasoning）}：模型可以在推理链中调用由开发者定义的外部工具（例如 Python 解释器或搜索 API）。这通过聊天模板中的特殊 Token 实现：
 
 \begin{lstlisting}[style=pythonstyle, caption={QwQ 中的工具集成推理格式}]
 <think>
 Let me solve this step by step.
-First, I'll compute the eigenvalues of the matrix.
+First, I will compute the eigenvalues of the matrix.
 
 <tool_call>
-{"name": "python", "arguments": {"code": "import numpy as np\nA = np.array([[2,1],[1,3]])\neigenvalues = np.linalg.eigvals(A)\nprint(eigenvalues)"}}
+{"name": "python", "arguments": {"code": "import numpy as np\nA = np.array([[2,1],[1,3]])\neigenvalues = np.linalg.eigvalsh(A)\nprint(eigenvalues)"}}
 </tool_call>
 
 <tool_response>
@@ -976,9 +977,9 @@ First, I'll compute the eigenvalues of the matrix.
 </tool_response>
 
 The eigenvalues are approximately 1.382 and 3.618.
-These are (5 +/- sqrt(5))/2, which are the golden ratio and its conjugate...
+These are (5 +/- sqrt(5))/2, i.e. 3 - phi and 2 + phi, where phi is the golden ratio...
 </think>
-<answer>The eigenvalues are (5 +/- sqrt(5))/2</answer>
+The eigenvalues are (5 +/- sqrt(5))/2.
 \end{lstlisting}
 
 % The RL training reward is computed on the final answer, but the model learns to use tools strategically because tool use improves the probability of reaching the correct answer.
@@ -990,8 +991,8 @@ RL 训练奖励基于最终答案计算，但模型会学会策略性地使用�
 \subsection{用于推理的蒙特卡洛树搜索}
 \label{subsubsec:mcts_reasoning}
 
-% Monte Carlo Tree Search (MCTS) provides a principled framework for reasoning as tree search. In the AlphaProof~\cite{alphaproof2024} and related systems, MCTS is applied over reasoning steps rather than game moves.
-蒙特卡洛树搜索（Monte Carlo Tree Search, MCTS）为将推理视作树搜索提供了一个有原则的框架。在 AlphaProof~\cite{alphaproof2024} 等相关系统中，MCTS 作用于推理步骤而非棋类走子。
+% Monte Carlo Tree Search (MCTS) provides a principled framework for reasoning as tree search. In the AlphaProof~\cite{alphaproof2024} and related systems, AlphaZero-style tree search is applied over reasoning steps (in AlphaProof, formal proof steps in Lean) rather than game moves.
+蒙特卡洛树搜索（Monte Carlo Tree Search, MCTS）为将推理视作树搜索提供了一个有原则的框架。在 AlphaProof~\cite{alphaproof2024} 等相关系统中，AlphaZero 风格的树搜索作用于推理步骤（在 AlphaProof 中是 Lean 中的形式化证明步骤），而不是棋类走子。
 
 \paragraph{状态与动作空间}
 \label{state-and-action-space}
@@ -1003,8 +1004,8 @@ RL 训练奖励基于最终答案计算，但模型会学会策略性地使用�
   \item \textbf{动作} $a$：下一个推理步骤（一句话或一段话）
   % \item \textbf{Terminal state}: A state containing a final answer
   \item \textbf{终止状态}：包含最终答案的状态
-  % \item \textbf{Reward}: $R(s_{\text{terminal}}) = r_{\text{acc}}$ (Eq.~[eq:r1\_accuracy\_reward])
-  \item \textbf{奖励}：$R(s_{\text{terminal}}) = r_{\text{acc}}$（见公式~[eq:r1\_accuracy\_reward]）
+%   \item \textbf{Reward}: $R(s_{\text{terminal}}) = r_{\text{acc}}$ (the accuracy reward of Section~\ref{reward-design-accuracy-and-format-rewards})
+  \item \textbf{奖励}：$R(s_{\text{terminal}}) = r_{\text{acc}}$（第~\ref{reward-design-accuracy-and-format-rewards}~节的准确率奖励）
 \end{itemize}
 
 \paragraph{部分解的价值函数}
@@ -1089,8 +1090,8 @@ PRM 的一个主要应用是 \textbf{Best-of-N 选择}：生成 $N$ 个候选解
     y^* = \arg\max_{y \in \{y_1, \ldots, y_N\}} R_{\text{PRM}}(q, y)
 \end{equation}
 
-% This is more effective than majority voting (which uses ORM) because PRM can distinguish between solutions that reach the same answer via different quality reasoning paths.
-这比（使用 ORM 的）多数投票更有效，因为 PRM 能够区分通过不同质量推理路径达到相同答案的解。
+% This can be more effective than majority voting (which uses no reward model at all) because a PRM can distinguish between solutions that reach the same answer via different quality reasoning paths.
+这可能比多数投票（完全不使用奖励模型）更有效，因为 PRM 能够区分通过不同质量推理路径达到同一答案的解。
 
 \subsection{结果奖励模型与多数投票}
 \label{outcome-reward-models-and-majority-voting}
@@ -1104,10 +1105,10 @@ PRM 的一个主要应用是 \textbf{Best-of-N 选择}：生成 $N$ 个候选解
     y^* = \arg\max_{a} \sum_{i=1}^{N} \mathbf{1}[y_i = a]
 \end{equation}
 
-% Under the assumption that each solution is independently correct with probability $p > 0.5$, the probability that majority voting is correct is:
-在每个解独立正确概率为 $p > 0.5$ 的假设下，多数投票正确的概率为：
+% Under the assumption that each solution is independently correct with probability $p > 0.5$ (and, for simplicity, that $N$ is odd and the answer is binary, correct or not), the probability that majority voting is correct is: 
+在假设每个解独立地以概率 $p > 0.5$ 正确（并且为简单起见，$N$ 为奇数、答案是二元的：正确或错误）时，多数投票正确的概率为：
 \begin{equation}
-    P(\text{majority correct}) = \sum_{k=\lceil N/2 \rceil}^{N} \binom{N}{k} p^k (1-p)^{N-k} \xrightarrow{N \to \infty} 1
+    P(\text{majority correct}) = \sum_{k=(N+1)/2}^{N} \binom{N}{k} p^k (1-p)^{N-k} \xrightarrow{N \to \infty} 1
 \end{equation}
 
 \paragraph{用 ORM 加权的多数投票}
@@ -1227,8 +1228,8 @@ RLVR 相对于基于人类反馈的强化学习（Reinforcement Learning from Hu
 \paragraph{Journey Learning 目标}
 \label{journey-learning-objective}
 
-% Given a trajectory $\tau = (s_0, a_0, s_1, a_1, \ldots, s_T)$ that may include backtracking:
-给定一条可能包含回溯的轨迹 $\tau = (s_0, a_0, s_1, a_1, \ldots, s_T)$：
+% Qin et al. fine-tune on long thought trajectories that include trial, error, reflection and backtracking, and report that 327 such samples improve accuracy on a 500-problem MATH test set~\cite{hendrycks2021math,lightman2023lets} by 8.0 to 8.4 points (for two base models) over training on shortcut solutions. A natural generalization, not part of their recipe, weights the steps of a trajectory $\tau = (s_0, a_0, s_1, a_1, \ldots, s_T)$ that may include backtracking: 
+Qin 等人在包含试错、错误、反思与回溯的长思考轨迹上微调，并报告在 500 题的 MATH 测试集~\cite{hendrycks2021math,lightman2023lets} 上，327 条此类样本（对两个基座模型）相比用捷径解训练可提高准确率 8.0 到 8.4 个点。一个自然的推广（并非其原始配方的一部分）是为可能包含回溯的轨迹 $\tau = (s_0, a_0, s_1, a_1, \ldots, s_T)$ 中的各步骤赋权：
 \begin{equation}
     \mathcal{L}_{\text{journey}}(\theta) = -\sum_{t=0}^{T} w_t \log \pi_\theta(a_t \mid s_t)
 \end{equation}
@@ -1259,10 +1260,10 @@ Quiet-STaR~\cite{zelikman2024quietstar} 将推理范式扩展到\textbf{每一�
     P(x_{t+1} \mid x_{\leq t}) = \mathbb{E}_{z_t \sim \pi_\theta(\cdot | x_{\leq t})} \left[ \pi_\theta(x_{t+1} \mid x_{\leq t}, z_t) \right]
 \end{equation}
 
-% In practice, this is approximated by mixing the predictions with and without the thought:
-在实践中，这通过混合带思考与不带思考的预测来近似：
+% In practice, this is approximated by mixing the log-probabilities (logits) with and without the thought, using a weight $\alpha$ produced by a learned mixing head: 
+在实践中，这通过混合带思考与不带思考的对数概率（logits）来近似，其中权重 $\alpha$ 由一个学习到的混合头产生：
 \begin{equation}
-    P(x_{t+1} \mid x_{\leq t}) = \alpha \cdot \pi_\theta(x_{t+1} \mid x_{\leq t}, z_t) + (1-\alpha) \cdot \pi_\theta(x_{t+1} \mid x_{\leq t})
+    \log P(x_{t+1} \mid x_{\leq t}) = \alpha \cdot \log \pi_\theta(x_{t+1} \mid x_{\leq t}, z_t) + (1-\alpha) \cdot \log \pi_\theta(x_{t+1} \mid x_{\leq t})
 \end{equation}
 
 \paragraph{使用 REINFORCE 训练}
@@ -1273,8 +1274,8 @@ Quiet-STaR~\cite{zelikman2024quietstar} 将推理范式扩展到\textbf{每一�
 \begin{equation}
     \nabla_\theta \mathcal{L}_{\text{QS}} = \mathbb{E}_{z_t} \left[ \nabla_\theta \log \pi_\theta(z_t \mid x_{\leq t}) \cdot \left( \log P(x_{t+1} \mid x_{\leq t}, z_t) - b_t \right) \right]
 \end{equation}
-% where $b_t$ is a baseline (e.g., the no-thought prediction $\log \pi_\theta(x_{t+1} \mid x_{\leq t})$).
-其中 $b_t$ 为基线（例如无思考预测 $\log \pi_\theta(x_{t+1} \mid x_{\leq t})$）。
+%  where $b_t$ is a baseline; Quiet-STaR uses the log of the average mixed prediction over all thoughts sampled at the same position, scores each thought by its effect on the next several true tokens rather than only $x_{t+1}$, and discards negative rewards.
+其中 $b_t$ 是基线；Quiet-STaR 使用同一位置采样的所有思考的平均混合预测的对数作为基线，按每个思考对接下来若干真实 Token（而不只是 $x_{t+1}$）的影响为其打分，并丢弃负奖励。
 
 \begin{warningbox}[Quiet-STaR 的计算代价]
 % Quiet-STaR increases inference cost by a factor of $L_z + 1$ where $L_z$ is the thought length, applied at \emph{every} token position. For a sequence of length $T$ with thoughts of length $L_z = 8$, this is a $9\times$ increase in compute. This makes Quiet-STaR impractical for long sequences without significant engineering optimizations (e.g., speculative decoding for thoughts, caching).
@@ -1284,8 +1285,8 @@ Quiet-STaR 将推理成本提升为 $L_z + 1$ 倍（$L_z$ 为思考长度），�
 \section{推理的扩展律}
 \label{subsec:reasoning_scaling}
 
-% Recent work~\cite{snell2024scaling, wu2024empirical} has established that test-time compute scales predictably with reasoning performance, extending the classical scaling laws~\cite{kaplan2020scaling} into the inference regime.
-近期工作~\cite{snell2024scaling, wu2024empirical} 已经证实测试时计算量与推理性能之间存在可预测的扩展关系，将经典扩展律~\cite{kaplan2020scaling} 延伸到了推理阶段。
+% Recent work~\cite{snell2024scaling,wu2024empirical} has established that reasoning performance scales predictably with test-time compute, extending the classical scaling laws~\cite{kaplan2020scaling} into the inference regime.
+近期工作~\cite{snell2024scaling,wu2024empirical} 已经确立：推理性能随测试时算力可预测地扩展，从而把经典缩放律~\cite{kaplan2020scaling} 延伸到了推理阶段。
 
 \subsection{训练计算量与测试时计算量的权衡}
 \label{training-compute-vs.-test-time-compute-tradeoff}
@@ -1293,8 +1294,8 @@ Quiet-STaR 将推理成本提升为 $L_z + 1$ 倍（$L_z$ 为思考长度），�
 % The fundamental scaling question for reasoning models is: \textbf{given a fixed total compute budget $C_{\text{total}} = C_{\text{train}} + N \cdot C_{\text{test}}$ (where $N$ is the number of queries), how should compute be allocated?}
 推理模型的根本性扩展问题是：\textbf{给定固定的总计算预算 $C_{\text{total}} = C_{\text{train}} + N \cdot C_{\text{test}}$（其中 $N$ 为查询数量），应如何分配计算？}
 
-% Let $\mathcal{A}(C_{\text{train}}, C_{\text{test}})$ denote the accuracy of a model trained with $C_{\text{train}}$ FLOPs and given $C_{\text{test}}$ inference FLOPs per query. Empirically:
-设 $\mathcal{A}(C_{\text{train}}, C_{\text{test}})$ 表示用 $C_{\text{train}}$ FLOPs 训练、每个查询给定 $C_{\text{test}}$ 推理 FLOPs 的模型准确率。经验上：
+% Let $\mathcal{A}(C_{\text{train}}, C_{\text{test}})$ denote the accuracy of a model trained with $C_{\text{train}}$ FLOPs and given $C_{\text{test}}$ inference FLOPs per query. As a stylized model, assume:
+设 $\mathcal{A}(C_{\text{train}}, C_{\text{test}})$ 表示以 $C_{\text{train}}$ FLOPs 训练、每个查询获得 $C_{\text{test}}$ 推理 FLOPs 的模型的准确率。作为一个风格化模型，假设：
 
 \begin{equation}
     \mathcal{A}(C_{\text{train}}, C_{\text{test}}) \approx 1 - \exp\!\left(-a \cdot C_{\text{train}}^{\alpha} \cdot C_{\text{test}}^{\beta}\right)
@@ -1306,8 +1307,8 @@ Quiet-STaR 将推理成本提升为 $L_z + 1$ 倍（$L_z$ 为思考长度），�
     \frac{\partial \mathcal{A}}{\partial C_{\text{train}}} = \frac{1}{N} \cdot \frac{\partial \mathcal{A}}{\partial C_{\text{test}}}
 \end{equation}
 
-% Intuitively: one FLOP of training benefits all $N$ queries, while one FLOP of test-time benefits only one query. At the optimum, the per-query marginal value of test-time compute is $N$ times larger than training compute (because training is amortized). Applying this to Eq.~[eq:reasoning\_scaling\_law] gives the optimal training compute fraction:
-直觉上：一个 FLOP 的训练计算惠及全部 $N$ 个查询，而一个 FLOP 的测试时计算只惠及单个查询。在最优点，测试时计算的单查询边际价值是训练计算的 $N$ 倍（因为训练成本被摊销）。将此应用于公式~[eq:reasoning\_scaling\_law] 可得到最优训练计算占比：
+% Intuitively: one FLOP of training benefits all $N$ queries, while one FLOP of test-time benefits only one query. At the optimum, the per-query marginal value of test-time compute is $N$ times larger than training compute (because training is amortized). Applying this to the accuracy model above gives the optimal training compute fraction: 
+直觉上：一 FLOP 的训练计算惠及全部 $N$ 个查询，而一 FLOP 的测试时计算只惠及一个查询。在最优点，测试时计算的单查询边际价值是训练计算的 $N$ 倍（因为训练成本被分摊）。将其代入上方的准确率模型，可得到最优训练算力占比：
 \begin{equation}
     \frac{C_{\text{train}}^*}{C_{\text{total}}} = \frac{\alpha}{\alpha + \beta}
 \end{equation}
@@ -1319,8 +1320,8 @@ Quiet-STaR 将推理成本提升为 $L_z + 1$ 倍（$L_z$ 为思考长度），�
 \label{when-to-invest-in-longer-chains-vs.-better-base-models}
 
 \begin{keybox}[推理链长度与模型容量]
-% The optimal reasoning chain length $L^*$ for a model of capacity $C$ on a problem of difficulty $D$ satisfies:
-对于容量为 $C$ 的模型在难度为 $D$ 的问题上，最优推理链长度 $L^*$ 满足：
+% As a heuristic, the optimal reasoning chain length $L^*$ for a model of capacity $C$ on a problem of difficulty $D$ can be modeled as: 
+作为一个启发式模型，容量为 $C$ 的模型在难度为 $D$ 的问题上的最优推理链长度 $L^*$ 可以建模为：
 \begin{equation}
     L^* \propto \frac{D}{C^{\gamma}}
 \end{equation}
@@ -1337,8 +1338,8 @@ Quiet-STaR 将推理成本提升为 $L_z + 1$ 倍（$L_z$ 为思考长度），�
 \end{itemize}
 \end{keybox}
 
-% The ``overthinking'' phenomenon---where models with very long reasoning chains perform \emph{worse} than those with moderate chains---has been empirically observed and is attributed to:
-“过度思考（overthinking）”现象——拥有极长推理链的模型反而比拥有适中推理链的模型表现\emph{更差}——已被经验观察到，归因于：
+% The “overthinking” phenomenon---where models with very long reasoning chains perform \emph{worse} than those with moderate chains---has been empirically observed~\cite{hassid2025dontoverthink} and is attributed to:
+“过度思考”现象——推理链很长的模型反而\emph{不如}推理链长度适中的模型——已被实证观察到~\cite{hassid2025dontoverthink}，其原因包括：
 
 \begin{itemize}
   % \item Accumulation of errors in long chains (error propagation)
@@ -1358,8 +1359,8 @@ Quiet-STaR 将推理成本提升为 $L_z + 1$ 倍（$L_z$ 为思考长度），�
     T_{\text{think}}^* = \arg\max_{T} \mathcal{A}(T, B - T)
 \end{equation}
 
-% Empirically, the optimal split is problem-dependent:
-经验上，最优划分是问题相关的：
+% The optimal split is problem-dependent; the following figures are illustrative, not measured values:
+最优划分取决于问题；以下数值仅作示意，并非实测值：
 
 \begin{itemize}
   % \item \textbf{Simple problems}: $T_{\text{think}}^* / B \approx 0.3$ (30\% thinking)
@@ -1378,14 +1379,14 @@ Quiet-STaR 将推理成本提升为 $L_z + 1$ 倍（$L_z$ 为思考长度），�
 
 \begin{table}[ht!]
 \centering\small
-\caption{推理模型训练方法对比。}
+\caption{推理模型训练方法对比。PRM 表示步骤级奖励或价值模型；ORM 表示结果级奖励，可以是学习得到的或基于规则的。}
 \noindent\begin{tabularx}{\linewidth}{@{}l Z{1} Z{1} Z{1} Z{1} Z{1} Z{1}@{}}
 \toprule
 \textbf{方法} & \textbf{PRM} & \textbf{ORM} & \textbf{MCTS} & \textbf{蒸馏} & \textbf{工具} & \textbf{开源} \\
 \midrule
-OpenAI o1/o3 & \checkmark{} & \checkmark{} & 未知 & -- & \checkmark{} & $\times$ \\
+OpenAI o1/o3 & 未知 & 未知 & 未知 & -- & \checkmark{} & $\times$ \\
 DeepSeek-R1 & $\times$ & \checkmark{} & $\times$ & \checkmark{} & $\times$ & \checkmark{} \\
-QwQ / Qwen3 & 部分 & \checkmark{} & $\times$ & $\times$ & \checkmark{} & \checkmark{} \\
+QwQ / Qwen3 & $\times$ & \checkmark{} & $\times$ & \checkmark{} & \checkmark{} & \checkmark{} \\
 AlphaProof & \checkmark{} & \checkmark{} & \checkmark{} & -- & \checkmark{} & $\times$ \\
 Math-Shepherd & \checkmark{} & \checkmark{} & $\times$ & -- & $\times$ & \checkmark{} \\
 STaR / Quiet-STaR & $\times$ & \checkmark{} & $\times$ & -- & $\times$ & \checkmark{} \\
@@ -1401,18 +1402,18 @@ STaR / Quiet-STaR & $\times$ & \checkmark{} & $\times$ & -- & $\times$ & \checkm
 训练时扩展定律（Chinchilla~\cite{hoffmann2022chinchilla}）已被充分理解：模型性能随算力、数据与参数可预测地提升。\textbf{推理时算力扩展}则是新的前沿——这个实证发现表明，在\emph{测试时}投入更多计算（更长的推理链、更多的搜索、迭代式精化）可以解决更大的 base 模型也解决不了的问题。
 
 \begin{keybox}[核心发现：把测试时算力当作一条扩展轴]
-% \textbf{Snell et al.\ (2024)}~\cite{snell2024scaling} established that test-time compute can be more effective than scaling model parameters for hard reasoning tasks:
-\textbf{Snell 等人（2024）}~\cite{snell2024scaling} 证明：对于困难的推理任务，测试时算力可以比扩展模型参数更有效：
+% \textbf{Snell et al.}~\cite{snell2024scaling} established that test-time compute can be more effective than scaling model parameters on easy and intermediate questions, though not on the hardest ones:
+\textbf{Snell 等人}~\cite{snell2024scaling} 证明：在容易和中等难度的问题上，测试时算力可以比扩展模型参数更有效，但在最困难的问题上并非如此：
 \begin{itemize}
-  % \item Performance improves \textbf{log-linearly} with inference tokens: $\text{acc} \approx a \cdot \log(\text{tokens}) + b$.
-  \item 性能随推理 token 数\textbf{对数线性}提升：$\text{acc} \approx a \cdot \log(\text{tokens}) + b$。
-  % \item There exist \textbf{task-specific optimal token budgets} beyond which returns diminish sharply.
-  \item 存在\textbf{任务特定的最优 token 预算}，超过之后收益急剧递减。
-  % \item A smaller model with $k\times$ more inference compute can match a larger model trained with $k\times$ more parameters---at lower serving cost for rare hard queries.
-  \item 一个推理算力多 $k\times$ 的小模型可以匹敌训练参数多 $k\times$ 的大模型——而且对罕见的困难查询，服务成本更低。
+%   \item The best test-time strategy (sequential revision versus parallel search against a process verifier) depends on question difficulty, and a \textbf{compute-optimal} strategy that adapts per question is more than $4\times$ more efficient than best-of-N.
+  \item 最佳测试时策略（顺序修订，还是针对过程验证器的并行搜索）取决于问题难度；按问题自适应调整的\textbf{算力最优（compute-optimal）}策略比 best-of-N 的效率高 4$\times$ 以上。
+%   \item Returns to extra test-time compute differ by difficulty and flatten as the budget grows.
+  \item 额外测试时算力的回报因难度而异，并随预算增长而趋于平缓。
+%   \item In a FLOPs-matched comparison, a smaller model with extra test-time compute can outperform a $14\times$ larger model on questions where the small model already has a non-trivial success rate; on the hardest questions, additional pretraining remains more effective.
+  \item 在按 FLOPs 匹配的比较中，一个已有不可忽略成功率的小模型借助额外测试时算力，可以在这些问题上胜过一个 14$\times$ 大的模型；在最困难的问题上，额外预训练仍然更有效。
 \end{itemize}
-% Empirical landmark: \textbf{o3} achieved \textbf{45.1\% on ARC-AGI} (a benchmark designed to resist pattern matching) by scaling inference-time search, far exceeding what model size alone could achieve.
-实证里程碑：\textbf{o3} 通过扩展推理时搜索，在 ARC-AGI（一个专门设计来抵抗模式匹配的基准）上取得 \textbf{45.1\%}，远远超出仅靠模型规模所能达到的水平。
+% Empirical landmark: \textbf{o3}, in a pre-release configuration, achieved \textbf{75.7\% on the semi-private ARC-AGI-1 evaluation} (a benchmark designed to resist pattern matching) within the public compute limit, and 87.5\% in a configuration that used about $172\times$ more test-time compute~\cite{arcprize2024o3}, far exceeding earlier models.
+实证里程碑：\textbf{o3} 在一个发布前配置中，于公开算力限制内在\textbf{半私有 ARC-AGI-1 评估上取得 75.7\%}（该基准专门设计来抵抗模式匹配），而在使用约 172$\times$ 更多测试时算力的配置中达到 87.5\%~\cite{arcprize2024o3}，远超早先的模型。
 \end{keybox}
 
 % \subsection{The Overthinking Problem}
@@ -1423,8 +1424,8 @@ STaR / Quiet-STaR & $\times$ & \checkmark{} & $\times$ & -- & $\times$ & \checkm
 推理时扩展引入了一个关键的失败模式：\textbf{过度思考（overthinking）}。被训练生成长思维链的推理模型即使在答案显而易见时也会继续生成 token，浪费算力，有时还会因引入虚假的推理步骤而降低准确率。
 
 \begin{warningbox}[过度思考：何时更多 token 反而有害]
-% Reasoning models exhibit a characteristic \textbf{U-shaped accuracy curve} as a function of token budget on easy problems:
-在简单问题上，推理模型的准确率随 token 预算呈现出一条典型的\textbf{U 形曲线}：
+% Reasoning models exhibit a characteristic \textbf{inverted-U-shaped accuracy curve} as a function of token budget on easy problems:
+推理模型在简单问题上会随 Token 预算呈现出一条特征性的\textbf{倒 U 形准确率曲线}：
 \begin{enumerate}
   % \item Short chains: insufficient reasoning, low accuracy.
   \item 短链：推理不足，准确率低。
@@ -1444,14 +1445,14 @@ STaR / Quiet-STaR & $\times$ & \checkmark{} & $\times$ & -- & $\times$ & \checkm
 % Several approaches address the compute-quality trade-off in inference-time scaling:
 有几种方法应对推理时扩展中的算力—质量权衡：
 \begin{itemize}
-  % \item \textbf{Sketch-of-Thought}: Generate a compressed reasoning sketch before the full chain. Achieves \textbf{84\% token reduction} with minimal accuracy loss by separating planning from execution in the reasoning trace.
-  \item \textbf{思维草图（Sketch-of-Thought）}：在完整推理链之前先生成压缩的推理草图。通过在推理轨迹中把规划与执行分离，实现\textbf{84\% 的 token 削减}，准确率损失极小。
-  % \item \textbf{Budget-aware prompting}: Explicitly instruct the model with a token budget (``solve this in under 200 tokens''). Halves inference costs on benchmarks where problems have known difficulty.
-  \item \textbf{预算感知提示（budget-aware prompting）}：显式地给模型下达 token 预算指令（“用 200 个 token 以内解决”）。在问题难度已知的基准上，推理成本减半。
-  % \item \textbf{Shorter chains boost accuracy}: On some tasks, enforcing shorter reasoning chains improves accuracy by \textbf{34.5\%}---the model is forced to be more direct and avoids overthinking spirals.
-  \item \textbf{更短的链反而提升准确率}：在某些任务上，强制更短的推理链能把准确率提升 \textbf{34.5\%}——模型被迫更加直接，避开过度思考的螺旋。
-  % \item \textbf{Adaptive depth}: OpenAI's \texttt{reasoning\_effort} parameter (low/medium/high) routes queries to different token budgets based on estimated difficulty, providing a practical API for compute-quality trade-offs.
-  \item \textbf{自适应深度}：OpenAI 的 \texttt{reasoning\_effort} 参数（low/medium/high）根据估计难度把查询路由到不同的 token 预算，为算力—质量权衡提供了实用 API。
+%   \item \textbf{Sketch-of-Thought}~\cite{aytes2025sketchofthought}: Prompt the model to reason in compact, cognitively inspired sketches (concept chains, chunked symbolic notation, expert shorthand), with a lightweight router picking the style per query. Achieves \textbf{up to 84\% token reduction} with minimal accuracy loss.
+  \item \textbf{思维草图（Sketch-of-Thought）}~\cite{aytes2025sketchofthought}：提示模型用紧凑、受认知科学启发的草图来推理（概念链、分块符号记法、专家速记），并由一个轻量路由按查询选择风格。可实现\textbf{最多 84\% 的 Token 削减}，准确率损失极小。
+%   \item \textbf{Budget-aware prompting}: Explicitly instruct the model with a token budget (``solve this in under 200 tokens''). With a budget estimated per problem, the TALE method~\cite{han2024tale} cuts output tokens to about a third and cost to about 41\% of vanilla chain-of-thought, at a small accuracy cost (81.0\% versus 83.8\%).
+  \item \textbf{预算感知提示（budget-aware prompting）}：明确以 Token 预算指示模型（“在 200 个 Token 内解决”）。当按问题估计预算时，TALE 方法~\cite{han2024tale} 把输出 Token 减到约三分之一，成本降至普通思维链的约 41\%，准确率仅小幅下降（81.0\% 对 83.8\%）。
+%   \item \textbf{Shorter chains boost accuracy}: Among several chains sampled for the same question, the shortest can be up to \textbf{34.5\%} more accurate than the longest~\cite{hassid2025dontoverthink}, so preferring shorter chains in parallel sampling helps the model avoid overthinking spirals.
+  \item \textbf{更短的链反而提升准确率}：对同一问题采样的若干条链中，最短的链准确率可比最长的高出最多 \textbf{34.5\%}~\cite{hassid2025dontoverthink}，因此在并行采样中偏好较短链有助于模型避免过度思考的螺旋。
+%   \item \textbf{Adaptive depth}: OpenAI's \texttt{reasoning\_effort} parameter (levels such as low, medium and high; the available values depend on the model) lets the developer guide how much the model reasons on a request, and so how many reasoning tokens it tends to spend, providing a practical API for compute-quality trade-offs.
+  \item \textbf{自适应深度}：OpenAI 的 \texttt{reasoning\_effort} 参数（low、medium、high 等级别；可用取值取决于模型）让开发者控制模型为一次请求推理多少，从而倾向于花费多少推理 Token，为算力—质量权衡提供了实用 API。
 \end{itemize}
 
 % \subsection{Connection to RL: Inference Compute as MDP Horizon}
@@ -1482,10 +1483,10 @@ STaR / Quiet-STaR & $\times$ & \checkmark{} & $\times$ & -- & $\times$ & \checkm
 % A growing body of evidence challenges the assumption that chain-of-thought \emph{is} the reasoning:
 越来越多的证据挑战“思维链\emph{就是}推理本身”这一假设：
 \begin{itemize}
-  % \item \textbf{Reasoning Beyond Chain-of-Thought}~\cite{reasoning_latent2025}: Using Sparse Autoencoders to probe internal representations, this work identifies reasoning-specific features that activate \emph{before} the corresponding tokens are generated---suggesting the model ``knows the answer'' before writing the chain.
-  \item \textbf{超越思维链的推理（Reasoning Beyond Chain-of-Thought）}~\cite{reasoning_latent2025}：这项工作用稀疏自编码器（Sparse Autoencoder）探针检查内部表征，识别出在相应 token 生成\emph{之前}就被激活的推理专用特征——暗示模型在写下思维链之前就已经“知道答案”。
-  % \item \textbf{Thinking to Recall}~\cite{thinking_recall2026} (Google, COLM 2026): Demonstrates that generating a reasoning trace unlocks parametric knowledge that is otherwise effectively unreachable via direct prompting---but the trace itself may be a \emph{scaffold} rather than the computation.
-  \item \textbf{思考以回忆（Thinking to Recall）}~\cite{thinking_recall2026}（Google，COLM 2026）：证明生成推理轨迹能够解锁那些直接提示几乎无法触及的参数化知识——但轨迹本身可能只是\emph{脚手架}，而非计算本身。
+%   \item \textbf{Latent feature interventions}~\cite{reasoning_latent2025}: Using Sparse Autoencoders to probe internal representations, He et al. identify a small set of features tied to step-by-step reasoning. Steering these features induces reasoning behavior without any chain-of-thought prompt, with accuracy close to that of explicit prompting, while suppressing them impairs prompted chain-of-thought. Reasoning is thus partly controlled by latent directions rather than by the prompt text alone.
+  \item \textbf{潜在特征干预}~\cite{reasoning_latent2025}：He 等人使用稀疏自编码器探测内部表征，识别出与逐步推理相关的一小组特征。引导这些特征可以在没有任何思维链 Prompt 的情况下诱导出推理行为，准确率接近显式提示；抑制它们则会损害被提示的思维链。因此推理部分地由潜在方向控制，而不仅仅由 Prompt 文本控制。
+%   \item \textbf{Thinking to Recall}~\cite{thinking_recall2026}: Demonstrates that generating a reasoning trace unlocks parametric knowledge on simple single-hop factual questions that is otherwise hard to reach via direct prompting. Gekhman et al. attribute part of the gain to extra computation that does not depend on the trace content (a computational buffer) and part to self-generated related facts (factual priming), and find that hallucinated intermediate facts raise the chance of a hallucinated answer; the trace itself may partly be a \emph{scaffold} rather than the computation.
+  \item \textbf{Thinking to Recall}~\cite{thinking_recall2026}：证明生成推理轨迹能在简单的单跳事实问题上解锁参数化知识，而这些问题通过直接提示通常很难触及。Gekhman 等人把收益的一部分归因于不依赖轨迹内容的额外计算（计算缓冲），另一部分归因于自生成的相关事实（事实启动），并发现中间步骤的幻觉会增加最终答案幻觉的几率；轨迹本身可能部分只是\emph{脚手架}，而非计算。
 \end{itemize}
 
 \begin{intuitionbox}[把思维链视为通信协议]
@@ -1517,16 +1518,16 @@ STaR / Quiet-STaR & $\times$ & \checkmark{} & $\times$ & -- & $\times$ & \checkm
 \subsection{训练目标}
 \label{subsec:opsd-objective}
 
-% Let $\pi_\theta$ denote the student policy (the model given only the question) and $\pi_\theta^+$ denote the teacher policy (the same model conditioned on privileged context such as a verified answer). For a trajectory $x = (x_1, \ldots, x_T)$ sampled from the student, the OPSD loss minimizes the per-token reverse KL divergence:
-令 $\pi_\theta$ 表示学生策略（只给定问题的模型），$\pi_\theta^+$ 表示教师策略（以特权上下文如已验证答案为条件的同一个模型）。对于从学生中采样的轨迹 $x = (x_1, \ldots, x_T)$，OPSD 损失最小化逐 token 的反向 KL 散度：
+% Let $\pi_\theta$ denote the student policy (the model given only the question) and $\pi_\theta^+$ denote the teacher policy (the same model conditioned on privileged context such as a verified answer). For a trajectory $x = (x_1, \ldots, x_T)$ sampled from the student, the OPSD loss minimizes a per-token divergence $D$ between the two full next-token distributions (the authors compare forward KL, reverse KL and JSD and find forward KL works best; the teacher is kept fixed at the initial policy):
+令 $\pi_\theta$ 表示学生策略（只给定问题的模型），$\pi_\theta^+$ 表示教师策略（以已验证答案等特权上下文为条件的同一个模型）。对于从学生中采样的轨迹 $x = (x_1, \ldots, x_T)$，OPSD 损失最小化两个完整下一 Token 分布之间的逐 Token 散度 $D$（作者比较前向 KL、反向 KL 与 JSD，发现前向 KL 效果最好；教师保持固定在初始策略）：
 \[
-\mathcal{L}_{\text{OPSD}}(\theta) = \mathbb{E}_{x \sim \pi_\theta}\left[\sum_{t=1}^{T} \text{KL}\!\left(\pi_\theta(\cdot \mid x_{<t}) \;\|\; \pi_\theta^+(\cdot \mid x_{<t})\right)\right]
+\mathcal{L}_{\text{OPSD}}(\theta) = \mathbb{E}_{x \sim \pi_\theta}\left[\sum_{t=1}^{T} D\!\left(\pi_\theta^+(\cdot \mid x_{<t}) \;\|\; \pi_\theta(\cdot \mid x_{<t})\right)\right]
 \]
 
-% In practice, this simplifies to the difference in log-probabilities evaluated on the sampled tokens:
-在实践中，这简化为在采样 token 上评估的对数概率之差：
+% A cheaper alternative uses only the sampled tokens, which gives a reverse-KL signal on the actions the student actually took; the authors find it weaker than full-vocabulary distillation:
+一种更廉价的替代方案只使用被采样的 Token，这对学生实际采取的动作给出反向 KL 信号；作者发现它弱于全词表蒸馏：
 \[
-\mathcal{L}_{\text{OPSD}}(\theta) \approx \mathbb{E}_{x \sim \pi_\theta}\left[\sum_{t=1}^{T} \log \pi_\theta(x_t \mid x_{<t}) - \log \pi_\theta^+(x_t \mid x_{<t})\right]
+\mathcal{L}_{\text{OPSD}}^{\text{tok}}(\theta) = \mathbb{E}_{x \sim \pi_\theta}\left[\sum_{t=1}^{T} \log \pi_\theta(x_t \mid x_{<t}) - \log \pi_\theta^+(x_t \mid x_{<t})\right]
 \]
 
 % The teacher's log-probabilities require only a single forward pass (no gradient computation), making the approach significantly cheaper than running a separate reward model or performing full RL rollouts with delayed rewards.
@@ -1539,12 +1540,12 @@ STaR / Quiet-STaR & $\times$ & \checkmark{} & $\times$ & -- & $\times$ & \checkm
 % The information-theoretic argument is compelling: RL teaches $O(1)$ bits per episode (the scalar reward), while token-level distillation teaches $O(T)$ bits per episode. This translates directly into training efficiency:
 信息论上的论证很有说服力：RL 每回合只教 $O(1)$ 比特（标量奖励），而 token 级蒸馏每回合教 $O(T)$ 比特。这直接转化为训练效率：
 \begin{itemize}
-  % \item \textbf{Qwen3 results}: The Qwen3 technical report reports that on-policy distillation achieves 74.4\% on AIME'24 at \textbf{one-tenth the GPU-hours} of their RL pipeline (1,800 vs.\ 17,920 GPU-hours), while exceeding RL's 67.6\%.
-  \item \textbf{Qwen3 结果}：Qwen3 技术报告称，同策略蒸馏以 RL 流水线\textbf{十分之一的 GPU 时长}（1,800 vs.\ 17,920 GPU 小时）在 AIME'24 上达到 74.4\%，同时超过了 RL 的 67.6\%。
-  % \item \textbf{Step efficiency}: Empirical comparisons show OPSD reaching equivalent reasoning performance in 7--10$\times$ fewer gradient steps than GRPO, corresponding to 50--100$\times$ compute savings when accounting for shorter required context lengths and smaller batch sizes.
-  \item \textbf{步数效率}：实证对比显示，OPSD 用比 GRPO 少 7--10$\times$ 的梯度步数就能达到同等的推理性能；考虑到所需上下文长度更短、批大小更小，对应 50--100$\times$ 的算力节省。
-  % \item \textbf{Data reuse}: Unlike RL, which memorizes final answers when trained on repeated prompts, OPSD learns to approximate the teacher's full distribution via reverse KL, enabling effective multi-epoch training on small prompt sets.
-  \item \textbf{数据复用}：与在重复提示上训练时会记住最终答案的 RL 不同，OPSD 通过反向 KL 学习逼近教师的完整分布，从而可以在小提示集上进行有效的多轮训练。
+  % \item \textbf{Qwen3 results}: The Qwen3 technical report~\cite{qwen2025qwen3} reports that on-policy distillation of Qwen3-8B from larger Qwen3 teachers (not self-distillation) achieves 74.4\% on AIME'24 at \textbf{one-tenth the GPU-hours} of their RL pipeline (1,800 vs.\ 17,920 GPU-hours), while exceeding RL's 67.6\%.
+  \item \textbf{Qwen3 结果}：Qwen3 技术报告~\cite{qwen2025qwen3} 报告，将 Qwen3-8B 从更大的 Qwen3 教师模型进行同策略蒸馏（并非自蒸馏），以 RL 流水线\textbf{十分之一的 GPU 时长}（1,800 对 17,920 GPU 小时）在 AIME'24 上达到 74.4\%，同时超过 RL 的 67.6\%。
+  % \item \textbf{Step efficiency}: Lu and Thinking Machines~\cite{lu2025onpolicydistillation} report that on-policy distillation from an RL-trained teacher reaches equivalent reasoning performance in 7--10$\times$ fewer gradient steps than RL, corresponding to 50--100$\times$ compute savings when accounting for shorter required context lengths and smaller batch sizes.
+  \item \textbf{步数效率}：Lu 与 Thinking Machines~\cite{lu2025onpolicydistillation} 报告，从经 RL 训练的教师进行同策略蒸馏，只需比 RL 少 7--10$\times$ 的梯度步数即可达到同等的推理性能；考虑到所需上下文长度更短、批大小更小，相当于 50--100$\times$ 的算力节省。
+  % \item \textbf{Data reuse}: Unlike RL, which often memorizes final answers when trained on repeated prompts, on-policy distillation learns to approximate the teacher's full distribution via reverse KL, enabling effective multi-epoch training on small prompt sets, according to the same report.
+  \item \textbf{数据复用}：据同一报告，RL 在重复 Prompt 上训练时往往会记住最终答案，而同策略蒸馏通过反向 KL 学习逼近教师的完整分布，从而能够在小规模 Prompt 集上进行有效的多轮训练。
 \end{itemize}
 
 % \subsection{Failure Modes and Mitigations}
@@ -1589,13 +1590,13 @@ OPSD 在后训练流水线中占据一个特定的生态位：
 \label{fig:opsd-pipeline}
 \end{figure}
 
-% The practical pipeline emerging in frontier labs is: (1)~SFT on teacher-generated reasoning traces to initialize the policy within the correct distribution; (2)~OPSD to cheaply recover or refine reasoning capabilities with dense supervision; (3)~RL for the final push on hard problems where OPSD's teacher signal becomes unreliable (the teacher itself cannot solve them).
-前沿实验室中浮现的实用流水线是：(1)~在教师生成的推理轨迹上做 SFT，把策略初始化到正确的分布中；(2)~用 OPSD 以密集监督低成本地恢复或精化推理能力；(3)~在 OPSD 的教师信号变得不可靠（教师自己也解不出）的难题上，用 RL 做最后的冲刺。
+% One pipeline consistent with these results is: (1)~SFT on teacher-generated reasoning traces to initialize the policy within the correct distribution; (2)~OPSD to cheaply recover or refine reasoning capabilities with dense supervision; (3)~RL for the final push on hard problems where OPSD's teacher signal becomes unreliable (the teacher itself cannot solve them).
+与这些结果一致的一条流水线是：(1)~在教师生成的推理轨迹上做 SFT，把策略初始化到正确的分布中；(2)~用 OPSD 以密集监督低成本地恢复或精炼推理能力；(3)~在 OPSD 的教师信号变得不可靠（教师自己也解不出）的难题上，用 RL 做最后的冲刺。
 
 \begin{intuitionbox}[何时用 OPSD，何时用 RL]
 \begin{itemize}
-  % \item \textbf{Use OPSD}: When the teacher (or the model itself with privileged context) reliably solves the target tasks; when compute budget is limited; when you need to recover reasoning behavior after domain-specific fine-tuning; for continual learning where RL's sparsity causes catastrophic forgetting.
-  \item \textbf{用 OPSD}：当教师（或带特权上下文的模型自身）能可靠解决目标任务时；当算力预算有限时；当需要在特定领域微调后恢复推理行为时；以及当 RL 的稀疏性会导致灾难性遗忘的持续学习场景。
+%   \item \textbf{Use OPSD}: When the teacher (or the model itself with privileged context) reliably solves the target tasks; when compute budget is limited; when you need to recover reasoning behavior after domain-specific fine-tuning; for continual learning, where fine-tuning on new domain data erodes earlier behavior and on-policy distillation can restore it.
+  \item \textbf{用 OPSD}：当教师（或带特权上下文的模型自身）能可靠解决目标任务时；当算力预算有限时；当需要在特定领域微调后恢复推理行为时；以及持续学习中，在新领域数据上微调会侵蚀既有行为，而同策略蒸馏可以将其恢复。
   % \item \textbf{Use RL}: When pushing beyond the teacher's capability ceiling; when exploring novel reasoning strategies that don't exist in any teacher distribution; when verifiable rewards are cheap (code execution, math verification).
   \item \textbf{用 RL}：当需要突破教师的能力天花板时；当要探索任何教师分布中都不存在的新颖推理策略时；当可验证奖励很廉价时（代码执行、数学验证）。
   % \item \textbf{Use both}: OPSD first to cheaply reach the teacher's level, then RL to push beyond it.
@@ -1612,14 +1613,14 @@ RL 用于推理模型的领域进展极为迅速。已经浮现出若干关键�
 \begin{enumerate}
   % \item \textbf{Verifiable rewards are sufficient}: For domains with ground-truth verification (math, code), outcome-only rewards are sufficient for RL to discover sophisticated reasoning strategies, without requiring process reward models.
   \item \textbf{可验证奖励已经足够}：对于具备真值验证的领域（数学、代码），仅靠结果奖励就足以让 RL 发现复杂的推理策略，无需过程奖励模型。
-  % \item \textbf{Test-time compute is a new axis}: Reasoning models introduce a new dimension of scaling---inference compute---that is roughly substitutable with training compute for hard reasoning tasks.
-  \item \textbf{测试时计算是一个新维度}：推理模型引入了新的扩展维度——推理计算——在困难推理任务上它与训练计算大致可互相替代。
+%   \item \textbf{Test-time compute is a new axis}: Reasoning models introduce a new dimension of scaling---inference compute---that can partly substitute for training compute on easy and intermediate problems, though not on the hardest ones.
+  \item \textbf{测试时计算是一个新维度}：推理模型引入了新的扩展维度——推理计算——它在容易与中等难度的问题上可以部分替代训练计算，但在最困难的问题上并非如此。
   % \item \textbf{Distillation is highly effective}: Large reasoning models can transfer their capabilities to much smaller models via supervised fine-tuning on generated chains, often outperforming direct RL training of small models. On-policy self-distillation further closes the gap between distillation and RL at a fraction of the compute.
   \item \textbf{蒸馏极为有效}：大型推理模型可以通过对生成推理链进行监督微调，将能力迁移到小得多的模型上，往往优于对小模型直接进行 RL 训练。同策略自蒸馏进一步以一小部分算力缩小了蒸馏与 RL 之间的差距。
   % \item \textbf{Emergent meta-cognition}: RL training on reasoning tasks produces emergent self-correction and verification behaviors that were not explicitly trained.
   \item \textbf{涌现的元认知}：在推理任务上的 RL 训练会涌现出未被显式训练的自我纠正与验证行为。
-  % \item \textbf{Dense supervision beats sparse rewards}: On-policy self-distillation achieves RL-level reasoning at 10--100$\times$ lower compute by providing token-level feedback rather than episode-level rewards.
-  \item \textbf{密集监督胜过稀疏奖励}：同策略自蒸馏通过提供 token 级反馈而非回合级奖励，以低 10--100$\times$ 的算力达到 RL 级推理。
+%   \item \textbf{Dense supervision beats sparse rewards}: On-policy distillation achieves RL-level reasoning at roughly 10--100$\times$ lower compute in reported comparisons (about $10\times$ fewer GPU hours for Qwen3-8B, 50--100$\times$ in the Thinking Machines study) by providing token-level feedback rather than episode-level rewards.
+  \item \textbf{密集监督胜过稀疏奖励}：在已报告的对比中，同策略蒸馏以低约 10--100$\times$ 的算力达到 RL 级推理（Qwen3-8B 约少 $10\times$ GPU 小时，Thinking Machines 的研究为 50--100$\times$），因为它提供的是 Token 级反馈而不是回合级奖励。
 \end{enumerate}
 
 \begin{questionbox}[RL 用于推理中的开放问题]
@@ -1645,6 +1646,85 @@ RL 用于推理模型的领域进展极为迅速。已经浮现出若干关键�
   \item \textbf{自蒸馏的天花板}：OPSD 受限于教师的能力（以特权上下文为条件的模型）。我们如何在不必退回昂贵的 RL 探索的情况下突破这一天花板？
 \end{itemize}
 \end{questionbox}
+
+\section{基于结果的 RL：数据质量何时决定推理}
+\label{sec:outcome-rl-data}
+
+% The success of outcome-based RL (RLVR) for reasoning---exemplified by DeepSeek-R1 and the o1/o3 series---has prompted a natural question: why does it work? Ran-Milo et al. provide a theoretical answer with a striking practical implication: outcome-based RL provably leads transformers to reason, but only with the right data.
+基于结果的 RL（RLVR）在推理上的成功——以 DeepSeek-R1 与 o1/o3 系列为代表——引出一个自然的问题：\emph{它为什么有效？} Ran-Milo 等人~\cite{outcomerl2026} 给出了理论回答，并带来一个引人注目的实践启示：基于结果的 RL 可以证明地引导 Transformer 学会推理，但\textbf{只有数据合适时才成立}。
+
+\begin{keybox}[简单样例让结果型 RL 可学习]
+{Ran-Milo 等人~\cite{outcomerl2026} 分析了单层线性 Transformer 在合成图任务上的策略梯度：奖励只取决于最终答案，任务是找出有向图中一条链的最后一个顶点，不做中间推理就无法求解。他们证明：
+\begin{itemize}
+  \item 训练会驱动模型形成一种结构化算法，每次沿链前进一步；尽管效率较低的其他策略同样能获得全部奖励，学习动力学仍对高效推理存在隐式偏好。
+  \item 如果训练分布给\textbf{简单样例}（只需少数推理步骤的实例）分配了足够的概率质量，遍历策略就能在多项式时间内学会，并泛化到比训练中更长的链。
+  \item 如果这部分质量趋于零、每个样例都需要许多步，学习就不可行：即使训练指数级长的时间，rollout 分布也几乎没有离开初始化。
+\end{itemize}
+起决定作用的是训练分布中简单实例所占的比例。}
+\end{keybox}
+
+\textbf{形式化结果}~\cite{outcomerl2026}：作者把训练分布的\textbf{简单性质量（simplicity mass）}定义为它分配给“至多需要给定推理步数”的实例的概率。正向定理指出：在某个常数步数上具有非零简单性质量，就足以让梯度流在与链长成多项式的时间內学会遍历算法，且学到的行为能泛化到任意测试分布，包括未见过的更长链。负向定理指出：当每个实例所需步数都随链长线性增长时，相关梯度指数级地小，学习因此停滞。
+
+\textbf{实证验证}~\cite{outcomerl2026}：作者在合成数据上，以及用 RL 后训练 Qwen2.5-3B-Instruct（Llama-3.2-3B-Instruct 表现相同）在做由算术方程组构成的合成数学任务上证实了该理论。在混合复杂度数据上训练的模型能泛化到困难测试集，即使训练混合从未包含最难测试复杂度；而只在困难实例上训练会失败，训练损失停留在平台期。只在非常简单实例上训练同样无法泛化。在该任务的一个受限变体中，100 个经标注的正确解里有 98\% 遵循高效的逐步遍历过程。
+
+\textbf{实践启示}：
+\begin{itemize}
+  \item \textbf{在 RL 数据混合中保留简单实例}：把数据集过滤到只剩最难的题，可能连同学习信号一并删掉，因为初始策略几乎从不在这些题上获得奖励。
+  \item \textbf{覆盖一定难度范围}：只在平凡实例上训练同样不能迁移到困难实例；有用的分布同时混合简单与复杂问题。
+  \item \textbf{课程设计}：从当前策略有时能解的问题出发、逐步走向更难问题的训练安排与该理论一致——可学习性正与这类问题的存在相联系。
+  \item \textbf{失败模式诊断}：如果基于结果的 RL 停滞且训练损失平坦，首先应该问的是：“我们的训练数据中是否包含模型已经能用少数几步解出的实例？”而不是“我们需要更多数据吗？”
+\end{itemize}
+
+\begin{intuitionbox}[为什么简单样例能够促成泛化]
+使用结果奖励时，只有当当前策略偶尔能解出某个实例，该实例才会产生有用的梯度。简单实例经常因模型迈出遍历的正确第一步而给予奖励，而这些步骤也正是更长链上所需要的，因此短链上的一点初始能力会被放大为通用过程。当每个实例都很长时，成功的 rollout 指数级罕见，奖励几乎不携带信号。因此，简单样例是启动这一算法的关键，而不是对困难案例的干扰。
+\end{intuitionbox}
+
+\section{面向可泛化测试时适应的 Harness 学习}
+\label{sec:harness-learning-tta}
+
+% Test-time scaling methods allocate more compute at inference to improve reasoning quality. Zhang et al. introduce a complementary approach: rather than scaling compute within a fixed harness, harness learning trains a model to revise the harness itself at test time for the task at hand, where the harness is the code around the model that decides how it is called, which tools it can use and how information passes between steps.
+测试时扩展方法（第~\ref{sec:test_time_methods}~节）通过在推理时分配更多算力来提升推理质量。Zhang 等人~\cite{harnesslearning2026} 提出一种互补途径：不在固定 harness 内扩展算力，而是训练一个模型，让它在测试时针对手头任务修订 harness 本身。这里的 harness 指包裹模型的代码，它决定模型如何被调用、可以使用哪些工具，以及信息如何在步骤之间传递。
+
+\begin{keybox}[Harness 学习：核心思想]
+标准测试时扩展问的是：\emph{模型应该思考多少 token？} Harness 学习问的是：\emph{模型在思考时可以访问哪些工具与上下文？}通过让 harness（工具集合、上下文结构、编排模式）适应当前任务，harness 学习在不改变求解者权重的前提下，改善求解者运用既有能力的方式。
+\end{keybox}
+
+\textbf{Harness 学习目标}~\cite{harnesslearning2026}：给定任务 $x$ 与 harness 空间 $\mathcal{H}$，寻找最大化期望任务成功率的 harness $h^*(x)$：
+\begin{equation}
+h^*(x) = \arg\max_{h \in \mathcal{H}} \; \mathbb{E}_{\tau \sim \pi^h}[R(\tau, x)]
+\end{equation}
+
+直接在程序空间中搜索不可行，因此作者训练一个\textbf{提议者（proposer）} $q_\phi(h' \mid x, h, e)$：它读取任务描述 $x$、当前 harness 代码 $h$ 及其执行报告 $e$，输出修订后的 harness $h'$。该提议者是 4B 模型，可选地先在 35B 教师相对种子 harness 有改进的修订上做监督微调初始化，再用 GRPO 训练。奖励是修订后 harness 在评分问题上的得分，再加上检查修订是否有效的若干项：
+\begin{equation}
+\mathcal{J}(\phi) = \mathbb{E}_{(x, h, e)}\,\mathbb{E}_{h' \sim q_\phi(\cdot \mid x, h, e)}\left[ R(h', x) \right]
+\end{equation}
+作者把它表述为对可执行程序的元学习：一次 harness 修订扮演的角色，相当于梯度式适应中一次权重更新所扮演的角色。测试时提议者与求解者都保持冻结，提议者被反复应用，每一轮都使用最新的执行反馈。
+
+\textbf{向新问题泛化}~\cite{harnesslearning2026}：提议者在同时被两个训练阶段排除的任务上评估。在 Reasoning Gym~\cite{stojanovski2025reasoninggym} 上，21 个任务族被完全留出；在多跳问答中，在 HotpotQA~\cite{yang2018hotpotqa} 上训练的提议者在 MuSiQue~\cite{trivedi2022musique} 与 2WikiMultihopQA~\cite{ho2020twowiki} 上测试。修订技能在两种设置下都能迁移，这正是标题中“可泛化”的含义。
+
+\textbf{结果}~\cite{harnesslearning2026}：
+\begin{itemize}
+  \item \textbf{在未见任务族上的单次修订}：在 21 个留出的 Reasoning Gym 任务族上，单次修订的平均分从基座提议者的 0.32 升至经 SFT 与 RL 后的 0.62，高于 35B 教师在同一协议下的 0.56（表~\ref{tab:harness-learning-results}）；但在 oracle 八选一选择下教师仍然胜出。
+  \item \textbf{迭代修订}：五轮顺序修订让保留的 harness 接近、有时超过由 oracle 从八个独立提议中选出的最佳者。在 MuSiQue 上，RL 提议者的独立单次修订平均精确匹配为 0.15，仅略高于种子 harness；而十轮修订后达到 0.27。
+  \item \textbf{在修订序列上训练}：使用连续修订上下文训练并不能稳定优于在单个修订上训练。
+\end{itemize}
+
+\begin{table}[ht!]
+\centering
+\caption{在训练时留出的 21 个 Reasoning Gym 任务族上的平均单次修订 harness 得分~\cite{harnesslearning2026}。}
+\label{tab:harness-learning-results}
+{\small
+\begin{tabular}{@{}lc@{}}
+\toprule
+\textbf{提议者} & \textbf{平均分} \\
+\midrule
+基座 4B 提议者（训练前） & 0.32 \\
+35B 教师 & 0.56 \\
+经 SFT 与 RL 的 4B 提议者 & \textbf{0.62} \\
+\bottomrule
+\end{tabular}
+}
+\end{table}
 
 % The development of reasoning models represents a paradigm shift: from language models that \emph{know} things to language models that can \emph{figure things out}. The methods described in this chapter---from RL with verifiable rewards through inference-time compute scaling to on-policy self-distillation---form a rapidly expanding toolkit, and their continued development is likely to be a central focus of AI research in the coming years.
 推理模型的发展代表了一次范式转变：从\emph{知道}事情的语言模型，转向能够\emph{推演}事情的语言模型。本章所描述的方法——从可验证奖励的 RL，到推理时算力扩展，再到同策略自蒸馏——构成了一套快速扩张的工具箱，其持续发展很可能成为未来数年 AI 研究的中心焦点。

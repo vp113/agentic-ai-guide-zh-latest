@@ -4,8 +4,8 @@
 
 [![License: CC BY-SA 4.0](https://img.shields.io/badge/License-CC%20BY--SA%204.0-blue.svg)](https://creativecommons.org/licenses/by-sa/4.0/)
 [![LaTeX](https://img.shields.io/badge/LaTeX-XeLaTeX-green.svg)](https://www.latex-project.org/)
-[![Pages](https://img.shields.io/badge/Pages-679-orange.svg)](#)
-[![Version](https://img.shields.io/badge/English%20source-v1.4-blueviolet.svg)](#)
+[![Pages](https://img.shields.io/badge/Pages-745-orange.svg)](#)
+[![Version](https://img.shields.io/badge/English%20source-v1.5-blueviolet.svg)](#)
 [![Language](https://img.shields.io/badge/Language-中文-red.svg)](#)
 
 ## 版本与署名
@@ -22,11 +22,13 @@
 
 ### 质量与 AI 辅助
 
-本项目在翻译、勘误与开发过程中使用 AI 辅助。质量通过独立复验、自动检查（构建日志、引用与字体检查）以及重点页面人工审阅控制；**未对全书 679 页逐字人工校对**，仍可能存在错误，欢迎通过 Issues 反馈。
+本项目在翻译、勘误与开发过程中使用 AI 辅助。质量通过独立复验、自动检查（构建日志、引用与字体检查）以及重点页面人工审阅控制；**未对全书 745 页逐字人工校对**，仍可能存在错误，欢迎通过 Issues 反馈。
 
-> **本次修订对应英文原书 Version 1.4**，即 arXiv [`2606.24937v3`](https://arxiv.org/abs/2606.24937)（2026-09-29）。中文文本在原 v1.3 译文基础上增量更新，并经过术语、勘误、结构标签与排版修订；原译者成果与署名完整保留。
+> **本次修订对应英文原书 Version 1.5**，即 arXiv [`2606.24937v4`](https://arxiv.org/abs/2606.24937)（2026-12-07）。中文文本在原 v1.4 中文修订版基础上增量同步至 v1.5，并继续沿用原有术语、勘误与结构标签约定；原作者、原译者成果与署名完整保留。
 
-全书 31 章、6 个板块、679 页，并附数学基础附录，系统覆盖了从 Transformer 内部机制、GPU 训练系统、强化学习、对齐方法、推理模型，到智能体编排、图工程、多智能体协作与 Agentic UI 的完整技术栈。v1.4 新增了贯穿全书的**守护天使系统（Guardian Angel System, GAS）**案例、第 20 章「图工程」、数学基础附录、10 道测验题，以及校准决策训练、自进化智能体、智能体安全与网关等专题。中文修订版面向希望快速建立"从底层硬件 → 训练算法 → 智能体系统"完整图景的中文读者。
+> **v1.5 同步进度说明（2026-12-16）**：本书已完成 v1.5 的结构同步：新增第 9、14、20、31 章均已整章译入，测验已扩充到 138 题，书目与术语表已更新，最新 PDF 可正常构建。但这是一版**增量同步稿**：原有章节中仍有部分 v1.5 改写段落、个别新增小节及前言/GAS 示例的细节未逐段追平，尚不能视为与英文 v1.5 逐句对齐的定稿。已核实的完成范围、构建审计与后续缺口见 [`qa/v1.5-sync-report.md`](qa/v1.5-sync-report.md)。
+
+全书 35 章、6 个板块、745 页，并附数学基础附录，系统覆盖了从 Transformer 内部机制、GPU 训练系统、强化学习、对齐方法、推理模型，到智能体编排、图工程、多智能体协作、生产级 AgentOps 与 Agentic UI 的完整技术栈。v1.5 把校准决策训练重组为独立的第 9 章「System One 模型：决策智能」，新增第 14 章「合成数据引擎与自动化课程」、第 20 章「上下文工程与企业语义」和第 31 章「持久化 Agent 运行时与生产级 AgentOps」，并在架构、偏好优化、智能体训练、推理、记忆、Harness、循环工程、环境、MCP、多智能体、框架与评估等章节补充了多项新进展；测验题由 118 道扩充到 **138 道**。中文修订版面向希望快速建立"从底层硬件 → 训练算法 → 智能体系统"完整图景的中文读者。
 
 ---
 
@@ -36,25 +38,25 @@
 
 构建后续所有章节所依赖的底层知识，从 Transformer 内部如何处理一段文本，到让训练成为可能的 GPU 硬件与分布式系统，再到强化学习的第一原理。读完后能回答："一段 Prompt 输入到 LLM 之后到底发生了什么？为什么训练一个 70B 模型至少要一个 8 卡节点？为什么 RL 在文本生成里也成立？"
 
-### **Part II — RL Methods for LLMs｜面向 LLM 的 RL 方法（第 4--12 章）**
+### **Part II — RL Methods for LLMs｜面向 LLM 的 RL 方法（第 4--14 章）**
 
-本书占比较大的部分，也是训练与对齐的核心。覆盖 PPO、DPO、GRPO 及其各种变体（KTO、IPO、ORPO、SimPO、DAPO、GSPO 等），以及 reward 模型训练、SFT 最佳实践、大规模 RLHF 系统架构与智能体的轨迹级 RL。每个算法都配有数学推导、直觉解释和可直接在 [TRL](https://github.com/huggingface/trl) 中跑起来的代码模板。
+本书占比较大的部分，也是训练与对齐的核心。覆盖 PPO、DPO、GRPO 及其各种变体（KTO、IPO、ORPO、SimPO、DAPO、GSPO 等），以及 reward 模型训练、SFT 最佳实践、大规模 RLHF 系统架构与智能体的轨迹级 RL。每个算法都配有数学推导、直觉解释和可直接在 [TRL](https://github.com/huggingface/trl) 中跑起来的代码模板。v1.5 新增的第 9 章从认知科学中的 System 1/System 2 出发，系统讲解校准问题、RLCR、Jev/RLCD、CLM、LLM-as-Jev 与决策模型重排；新增的第 14 章讨论面向智能体 RL 的合成数据引擎、程序化验证器、难度课程、自博弈与坍缩防护。
 
-### **Part III — Reasoning｜推理（第 13 章）**
+### **Part III — Reasoning｜推理（第 15 章）**
 
 模型能力的最前沿——教 LLM "想清楚再回答"。重点不是单点算法，而是 RL 如何让思维链、自我验证、回溯这些"推理行为"自发涌现，以及测试时算力扩展（Test-Time Scaling）如何重写"模型规模 → 能力"的旧公式（DeepSeek-R1、o1/o3、QwQ、PRM、MCTS）。
 
-### **Part IV — Evaluation｜评估（第 14 章）**
+### **Part IV — Evaluation｜评估（第 16 章）**
 
 回答"上面这些东西到底有没有真的变好"。把 LLM 评估从 BLEU/perplexity 这种古典指标，推到 LLM-as-Judge、多维偏好、ELO 排名、智能体 benchmark 与污染检测这套现代体系。
 
-### **Part V — Agentic AI｜智能体 AI（第 15--28 章）**
+### **Part V — Agentic AI｜智能体 AI（第 17--32 章）**
 
-篇幅最大的部分，从一个训练好的模型出发，逐层加上 **知识层（RAG）→ 记忆层 → 运行时层（编排/Harness）→ 循环与图工程 → 协作层（MCP/A2A/多智能体）→ 人机交互层（Agentic UI）**，最终走到一个可被部署的自主系统。每章基本可以独立阅读，也涵盖了主流开发框架（LangGraph、CrewAI、AutoGen/AG2、OpenAI Agents SDK、Pydantic AI、NVIDIA OO Agents）的对比。v1.4 新增的第 20 章「图工程」系统讲解类型化状态、条件边、扇出/扇入、子图、检查点与 LangGraph 参考实现。
+篇幅最大的部分，从一个训练好的模型出发，逐层加上 **知识层（RAG）→ 记忆层 → 运行时层（编排/Harness）→ 循环与图工程 → 协作层（MCP/A2A/多智能体）→ 人机交互层（Agentic UI）**，最终走到一个可被部署的自主系统。每章基本可以独立阅读，也涵盖了主流开发框架（LangGraph、CrewAI、AutoGen/AG2、OpenAI Agents SDK、Pydantic AI、NVIDIA OO Agents）的对比。v1.5 在第 19 章记忆与第 21 章 Harness 之间新增第 20 章「上下文工程与企业语义」，讨论受治理的指标、语义层、本体与知识图谱、共享世界模型及定义治理；在框架章与 Agentic UI 之间新增第 31 章「持久化 Agent 运行时与生产级 AgentOps」，覆盖持久化执行、重放、幂等副作用、混沌工程、发布工程、FinOps 与 SLO。第 23 章继续系统讲解图工程的类型化状态、条件边、扇出/扇入、子图、检查点与 LangGraph 参考实现。
 
-### **Part VI — Assessment & Reference｜自测与参考（第 29--31 章）**
+### **Part VI — Assessment & Reference｜自测与参考（第 33--35 章）**
 
-工具书性质的收尾。**118 道**测验题覆盖了前面所有主题，每题都配有详细解答；快速参考章整合关键公式、API 与失败模式诊断；最后一章展望未来方向与监管环境。建议在通读完前五部分后，把测验题当"考研真题"做一遍——很多概念在解答中才会被串起来。
+工具书性质的收尾。**138 道**测验题覆盖了前面所有主题，每题都配有详细解答；快速参考章整合关键公式、API 与失败模式诊断；最后一章展望未来方向与监管环境。建议在通读完前五部分后，把测验题当"考研真题"做一遍——很多概念在解答中才会被串起来。
 
 ### **Appendix A — Mathematical Background｜数学基础（附录 A）**
 
