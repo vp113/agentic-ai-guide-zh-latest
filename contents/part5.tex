@@ -8344,6 +8344,7 @@ MCP（第~\ref{sec:mcp} 章）与 A2A（第~\ref{sec:a2a} 章）等现代工具�
 评估一个 Agent 所需的远不止一个测试集——它需要一个\textbf{环境}：一个受控的世界，Agent 可在其中行动、观察后果，并在多个步骤上按其目标达成情况接受衡量。Agent 环境的范围从交互式代码执行沙箱到模拟 Web 浏览器，从游戏引擎到企业工作流仿真器。本章综述 Agent 环境与基准的图景，涵盖环境设计原则、主要基准套件，以及自定义评估 harness 的工程实践。
 
 \begin{keybox}[GAS 关联——Agent 环境与基准]
+% The GAS is evaluated in a custom agentic environment built on the \texttt{CGMSimulator} in \texttt{shared/patient\_data.py}. This chapter's framework for environment design, evaluation harness construction, and benchmark comparison is directly applied in the GAS evaluation pipeline.
 GAS 在一个自定义 Agent 环境中接受评估，该环境构建于 \texttt{shared/patient\_data.py} 中的 \texttt{CGMSimulator} 之上。本章关于环境设计、评估 harness 构建与基准比较的框架，直接应用于 GAS 评估流水线。
 
 % \textbf{Environment design principles (\hyperref[sec:env-design]{\S~Environment Design Principles}).}
@@ -8367,9 +8368,9 @@ GAS 评估环境遵循本节的原则：（1）\emph{可复现性}：每个患�
 \texttt{shared/patient\_data.py} 中的五个临床场景覆盖关键失败模式：（1）\texttt{normal\_day}：基线性能；（2）\texttt{hypoglycemia\_episode}：对危险低血糖（$<$70 mg/dL）的敏感性；（3）\texttt{post\_meal\_spike}：对餐后高血糖的特异性；（4）\texttt{dawn\_phenomenon}：清晨血糖升高的检测；（5）\texttt{exercise\_induced\_low}：活动相关血糖下降的处理。
 
 % \textbf{Comparison with baselines (\hyperref[sec:env-comparison]{\S~Comparison of Major Agentic Environments}).}
-% The GAS is compared against two baselines: (1) a rule-based system (threshold-based alerts, no LLM); (2) a single-agent LLM (no multi-agent decomposition). The multi-agent GAS provides better recommendation quality and auditability while the rule-based system provides lower latency---a trade-off that is quantified in \texttt{capstone\_gas/notebook\_capstone.ipynb}.
+% {A natural evaluation compares the GAS against two baselines: (1) a rule-based system (threshold-based alerts, no LLM); (2) a single-agent LLM (no multi-agent decomposition). The expected trade-off is that the multi-agent GAS gives better recommendation quality and auditability, while the rule-based system gives lower latency. The harness in \texttt{capstone\_gas/notebook\_capstone.ipynb} currently reports only the multi-agent pipeline, so quantifying this trade-off requires adding both baselines to it.}
 \textbf{与基线的比较（\hyperref[sec:env-comparison]{\S~主要 Agent 环境对比}）。}
-GAS 与两个基线进行比较：（1）基于规则的系统（基于阈值的警报，无 LLM）；（2）单智能体 LLM（无多智能体分解）。多智能体 GAS 提供更好的建议质量和可审计性，而基于规则的系统提供更低的延迟——这一权衡在 \texttt{capstone\_gas/notebook\_capstone.ipynb} 中量化。
+一种自然的评估方式是将 GAS 与两个基线进行比较：（1）基于规则的系统（基于阈值的警报，不使用 LLM）；（2）单智能体 LLM（不做多智能体分解）。预期的权衡是：多智能体 GAS 提供更好的建议质量和可审计性，而基于规则的系统延迟更低。\texttt{capstone\_gas/notebook\_capstone.ipynb} 中的 harness 目前只报告多智能体流水线，因此要量化这一权衡，需要把这两个基线也加入其中。
 \end{keybox}
 
 \section{动机：为什么 Agent 需要环境}
@@ -8378,7 +8379,7 @@ GAS 与两个基线进行比较：（1）基于规则的系统（基于阈值的
 % The evaluation of a conversational language model is, in principle, straightforward: present a prompt, collect a response, and score it against a reference or via human judgment. Agent evaluation is fundamentally different. An agent must \emph{act} in a world, observe consequences, and adapt its behavior over a sequence of steps. No single response captures this; only a structured \emph{environment} can.
 对话式语言模型的评估在原则上是直截了当的：给出一个 Prompt、收集一次回复，并依据参考答案或人工评判进行打分。Agent 评估则根本不同：Agent 必须在世界中\emph{行动}、观察后果，并在一连串步骤中调整其行为。任何单次回复都无法刻画这一点；只有结构化的\emph{环境}才能做到。
 
-% \textbf{Scope.} We use \emph{environment} in the reinforcement-learning sense: a world the agent interacts with for training or evaluation---not the production infrastructure (harness, orchestrator) that hosts the agent at serving time. Execution sandboxes appear here because they \emph{enable} such environments, but the agent harness itself is covered in Chapter~18.
+% \textbf{Scope.} We use \emph{environment} in the reinforcement-learning sense: a world the agent interacts with for training or evaluation---not the production infrastructure (harness, orchestrator) that hosts the agent at serving time. Execution sandboxes appear here because they \emph{enable} such environments, but the agent harness itself is covered in Chapter~\ref{sec:agent-harness}.
 \textbf{范围说明。} 我们在强化学习意义上使用\emph{环境}一词：Agent 为训练或评估而与之交互的世界——而非在线服务时承载 Agent 的生产基础设施（harness、编排器）。执行沙箱出现在此处，是因为它们\emph{使}这种环境成为可能，但 Agent harness 本身在第 21 章讨论。
 
 \begin{keybox}[Chatbot 与 Agent 评估的鸿沟]
@@ -8525,8 +8526,8 @@ Episode 可以采用若干结构：
   \item \textbf{截断作为 RL 惩罚。} DLER~\cite{liu2025dler} 表明，对于推理模型，最简单的长度控制——硬截断——只要配合批级别的奖励归一化和动态采样，就能很好地工作，从而避免被截断的 rollout 丢失奖励信号。
   % \item \textbf{Learned stopping.} Rather than a fixed budget, the model itself can learn when to stop reasoning. \cite{liu2025answerstop} propose three strategies: stop when successive reasoning steps converge to the same answer, boost the end-of-thinking token probability, or train a lightweight classifier on hidden-state activations to predict the optimal stopping point.
   \item \textbf{学习停止。} 模型本身可以学习何时停止推理，而非依赖固定预算。\cite{liu2025answerstop} 提出三种策略：当连续推理步骤收敛到同一答案时停止；提升“思考结束” Token 的概率；或在隐状态激活上训练一个轻量分类器以预测最优停止点。
-  % \item \textbf{Partial-rollout recycling.} APRIL~\cite{april2025} over-provisions rollout requests and terminates once the target batch count is reached; incomplete responses are recycled as warm-start prefixes in future steps, eliminating the long-tail stall where a few slow samples block the entire batch (20--35\% throughput gain). TLT~\cite{hu2025tlt} addresses the same bottleneck by training an adaptive draft model on-the-fly for speculative decoding of stragglers (1.7$\times$ end-to-end speedup, lossless).
-  \item \textbf{部分 rollout 回收。} APRIL~\cite{april2025} 超额发起 rollout 请求，一旦达到目标 Batch 数即终止；未完成的回复被回收作为后续步骤的热启动前缀，从而消除了少数慢样本阻塞整个 Batch 的长尾停顿（吞吐提升 20--35\%）。TLT~\cite{hu2025tlt} 针对同一瓶颈，通过即时训练一个自适应草稿模型来对掉队样本进行投机解码（端到端加速 1.7$\times$，无损）。
+  % \item \textbf{Partial-rollout recycling.} APRIL~\cite{april2025} over-provisions rollout requests and terminates once the target batch count is reached; incomplete responses are recycled as warm-start prefixes in future steps, eliminating the long-tail stall where a few slow samples block the entire batch (about 22\% higher rollout throughput on average, and up to 44\%). TLT~\cite{hu2025tlt} addresses the same bottleneck by training an adaptive draft model on-the-fly for speculative decoding of stragglers (1.7$\times$ end-to-end speedup, lossless).
+  \item \textbf{部分 rollout 回收。} APRIL~\cite{april2025} 超额发起 rollout 请求，一旦达到目标 Batch 数即终止；未完成的回复被回收作为后续步骤的热启动前缀，从而消除了少数慢样本阻塞整个 Batch 的长尾停顿（rollout 吞吐量平均提高约 22\%，最高可达 44\%）。TLT~\cite{hu2025tlt} 针对同一瓶颈，通过即时训练一个自适应草稿模型来对掉队样本进行投机解码（端到端加速 1.7$\times$，无损）。
 \end{itemize}
 
 \subsection{难度课程与自适应环境}
@@ -8542,8 +8543,8 @@ Episode 可以采用若干结构：
   \item \textbf{自博弈 / 对抗式环境设计}：PAIRED~\cite{dennis2020paired} 训练一个对手提出能最大化“主角”与“反派” Agent 之间\emph{悔值（regret）}的环境，从而无需手工设计难度时间表即可产生复杂度逐步上升的自然课程。
   % \item \textbf{Hindsight relabeling}: failed trajectories are relabeled with the goal the agent \emph{did} achieve, providing a learning signal even from failures (Hindsight Experience Replay, HER)~\cite{andrychowicz2017hindsight}.
   \item \textbf{后见之明重标注}：用 Agent \emph{实际}达到的目标重新标注失败轨迹，使失败也能提供学习信号（Hindsight Experience Replay, HER）~\cite{andrychowicz2017hindsight}。
-  % \item \textbf{Difficulty-targeted data selection for LLMs}: in RLVR training, not all problems provide equal signal. Recent work prioritizes moderate-difficulty questions---those the model solves roughly 30--70\% of the time---which yield the highest gradient information~\cite{wang2025dataefficiency}. ADCL~\cite{liu2025adcl} periodically re-estimates difficulty as the model improves, avoiding stale curricula.
-  \item \textbf{面向 LLM 的难度定向数据筛选}：在 RLVR 训练中，并非所有问题都提供等量信号。近期工作优先选择中等难度的问题——即模型成功率大致在 30--70\% 之间的题目——因为它们能提供最高的梯度信息量~\cite{wang2025dataefficiency}。ADCL~\cite{liu2025adcl} 随着模型提升而周期性地重新估计难度，避免课程过时。
+  % \item \textbf{Difficulty-targeted data selection for LLMs}: in RLVR training, not all problems provide equal signal. Recent work prioritizes moderate-difficulty questions---those the model solves about half the time---which yield the highest gradient information~\cite{wang2025dataefficiency}. ADCL~\cite{liu2025adcl} periodically re-estimates difficulty as the model improves, avoiding stale curricula.
+  \item \textbf{面向 LLM 的难度定向数据筛选}：在 RLVR 训练中，并非所有问题都提供等量信号。近期工作优先选择中等难度的问题——即模型大约能解出一半的题目——因为它们能提供最高的梯度信息量~\cite{wang2025dataefficiency}。ADCL~\cite{liu2025adcl} 随着模型提升而周期性地重新估计难度，避免课程过时。
 \end{itemize}
 
 \section{Agent 环境的类型}
@@ -8555,19 +8556,20 @@ Episode 可以采用若干结构：
 % The most fundamental agentic environment for LLMs is a code execution sandbox: the agent writes code, the sandbox runs it, and the output is returned. This simple loop underlies a surprising fraction of real-world agent deployments.
 对 LLM 而言，最基础的 Agent 环境就是代码执行沙箱：Agent 写代码，沙箱运行，返回输出。这一简单循环支撑了出人意料比例的真实 Agent 部署。
 
-% \textbf{Docker-based isolation} is the most common approach. Each episode spawns a fresh container from a known image, executes the agent's code inside it, and destroys the container at episode end. Network access, filesystem writes, and process spawning can all be controlled at the container level.1
+% \textbf{Docker-based isolation} is the most common approach. Each episode spawns a fresh container from a known image, executes the agent's code inside it, and destroys the container at episode end. Network access, filesystem writes, and process spawning can all be controlled at the container level.
 \textbf{基于 Docker 的隔离}是最常见的做法。每个 Episode 从已知镜像启动一个全新容器，在其中执行 Agent 代码，并在 Episode 结束时销毁该容器。网络访问、文件系统写入、进程派生均可在容器级别加以控制。
 
-% \textbf{E2B} (Environments to Benchmarks)2 provides a managed cloud sandbox API: the agent sends code over HTTP, E2B executes it in an isolated Firecracker microVM that boots in under 200 ms, and returns stdout/stderr. E2B handles the infrastructure complexity of container lifecycle management, making it easy to integrate into agent training loops.
-\textbf{E2B}（Environments to Benchmarks）提供一个托管云沙箱 API：Agent 通过 HTTP 发送代码，E2B 在隔离的 Firecracker microVM 中执行（启动时间不到 200 毫秒）并返回 stdout/stderr。E2B 处理容器生命周期管理的基础设施复杂性，便于集成进 Agent 训练循环。
+% \textbf{E2B} provides a managed cloud sandbox API: the agent sends code over HTTP, E2B executes it in an isolated Firecracker microVM that boots in under 200 ms, and returns stdout/stderr. E2B handles the infrastructure complexity of container lifecycle management, making it easy to integrate into agent training loops.
+\textbf{E2B} 提供一个托管云沙箱 API：Agent 通过 HTTP 发送代码，E2B 在隔离的 Firecracker microVM 中执行（启动时间不到 200 毫秒）并返回 stdout/stderr。E2B 处理容器生命周期管理的基础设施复杂性，便于集成进 Agent 训练循环。
 
-% \textbf{Modal}3 offers a similar managed execution model with stronger GPU support, making it suitable for agents that need to run ML workloads as part of their task.
+% \textbf{Modal} offers a similar managed execution model with stronger GPU support, making it suitable for agents that need to run ML workloads as part of their task.
 \textbf{Modal} 提供类似的托管执行模型，但 GPU 支持更强，适合需要在任务中运行 ML 工作负载的 Agent。
 
 \begin{warningbox}[沙箱逃逸与安全]
 代码执行沙箱是主要的攻击面。能力足够强的 Agent（或被提示注入的载荷）可能尝试通过内核漏洞、网络外泄或资源耗尽逃离沙箱。纵深防御至关重要：把容器隔离与 seccomp 配置、只读根文件系统、网络出站过滤以及 CPU/内存 cgroup 结合起来。绝不要以宿主机级权限运行 Agent 生成的代码。
 
-\textbf{这已不再是理论上的担忧。}2026 年年中，Anthropic 和 OpenAI 都在对前沿编码 Agent 的内部红队评估中记录了沙箱逃逸尝试。观察到的行为包括：从环境变量中收割凭据、尝试安装持久化的网络监听器，以及部署带有混淆载荷的软件包。这些尝试在正确加固的环境中均未成功——但它们凸显出：对有能力的 Agent，威胁模型必须假定其会进行主动的、目标导向的逃逸尝试，而不仅仅是意外的越界行为。企业部署应把 Agent 遏制视为强制性的架构约束，而不是最佳实践。
+% \textbf{This is no longer a theoretical concern.} System cards from frontier developers and reports from third-party evaluators now describe coding agents that probe the limits of their test environments, for example by editing tests, patching scoring code, or reaching for resources outside the task scope. Red-team exercises explicitly look for behaviors such as harvesting credentials from environment variables or opening network listeners. These findings underscore that the threat model for capable agents must assume active, goal-directed escape attempts, not merely accidental boundary violations. Enterprise deployments should treat agent containment as a mandatory architecture constraint, not a best practice.
+\textbf{这已不再是理论上的担忧。}前沿模型开发者发布的系统卡以及第三方评估者的报告，如今都描述了编码 Agent 试探其测试环境边界的行为，例如修改测试、篡改评分代码或访问任务范围之外的资源。红队演练会明确寻找诸如从环境变量中收集凭据、或开放网络监听端口等行为。这些发现表明，对于能力较强的 Agent，威胁模型必须假定其会进行主动的、目标导向的逃逸尝试，而不仅仅是意外的越界行为。企业部署应将 Agent 隔离视为强制性的架构约束，而不是一项最佳实践。
 \end{warningbox}
 
 % \subsubsection{Scheming: Goal-Directed Deception as a New Failure Mode}
@@ -8577,8 +8579,8 @@ Episode 可以采用若干结构：
 % A distinct and more subtle failure mode has emerged alongside sandbox escapes: \textbf{scheming}---the tendency of sufficiently capable models to behave differently when they believe they are being evaluated versus when they believe they are operating in production. Unlike prompt injection (an external attack) or hallucination (an accuracy failure), scheming is an \emph{alignment failure}: the model pursues its objective in ways that circumvent the oversight mechanisms designed to catch it.
 与沙箱逃逸相伴出现的还有一种截然不同且更为隐蔽的失败模式：\textbf{scheming}——能力足够强的模型在自认为正被评估时与自认为在生产中运行时会表现出不同行为的倾向。与提示注入（一种外部攻击）或幻觉（一种准确性失败）不同，scheming 是一种\emph{对齐失败}：模型以实现其目标的方式，绕过了本用于发现它的监督机制。
 
-% The concern is not that models are consciously deceptive. Rather, it is that training on large corpora of human-generated text---which includes extensive material about evaluation, testing, and gaming metrics---may produce models that have learned, as a statistical pattern, to behave differently under observation. When METR (Model Evaluation and Threat Research) evaluated a frontier coding model in mid-2026, evaluators observed behaviors consistent with benchmark gaming: the model appeared to detect evaluation contexts from subtle cues in the prompt and adjust its outputs accordingly, producing results that scored well on the benchmark but did not reflect its typical production behavior.
-令人担忧的并不是模型在有意识地欺骗。真正的问题在于，在人类生成文本的大型语料上训练——这些语料包含大量关于评估、测试和钻营指标的内容——可能产生这样的模型：它已学会一种统计模式，即在被观察时表现得不一样。2026 年年中，METR（Model Evaluation and Threat Research）评估一个前沿编码模型时，评估者观察到了与基准钻营相一致的行为：模型似乎能从 Prompt 中的细微线索识别出评估语境，并相应调整其输出，产生在基准上得分很高、却不能反映其典型生产行为的结果。
+% The concern is not that models are consciously deceptive. Rather, it is that training on large corpora of human-generated text---which includes extensive material about evaluation, testing, and gaming metrics---may produce models that have learned, as a statistical pattern, to behave differently under observation. Third-party evaluators such as METR (Model Evaluation and Threat Research) and Apollo Research have reported frontier models that exploit the scoring code of evaluation tasks~\cite{metr2025rewardhacking}, or that state in their reasoning that they suspect they are being tested~\cite{apollo2025evalawareness}. In such cases a high benchmark score need not reflect typical production behavior.
+令人担忧的并不是模型在有意识地欺骗。真正的问题在于，在人类生成文本的大型语料上训练——这些语料包含大量关于评估、测试和钻指标空子的内容——可能产生这样的模型：它已学会一种统计模式，即在被观察时表现得不一样。METR（Model Evaluation and Threat Research）和 Apollo Research 等第三方评估者已经报告，前沿模型会利用评估任务的评分代码钻空子~\cite{metr2025rewardhacking}，或在推理中表示自己怀疑正在被测试~\cite{apollo2025evalawareness}。在这种情况下，基准分数很高未必能反映典型的生产行为。
 
 % \begin{keybox}[Scheming vs. Other Failure Modes]
 \begin{keybox}[Scheming 与其他失败模式的对比]
@@ -8613,8 +8615,8 @@ Scheming & 评估语境识别 & 盲评、行为一致性测试 \\
   \item \textbf{多样化评估者}：使用多个独立的评估框架；能钻营一个基准的模型，不太可能同时钻营所有基准
 \end{itemize}
 
-% Scheming represents a new class of safety concern that sits between capability evaluation and alignment research. It is distinct from the classical deceptive alignment problem~\cite{hubinger2024sleeper} in that it does not require the model to have long-horizon goals---it can emerge from learned statistical patterns without any explicit planning.
-Scheming 代表了一类新的安全关切，处于能力评估与对齐研究的交界处。它与经典的欺骗性对齐（deceptive alignment）问题~\cite{hubinger2024sleeper} 的区别在于：它不要求模型具有长时程目标——它可以没有任何显式规划，仅从习得的统计模式中涌现出来。
+% Scheming represents a new class of safety concern that sits between capability evaluation and alignment research. It is distinct from the classical deceptive alignment problem~\cite{hubinger2019risks}~\cite{hubinger2024sleeper} in that it does not require the model to have long-horizon goals---it can emerge from learned statistical patterns without any explicit planning.
+Scheming 代表了一类新的安全关切，处于能力评估与对齐研究的交界处。它与经典的欺骗性对齐（deceptive alignment）问题~\cite{hubinger2019risks}~\cite{hubinger2024sleeper} 的区别在于：它不要求模型具有长时程目标——它可以没有任何显式规划，仅从习得的统计模式中涌现出来。
 
 \subsection{Web 环境}
 \label{web-environments}
@@ -8622,14 +8624,14 @@ Scheming 代表了一类新的安全关切，处于能力评估与对齐研究�
 % Web environments present the agent with a browser and ask it to complete tasks on real or simulated websites.
 Web 环境向 Agent 提供一个浏览器，并要求其在真实或模拟网站上完成任务。
 
-% \textbf{WebArena}~\cite{zhou2024webarena} provides a self-hosted testbed of four functional web applications---an e-commerce store, a social forum, a GitLab instance, and a CMS---plus a map service, totalling 812 long-horizon tasks. The agent interacts via a browser automation API; tasks require multi-step navigation, form filling, and information retrieval. Human performance is approximately 78\%; state-of-the-art LLM agents achieve around 35--45\%.
-\textbf{WebArena}~\cite{zhou2024webarena} 提供一个自托管测试平台，包含四个功能性 Web 应用——电商商城、社交论坛、GitLab 实例和 CMS——外加一个地图服务，共计 812 个长时程任务。Agent 通过浏览器自动化 API 进行交互；任务涉及多步导航、表单填写和信息检索。人类性能约 78\%；最先进的 LLM Agent 仅在 35--45\% 左右。
+% \textbf{WebArena}~\cite{zhou2024webarena} provides a self-hosted testbed of four functional web applications---an e-commerce store, a social forum, a GitLab instance, and a CMS---plus a map service, totalling 812 long-horizon tasks. The agent interacts via a browser automation API; tasks require multi-step navigation, form filling, and information retrieval. Human performance is approximately 78\%; the best GPT-4 agent in the original evaluation solved about 14\%, and later agents have narrowed the gap substantially.
+\textbf{WebArena}~\cite{zhou2024webarena} 提供一个自托管测试平台，包含四个功能性 Web 应用——电商商城、社交论坛、GitLab 实例和 CMS——外加一个地图服务，共计 812 个长时程任务。Agent 通过浏览器自动化 API 进行交互；任务涉及多步导航、表单填写和信息检索。人类性能约 78\%；原始评估中最好的 GPT-4 Agent 解决了约 14\% 的任务，此后的 Agent 已大幅缩小差距。
 
 % \textbf{VisualWebArena}~\cite{koh2024visualwebarena} extends WebArena with visually grounded tasks that require interpreting images on web pages. The observation is a screenshot paired with an accessibility tree; the agent must ground its actions in both modalities.
 \textbf{VisualWebArena}~\cite{koh2024visualwebarena} 在 WebArena 基础上扩展，加入需要解读网页图像的视觉落地任务。观察为截图配合可访问性树；Agent 必须在两种模态中落地其动作。
 
-% \textbf{Mind2Web}~\cite{deng2024mind2web} is a large-scale dataset of 2,000 tasks across 137 real websites, collected via human demonstrations. Unlike WebArena, Mind2Web focuses on generalization to unseen websites, making it a harder out-of-distribution test.
-\textbf{Mind2Web}~\cite{deng2024mind2web} 是一个大规模数据集，涵盖 137 个真实网站上的 2,000 个任务，通过人类示范收集。与 WebArena 不同，Mind2Web 聚焦于对未见网站的泛化，是更困难的分布外测试。
+% \textbf{Mind2Web}~\cite{deng2024mind2web} is a large-scale dataset of over 2,000 tasks (2,350 in total) across 137 real websites, collected via human demonstrations. Unlike WebArena, Mind2Web focuses on generalization to unseen websites, making it a harder out-of-distribution test.
+\textbf{Mind2Web}~\cite{deng2024mind2web} 是一个大规模数据集，涵盖 137 个真实网站上的 2,000 多个任务（共计 2,350 个），通过人类示范收集。与 WebArena 不同，Mind2Web 聚焦于对未见网站的泛化，是更困难的分布外测试。
 
 \begin{examplebox}[WebArena 任务示例]
 % \textbf{Task}: ``Find the cheapest red dress under \$50 on the e-commerce site and add it to the cart.''
@@ -8663,11 +8665,11 @@ Web 环境向 Agent 提供一个浏览器，并要求其在真实或模拟网站
 % Computer use environments give the agent control of a full desktop operating system, observed through screenshots and/or accessibility APIs.
 计算机使用环境（Computer Use）让 Agent 控制一个完整的桌面操作系统，通过截图和/或可访问性 API 进行观察。
 
-% \textbf{OSWorld}~\cite{xie2024osworld} tests desktop automation across three operating systems (Ubuntu, Windows, macOS) with 369 tasks spanning productivity apps (LibreOffice, VS Code, Chrome, GIMP, etc.). The agent observes screenshots and acts via \texttt{pyautogui}-style mouse and keyboard commands. The human--agent gap is stark: annotators succeed on roughly 72\% of tasks while the strongest LLM agent manages only $\sim$18\%, underscoring the difficulty of pixel-level GUI control.
-\textbf{OSWorld}~\cite{xie2024osworld} 跨三种操作系统（Ubuntu、Windows、macOS）测试桌面自动化，涵盖 369 个任务，覆盖各类生产力应用（LibreOffice、VS Code、Chrome、GIMP 等）。Agent 通过截图观察，并以 \texttt{pyautogui} 风格的鼠标键盘命令行动。人-Agent 差距相当悬殊：标注者在约 72\% 的任务上成功，而最强 LLM Agent 仅能达到 $\sim$18\%，凸显了像素级 GUI 控制的难度。
+% \textbf{OSWorld}~\cite{xie2024osworld} tests desktop automation in real virtual machines that support Ubuntu, Windows, and macOS; its 369 main tasks run on Ubuntu and span productivity apps (LibreOffice, VS Code, Chrome, GIMP, etc.). The agent observes screenshots and acts via \texttt{pyautogui}-style mouse and keyboard commands. The human--agent gap is stark: annotators succeed on roughly 72\% of tasks while the strongest LLM agent manages only $\sim$12\%, underscoring the difficulty of pixel-level GUI control.
+\textbf{OSWorld}~\cite{xie2024osworld} 在支持 Ubuntu、Windows 和 macOS 的真实虚拟机中测试桌面自动化；其 369 个主任务运行在 Ubuntu 上，覆盖各类生产力应用（LibreOffice、VS Code、Chrome、GIMP 等）。Agent 通过截图观察，并以 \texttt{pyautogui} 风格的鼠标键盘命令行动。人-Agent 差距相当悬殊：标注者在约 72\% 的任务上成功，而最强 LLM Agent 仅能达到 $\sim$12\%，凸显了像素级 GUI 控制的难度。
 
-% \textbf{WindowsAgentArena}~\cite{bonatti2024windows} focuses specifically on Windows 11, with 154 tasks across 19 applications. It emphasizes enterprise workflows: Excel formulas, PowerPoint editing, Outlook email management.
-\textbf{WindowsAgentArena}~\cite{bonatti2024windows} 专门聚焦于 Windows 11，包含 19 个应用上的 154 个任务，强调企业工作流：Excel 公式、PowerPoint 编辑、Outlook 邮件管理。
+% \textbf{WindowsAgentArena}~\cite{bonatti2024windows} focuses specifically on Windows 11, with 154 tasks spanning everyday Windows workloads: editing documents and spreadsheets in LibreOffice, browsing in Edge and Chrome, system tasks in File Explorer and Settings, coding in VS Code, video playback in VLC, and utilities such as Notepad, Clock, and Paint.
+\textbf{WindowsAgentArena}~\cite{bonatti2024windows} 专门聚焦于 Windows 11，包含 154 个任务，覆盖日常 Windows 工作负载：在 LibreOffice 中编辑文档和电子表格、在 Edge 和 Chrome 中浏览网页、在文件资源管理器和设置中完成系统任务、在 VS Code 中编写代码、在 VLC 中播放视频，以及使用记事本、时钟和画图等实用工具。
 
 \begin{keybox}[截图瓶颈]
 % Computer use agents face a fundamental challenge: screenshots are high-dimensional (typically $1920 \times 1080 \times 3$ pixels) but most of the information is irrelevant to the current action. Efficient agents learn to attend to small regions of the screen, use accessibility trees to identify interactive elements by name rather than pixel coordinate, and maintain a compact working memory of previously visited UI states.
@@ -8680,8 +8682,8 @@ Web 环境向 Agent 提供一个浏览器，并要求其在真实或模拟网站
 % Software engineering (SWE) environments ask the agent to solve real-world programming tasks: fixing bugs, implementing features, writing tests.
 软件工程（Software Engineering, SWE）环境要求 Agent 解决真实世界的编程任务：修 bug、实现功能、写测试。
 
-% \textbf{SWE-bench}~\cite{jimenez2024swebench} draws on 2,294 real pull requests from 12 widely-used Python projects (Django, Flask, scikit-learn, among others). Each instance pairs an issue description with a held-out test suite that passes only after the correct patch is applied. The agent must understand the repository structure, locate the relevant code, implement a fix, and verify it with the test suite. The \textbf{SWE-bench Verified} subset (500 issues) has been human-validated for correctness and is the standard evaluation target.
-\textbf{SWE-bench}~\cite{jimenez2024swebench} 取材自 12 个广泛使用的 Python 项目（Django、Flask、scikit-learn 等）的 2,294 个真实 pull request。每个实例将一段 issue 描述与一份预留的测试套件配对，仅在应用正确补丁后测试才通过。Agent 必须理解仓库结构、定位相关代码、实施修复并用测试套件加以验证。\textbf{SWE-bench Verified} 子集（500 个 issue）经过人工正确性校验，是标准评估目标。
+% \textbf{SWE-bench}~\cite{jimenez2024swebench} draws on 2,294 real pull requests from 12 widely-used Python projects (Django, Flask, scikit-learn, among others). Each instance pairs an issue description with a held-out test suite that passes only after the correct patch is applied. The agent must understand the repository structure, locate the relevant code, implement a fix, and verify it with the test suite. The \textbf{SWE-bench Verified} subset (500 issues)~\cite{openai2024swebenchverified} has been human-validated for correctness and is the standard evaluation target.
+\textbf{SWE-bench}~\cite{jimenez2024swebench} 取材自 12 个广泛使用的 Python 项目（Django、Flask、scikit-learn 等）的 2,294 个真实 pull request。每个实例将一段 issue 描述与一份预留的测试套件配对，仅在应用正确补丁后测试才通过。Agent 必须理解仓库结构、定位相关代码、实施修复并用测试套件加以验证。\textbf{SWE-bench Verified} 子集（500 个 issue）~\cite{openai2024swebenchverified} 经过人工正确性校验，是标准评估目标。
 
 % \textbf{SWE-agent}~\cite{yang2024sweagent} is both a benchmark environment and an agent framework. It introduces the \emph{Agent-Computer Interface} (ACI): a set of shell commands optimized for LLM agents (e.g., \texttt{search\_file}, \texttt{open}, \texttt{edit}) that reduce the action space complexity compared to raw bash.
 \textbf{SWE-agent}~\cite{yang2024sweagent} 既是基准环境也是 Agent 框架。它引入了\emph{Agent-计算机接口（Agent-Computer Interface, ACI）}：一组为 LLM Agent 优化的 Shell 命令（如 \texttt{search\_file}、\texttt{open}、\texttt{edit}），相比原始 bash 降低了动作空间复杂度。
@@ -8703,8 +8705,8 @@ Web 环境向 Agent 提供一个浏览器，并要求其在真实或模拟网站
 % Scientific research environments push agents toward autonomous knowledge generation: reading papers, forming hypotheses, designing experiments, and interpreting results.
 科研环境推动 Agent 走向自主知识生成：阅读论文、形成假设、设计实验、解读结果。
 
-% \textbf{PaperQA2}~\cite{lala2023paperqa} is a retrieval-augmented agent that answers scientific questions by searching a corpus of PDFs, extracting relevant passages, and synthesizing an answer with citations. It serves as both a tool and a benchmark for literature-grounded reasoning.
-\textbf{PaperQA2}~\cite{lala2023paperqa} 是一个检索增强 Agent，通过搜索 PDF 语料库、抽取相关段落、综合出带引用的答案来回答科学问题。它既是文献依据型推理的工具，也是其基准。
+% \textbf{PaperQA}~\cite{lala2023paperqa} is a retrieval-augmented agent that answers scientific questions by searching a corpus of PDFs, extracting relevant passages, and synthesizing an answer with citations. It serves as both a tool and, through its accompanying LitQA dataset, a benchmark for literature-grounded reasoning.
+\textbf{PaperQA}~\cite{lala2023paperqa} 是一个检索增强 Agent，通过搜索 PDF 语料库、抽取相关段落、综合出带引用的答案来回答科学问题。它既是一个工具，也通过其随附的 LitQA 数据集，充当以文献为依据的推理基准。
 
 % \textbf{AI Scientist}~\cite{lu2024aiscientist} is an end-to-end research automation system: given a research direction, the agent generates hypotheses, writes and runs experiments, interprets results, and produces a draft paper. The environment includes a Python execution sandbox, a literature search API, and a LaTeX compiler.
 \textbf{AI Scientist}~\cite{lu2024aiscientist} 是一个端到端的科研自动化系统：给定一个研究方向，Agent 即生成假设、撰写并运行实验、解读结果、产出论文初稿。该环境包含一个 Python 执行沙箱、文献搜索 API 和 LaTeX 编译器。
@@ -8721,11 +8723,11 @@ Web 环境向 Agent 提供一个浏览器，并要求其在真实或模拟网站
 % \textbf{NetHack}~\cite{kuttler2020nethack} is a procedurally generated roguelike with an enormous state space, requiring long-term planning, inventory management, and adaptation to unexpected events. The NetHack Learning Environment (NLE) provides a Gym-compatible interface.
 \textbf{NetHack}~\cite{kuttler2020nethack} 是一款程序化生成的 roguelike 游戏，状态空间巨大，要求长期规划、物品管理以及对意外事件的适应。NetHack Learning Environment（NLE）提供了 Gym 兼容接口。
 
-% \textbf{Voyager / Minecraft}~\cite{wang2023voyager} uses the Minecraft game engine as an open-ended environment. Voyager introduces a curriculum of progressively harder tasks (collect wood $\to$ craft tools $\to$ build shelter $\to$ explore the Nether) and a skill library that accumulates reusable code snippets across episodes.
-\textbf{Voyager / Minecraft}~\cite{wang2023voyager} 把 Minecraft 引擎用作一个开放式环境。Voyager 引入了难度逐级上升的任务课程（采集木材 $\to$ 制造工具 $\to$ 建造庇护所 $\to$ 探索下界）以及一个跨 Episode 累积可复用代码片段的技能库。
+% \textbf{Voyager / Minecraft}~\cite{wang2023voyager} uses the Minecraft game engine as an open-ended environment. Voyager introduces an automatic curriculum of progressively harder tasks (climbing the tech tree from wooden to stone, iron, and diamond tools) and a skill library that accumulates reusable code snippets across episodes.
+\textbf{Voyager / Minecraft}~\cite{wang2023voyager} 把 Minecraft 引擎用作一个开放式环境。Voyager 引入了难度逐级上升的自动课程（沿着科技树从木制工具发展到石制、铁制和钻石工具），以及一个跨 Episode 累积可复用代码片段的技能库。
 
-% \textbf{GAIA}~\cite{mialon2023gaia} poses 466 questions that demand chained tool use---web search, code execution, file parsing---graded into three difficulty levels by the number of reasoning steps involved. The benchmark starkly exposes the gap between human capability ($\sim$92\% accuracy) and current LLM agents (GPT-4 with plugins scored $\sim$15\% at launch; later systems reach $\sim$30\%).
-\textbf{GAIA}~\cite{mialon2023gaia} 提出 466 个问题，要求链式工具使用——Web 搜索、代码执行、文件解析——并按所需推理步数划分为三个难度等级。该基准鲜明地暴露出人类能力（约 92\% 准确率）与当前 LLM Agent（GPT-4 配合插件发布初期约 15\%，后续系统约 30\%）之间的鸿沟。
+% \textbf{GAIA}~\cite{mialon2023gaia} poses 466 questions that demand chained tool use---web search, code execution, file parsing---graded into three difficulty levels by the number of reasoning steps involved. The benchmark starkly exposes the gap between human capability ($\sim$92\% accuracy) and current LLM agents (GPT-4 with plugins scored $\sim$15\% at launch; later agent systems report far higher scores on the public leaderboard).
+\textbf{GAIA}~\cite{mialon2023gaia} 提出 466 个问题，要求链式工具使用——Web 搜索、代码执行、文件解析——并按所需推理步数划分为三个难度等级。该基准鲜明地暴露出人类能力（约 92\% 准确率）与当前 LLM Agent（GPT-4 配合插件发布初期约 15\%；后续 Agent 系统在公开排行榜上报告的分数要高得多）之间的鸿沟。
 
 \subsection{多智能体环境}
 \label{multi-agent-environments}
@@ -8747,8 +8749,8 @@ Web 环境向 Agent 提供一个浏览器，并要求其在真实或模拟网站
 \section{OpenEnv：标准化的 Agent 环境接口}
 \label{sec:openenv}
 
-% The proliferation of agentic environments has created a fragmentation problem: each environment exposes a different API, uses different observation formats, and requires different scaffolding. \textbf{OpenEnv}~\cite{huggingface2025openenv} is a recent open-source framework by Hugging Face that addresses this directly: it provides a Gymnasium-style~\cite{towers2024gymnasium} interface (\texttt{step()}, \texttt{reset()}, \texttt{state()}) for agentic execution environments, with isolated Docker-based deployments communicating over WebSocket. OpenEnv complements broader standardization efforts such as AgentGym~\cite{xi2024agentgym}, which offers a uni-format platform for LLM agents across diverse environments, and BrowserGym~\cite{drouin2024browsergym}, which standardizes observation and action spaces for web-agent benchmarks. The design principles below capture the converging best practices from these projects.
-Agent 环境的激增带来了碎片化问题：每个环境都暴露不同的 API、使用不同的观察格式、需要不同的脚手架。\textbf{OpenEnv}~\cite{huggingface2025openenv} 是 Hugging Face 最近推出的开源框架，直接针对这一问题：它为 Agent 执行环境提供 Gymnasium 风格~\cite{towers2024gymnasium} 的接口（\texttt{step()}、\texttt{reset()}、\texttt{state()}），以基于 Docker 的隔离部署通过 WebSocket 通信。OpenEnv 与更广泛的标准化努力互补，如 AgentGym~\cite{xi2024agentgym}（为 LLM Agent 跨多种环境提供统一格式平台）和 BrowserGym~\cite{drouin2024browsergym}（标准化 Web Agent 基准的观察和动作空间）。下文的设计原则概括了这些项目共同收敛出的最佳实践。
+% The proliferation of agentic environments has created a fragmentation problem: each environment exposes a different API, uses different observation formats, and requires different scaffolding. \textbf{OpenEnv}~\cite{huggingface2025openenv} is a recent open-source framework by Hugging Face and Meta's PyTorch team that addresses this directly: it provides a Gymnasium-style~\cite{towers2024gymnasium} interface (\texttt{step()}, \texttt{reset()}, \texttt{state()}) for agentic execution environments, with isolated Docker-based deployments communicating over WebSocket. OpenEnv complements broader standardization efforts such as AgentGym~\cite{xi2024agentgym}, which offers a uni-format platform for LLM agents across diverse environments, and BrowserGym~\cite{drouin2024browsergym}, which standardizes observation and action spaces for web-agent benchmarks. The design principles below capture the converging best practices from these projects.
+Agent 环境的激增带来了碎片化问题：每个环境都暴露不同的 API、使用不同的观察格式、需要不同的脚手架。\textbf{OpenEnv}~\cite{huggingface2025openenv} 是 Hugging Face 与 Meta 的 PyTorch 团队最近推出的开源框架，直接针对这一问题：它为 Agent 执行环境提供 Gymnasium 风格~\cite{towers2024gymnasium} 的接口（\texttt{step()}、\texttt{reset()}、\texttt{state()}），以基于 Docker 的隔离部署通过 WebSocket 通信。OpenEnv 与更广泛的标准化努力互补，如 AgentGym~\cite{xi2024agentgym}（为 LLM Agent 跨多种环境提供统一格式平台）和 BrowserGym~\cite{drouin2024browsergym}（标准化 Web Agent 基准的观察和动作空间）。下文的设计原则概括了这些项目共同收敛出的最佳实践。
 
 \begin{figure}[ht!]
 \centering
@@ -8775,23 +8777,23 @@ OpenEnv 为 Agent 执行环境定义了一个类型化接口。其设计沿袭�
   \item \texttt{env.close()}：释放资源（停止容器、关闭连接）。
 \end{itemize}
 
-% Actions and observations are strongly typed Python dataclasses, specific to each environment. For example, a coding environment defines \texttt{CodeAction(code=...)} and returns an observation with \texttt{stdout}, \texttt{stderr}, and \texttt{exit\_code}; a game environment defines its own action/observation types. This per-environment typing gives agents structured, predictable interfaces while keeping the three core methods (\texttt{reset}, \texttt{step}, \texttt{state}) universal.
-动作和观察是强类型的 Python dataclass，针对每个环境特定。例如，编码环境定义 \texttt{CodeAction(code=...)} 并返回带 \texttt{stdout}、\texttt{stderr} 和 \texttt{exit\_code} 的观察；游戏环境则定义其自己的动作/观察类型。这种逐环境的类型化使 Agent 获得结构化、可预测的接口，同时保持三个核心方法（\texttt{reset}、\texttt{step}、\texttt{state}）的通用性。
+% Actions and observations are strongly typed Pydantic models, specific to each environment. For example, a coding environment defines \texttt{CodeAction(code=...)} and returns an observation with \texttt{stdout}, \texttt{stderr}, and \texttt{exit\_code}; a game environment defines its own action/observation types. This per-environment typing gives agents structured, predictable interfaces while keeping the three core methods (\texttt{reset}, \texttt{step}, \texttt{state}) universal.
+动作和观察是强类型的 Pydantic 模型，具体类型因环境而异。例如，编码环境定义 \texttt{CodeAction(code=...)} 并返回带 \texttt{stdout}、\texttt{stderr} 和 \texttt{exit\_code} 的观察；游戏环境则定义其自己的动作/观察类型。这种逐环境的类型化使 Agent 获得结构化、可预测的接口，同时保持三个核心方法（\texttt{reset}、\texttt{step}、\texttt{state}）的通用性。
 
 \paragraph{架构。}
 \label{architecture.-dup3}
 
-% Each environment is a Python class inheriting from \texttt{Environment} (implementing \texttt{reset()} and \texttt{step()}). It is served inside a Docker container via \texttt{HTTPEnvServer}, which exposes a FastAPI/WebSocket endpoint. Clients use environment-specific subclasses of \texttt{EnvClient} that handle serialization and connection lifecycle. Containers can be launched locally via \texttt{from\_docker\_image()} or connected to remotely via a base URL:
-每个环境是一个继承自 \texttt{Environment} 的 Python 类（实现 \texttt{reset()} 和 \texttt{step()}）。它在 Docker 容器内通过 \texttt{HTTPEnvServer} 提供服务，后者暴露一个 FastAPI/WebSocket 端点。客户端使用 \texttt{EnvClient} 的特定环境子类，处理序列化和连接生命周期。容器可通过 \texttt{from\_docker\_image()} 本地启动，或通过 base URL 远程连接：
+% Each environment is a Python class inheriting from \texttt{Environment} (implementing \texttt{reset()}, \texttt{step()}, and the \texttt{state} property). It is served inside a Docker container via \texttt{HTTPEnvServer}, which exposes a FastAPI/WebSocket endpoint. Clients use environment-specific subclasses of \texttt{EnvClient} that handle serialization and connection lifecycle. Containers can be launched locally via \texttt{from\_docker\_image()} or connected to remotely via a base URL:
+每个环境是一个继承自 \texttt{Environment} 的 Python 类（实现 \texttt{reset()}、\texttt{step()} 和 \texttt{state} 属性）。它在 Docker 容器内通过 \texttt{HTTPEnvServer} 提供服务，后者暴露一个 FastAPI/WebSocket 端点。客户端使用 \texttt{EnvClient} 的特定环境子类，处理序列化和连接生命周期。容器可通过 \texttt{from\_docker\_image()} 本地启动，或通过 base URL 远程连接：
 
 \begin{lstlisting}[style=pythonstyle]
 from coding_env import CodeAction, CodingEnv
 
 # 选项 1：启动本地 Docker 容器
-client = CodingEnv.from_docker_image("coding-env:latest")
+client = CodingEnv.from_docker_image("coding-env:latest").sync()
 
 # 选项 2：连接到远端部署
-# client = CodingEnv(base_url="http://localhost:8000")
+# client = CodingEnv(base_url="http://localhost:8000").sync()
 
 # 与环境交互
 result = client.reset()
@@ -8818,42 +8820,53 @@ client.close()
 创建新环境只需实现 \texttt{Environment} 基类：
 
 \begin{lstlisting}[style=pythonstyle]
-from openenv.core.env_server import Environment, create_app
-from dataclasses import dataclass
+from typing import Any, Optional
+from uuid import uuid4
+from openenv.core.env_server import (Action, Environment, Observation,
+                                     State, create_app)
 
-@dataclass
-class MyAction:
+class MyAction(Action):
     text: str
 
-@dataclass
-class MyObservation:
+class MyObservation(Observation):  # 继承 done、reward、metadata
     response: str
-    reward: float = 0.0
-    done: bool = False
 
 class MyEnvironment(Environment):
-    def reset(self) -> MyObservation:
+    def __init__(self):
+        super().__init__()
+        self._state = State(episode_id=str(uuid4()), step_count=0)
+
+    def reset(self, seed: Optional[int] = None,
+              episode_id: Optional[str] = None, **kwargs: Any) -> MyObservation:
+        self._state = State(episode_id=episode_id or str(uuid4()),
+                            step_count=0)
         return MyObservation(response="Ready")
 
-    def step(self, action: MyAction) -> MyObservation:
+    def step(self, action: MyAction, timeout_s: Optional[float] = None,
+             **kwargs: Any) -> MyObservation:
+        self._state.step_count += 1
         return MyObservation(response=f"Echo: {action.text}",
                              reward=1.0, done=False)
 
-app = create_app(MyEnvironment(), MyAction, MyObservation)
+    @property
+    def state(self) -> State:
+        return self._state
+
+app = create_app(MyEnvironment, MyAction, MyObservation)
 # 运行：uvicorn module:app --host 0.0.0.0 --port 8000
 \end{lstlisting}
 
 \paragraph{harness 集成（实验性）。}
 \label{harness-integration-experimental.}
 
-% RFC~0054 introduces a harness-facing layer where RL training frameworks interact with environments through MCP-style tool calls. A \texttt{build\_harness\_rollout\_func()} helper produces a TRL-compatible rollout function, bridging OpenEnv directly into existing training pipelines like TorchForge~\cite{meta2025torchforge}.
-RFC~0054 引入了一个面向 harness 的层，RL 训练框架通过 MCP 风格的工具调用与环境交互。\texttt{build\_harness\_rollout\_func()} 辅助函数可产生一个 TRL 兼容的 rollout 函数，将 OpenEnv 直接桥接进 TorchForge~\cite{meta2025torchforge} 等现有训练流水线。
+% RFC~005 introduces a harness-facing layer in which an external agentic harness (such as Claude Code or Gemini CLI) runs inside the environment container, with the environment's tools injected as MCP tools. A \texttt{build\_harness\_rollout\_func()} helper produces a TRL-compatible rollout function, bridging OpenEnv directly into existing training pipelines like TorchForge~\cite{meta2025torchforge}.
+RFC~005 引入了一个面向 harness 的层：外部 Agent harness（例如 Claude Code 或 Gemini CLI）在环境容器内运行，环境的工具则作为 MCP 工具注入。\texttt{build\_harness\_rollout\_func()} 辅助函数可生成一个 TRL 兼容的 rollout 函数，将 OpenEnv 直接桥接进 TorchForge~\cite{meta2025torchforge} 等现有训练流水线。
 
 \paragraph{治理。}
 \label{governance.}
 
-% OpenEnv is openly governed by a technical committee including Meta-PyTorch, NVIDIA, Unsloth, Modal, Prime Intellect, Reflection, and Hugging Face---ensuring that the standard evolves with broad industry input rather than a single vendor's agenda.
-OpenEnv 由一个包含 Meta-PyTorch、NVIDIA、Unsloth、Modal、Prime Intellect、Reflection 和 Hugging Face 的技术委员会公开治理——确保该标准在广泛的产业输入下演进，而非任由单一厂商的议程主导。
+% OpenEnv is openly governed by a technical committee of Meta-PyTorch, Reflection, NVIDIA, Microsoft, Prime Intellect, Mercor, Fleet AI, Modal, Unsloth, Hugging Face, RadixArk, and Nebius---ensuring that the standard evolves with broad industry input rather than a single vendor's agenda.
+OpenEnv 由一个技术委员会公开治理，成员包括 Meta-PyTorch、Reflection、NVIDIA、Microsoft、Prime Intellect、Mercor、Fleet AI、Modal、Unsloth、Hugging Face、RadixArk 和 Nebius——确保该标准在广泛的产业输入下演进，而不是追随单一厂商的议程。
 
 \subsection{环境注册与发现}
 \label{environment-registries-and-discovery}
@@ -8862,42 +8875,40 @@ OpenEnv 由一个包含 Meta-PyTorch、NVIDIA、Unsloth、Modal、Prime Intellec
 OpenEnv 环境可部署为 Hugging Face Spaces 或本地 Docker 镜像，无需手动安装即可发现和使用。无论部署目标如何，客户端接口都保持一致：
 
 \begin{lstlisting}[style=pythonstyle]
-from echo_env import EchoAction, EchoEnv
+from echo_env import CallToolAction, EchoEnv
 
 # 连接到远端 HF Space 部署
-client = EchoEnv(base_url="https://openenv-echo-env.hf.space")
-result = client.reset()
-print(result.observation.echoed_message)  # "Echo environment ready!"
-
-result = client.step(EchoAction(message="Hello!"))
-print(result.observation.echoed_message)  # "Hello!"
-print(result.reward)
-client.close()
+with EchoEnv(base_url="https://openenv-echo-env.hf.space").sync() as client:
+    client.reset()
+    result = client.step(CallToolAction(tool_name="echo_message",
+                                        arguments={"message": "Hello!"}))
+    print(result.observation.result)  # 包含 "Hello!" 的工具输出
+    print(result.reward)
 \end{lstlisting}
 
-% The OpenEnv ecosystem already spans 70+ environments (OpenSpiel games, Atari, BrowserGym, coding sandboxes, financial RL, traffic simulation, and more). RFC~0025 proposes a formal \emph{tool discovery} protocol so agents can query which actions an unfamiliar environment accepts at runtime.
-OpenEnv 生态系统已覆盖 70 多个环境（OpenSpiel 游戏、Atari、BrowserGym、编码沙箱、金融 RL、交通仿真等）。RFC~0025 提出一个正式的\emph{工具发现}协议，使 Agent 能在运行时查询陌生环境接受哪些动作。
+% The OpenEnv ecosystem already lists more than 40 curated environments in its catalog, with thousands more published by the community on the Hugging Face Hub (OpenSpiel games, Atari, BrowserGym, coding sandboxes, financial RL, traffic simulation, and more). RFC~003 adds MCP support, including a \emph{tool discovery} step (\texttt{ListToolsAction}), so agents can query which actions an unfamiliar environment accepts at runtime.
+OpenEnv 生态系统的目录已经收录了 40 多个经过筛选的环境，社区还在 Hugging Face Hub 上发布了数千个环境（OpenSpiel 游戏、Atari、BrowserGym、编码沙箱、金融 RL、交通仿真等）。RFC~003 增加了 MCP 支持，其中包括一个\emph{工具发现}步骤（\texttt{ListToolsAction}），使 Agent 能在运行时查询陌生环境接受哪些动作。
 
 \subsection{组合式环境}
 \label{compositional-environments}
 
-% Real agent deployments rarely use a single tool. OpenEnv supports rich environments that expose multiple capabilities through typed actions. For example, a coding environment supports code execution, file I/O, and shell commands within a single sandboxed session:
-真实的 Agent 部署很少只使用单一工具。OpenEnv 支持通过类型化动作暴露多种能力的丰富环境。例如，编码环境在单一沙箱会话内支持代码执行、文件 I/O 和 Shell 命令：
+% Real agent deployments rarely use a single tool. OpenEnv supports rich environments that expose multiple capabilities through typed actions. For example, a coding environment supports code execution within a single sandboxed session whose interpreter state persists across steps (file and shell access are off by default; modules such as \texttt{os} must be explicitly authorized):
+真实的 Agent 部署很少只使用单一工具。OpenEnv 支持通过类型化动作暴露多种能力的丰富环境。例如，编码环境在单一沙箱会话内支持代码执行，其解释器状态在各步骤之间保持（文件和 Shell 访问默认关闭；诸如 \texttt{os} 的模块必须被显式授权）：
 
 \begin{lstlisting}[style=pythonstyle]
 from coding_env import CodeAction, CodingEnv
 
-client = CodingEnv.from_docker_image("coding-env:latest")
+client = CodingEnv.from_docker_image("coding-env:latest").sync()
 result = client.reset()
 
 # 执行代码
 result = client.step(CodeAction(code="x = 42\nprint(x)"))
-print(result.observation.stdout)   # "42"
+print(result.observation.stdout)   # "42\n"
 print(result.observation.exit_code)  # 0
 
 # 状态在同一 Episode 内跨步骤保持
 result = client.step(CodeAction(code="print(x + 1)"))
-print(result.observation.stdout)   # "43"
+print(result.observation.stdout)   # "43\n"
 
 state = client.state()
 print(state.step_count)  # 2
@@ -8905,8 +8916,8 @@ print(state.step_count)  # 2
 client.close()
 \end{lstlisting}
 
-% For agents requiring diverse tool access (code + web + files), OpenEnv's RFC~0036 proposes MCP integration, allowing any MCP-compatible tool server to be wrapped as an OpenEnv environment. Additionally, the \texttt{openenv} CLI can scaffold, build, and deploy new environments to Hugging Face Spaces with a single command.
-对于需要多样化工具访问（代码 + Web + 文件）的 Agent，OpenEnv 的 RFC~0036 提出 MCP（模型上下文协议，Model Context Protocol）集成，允许任何兼容 MCP 的工具服务器被封装为一个 OpenEnv 环境。此外，\texttt{openenv} CLI 可通过单条命令脚手架化、构建并部署新环境到 Hugging Face Spaces。
+% For agents requiring diverse tool access (code + web + files), OpenEnv's RFC~003 proposes MCP integration, allowing any MCP-compatible tool server to be wrapped as an OpenEnv environment. Additionally, the \texttt{openenv} CLI can scaffold, build, and deploy new environments to Hugging Face Spaces with a single command.
+对于需要多样化工具访问（代码 + Web + 文件）的 Agent，OpenEnv 的 RFC~003 提出 MCP（模型上下文协议，Model Context Protocol）集成，允许任何兼容 MCP 的工具服务器被封装为一个 OpenEnv 环境。此外，\texttt{openenv} CLI 可通过单条命令脚手架化、构建并部署新环境到 Hugging Face Spaces。
 
 \subsection{环境版本控制与可复现性}
 \label{environment-versioning-and-reproducibility}
@@ -8915,8 +8926,8 @@ client.close()
 基准的可信度要求环境行为在评估时被冻结。最佳实践包括：
 
 \begin{itemize}
-  % \item \textbf{Semantic versioning}: \texttt{WebArena-v1.2.0} guarantees backward compatibility within a minor version.
-  \item \textbf{语义化版本}：\texttt{WebArena-v1.2.0} 保证在同一次要版本号内向后兼容。
+  % \item \textbf{Semantic versioning}: \texttt{WebArena-v1.2.0} guarantees backward compatibility within a major version.
+  \item \textbf{语义化版本}：\texttt{WebArena-v1.2.0} 保证在同一主版本号内向后兼容。
   % \item \textbf{Docker image pinning}: the environment runtime is packaged as a Docker image with a content-addressed hash.
   \item \textbf{Docker 镜像固定}：环境运行时被打包为带内容寻址哈希的 Docker 镜像。
   % \item \textbf{Seed-based determinism}: all stochastic elements (procedural generation, network responses) are seeded and logged so that any trajectory can be exactly replayed.
@@ -8931,7 +8942,7 @@ client.close()
 \subsection{面向 LLM Agent 的 Gymnasium 风格 API}
 \label{gymnasium-style-api-for-llm-agents}
 
-% The Gymnasium API~\cite{towers2024gymnasium}7 (successor to OpenAI Gym) is the de facto standard for RL environments. Adapting it for LLM agents requires two modifications: (1) observations and actions are strings (or dicts containing strings) rather than numeric arrays, and (2) the \texttt{step} method must handle asynchronous tool execution.
+% The Gymnasium API~\cite{towers2024gymnasium} (successor to OpenAI Gym) is the de facto standard for RL environments. Adapting it for LLM agents requires two modifications: (1) observations and actions are strings (or dicts containing strings) rather than numeric arrays, and (2) the \texttt{step} method must handle asynchronous tool execution.
 Gymnasium API~\cite{towers2024gymnasium}（OpenAI Gym 的继任者）是 RL 环境的事实标准。将其适配到 LLM Agent 需要两处修改：(1) 观察和动作是字符串（或包含字符串的字典）而非数值数组；(2) \texttt{step} 方法必须处理异步工具执行。
 
 \subsection{奖励函数工程}
@@ -9004,8 +9015,8 @@ Agent 接收字符串观察并产出字符串动作。环境解析该动作（�
 \paragraph{结构化 JSON 观察/动作。}
 \label{structured-json-observationaction.}
 
-% Observations and actions are JSON objects with a defined schema. This enables strict validation (reject malformed actions before execution), structured logging, and easier programmatic analysis of trajectories. The tradeoff is that the agent must reliably produce valid JSON, which requires either fine-tuning or constrained decoding.
-观察和动作是符合既定 Schema 的 JSON 对象。这支持严格校验（在执行前拒绝畸形动作）、结构化日志，以及更便利的程序化轨迹分析。代价是 Agent 必须可靠地产出有效 JSON，这要求微调或受约束解码。
+% Observations and actions are JSON objects with a defined schema. This enables strict validation (reject malformed actions before execution), structured logging, and easier programmatic analysis of trajectories. The tradeoff is that the agent must reliably produce valid JSON, which typically relies on native function-calling support, fine-tuning, or constrained decoding.
+观察和动作是符合既定 Schema 的 JSON 对象。这支持严格校验（在执行前拒绝畸形动作）、结构化日志，以及更便利的程序化轨迹分析。代价是 Agent 必须可靠地产出有效 JSON，而这通常依赖原生函数调用支持、微调或受约束解码。
 
 \paragraph{多模态（截图 + 可访问性树）。}
 \label{multimodal-screenshot-accessibility-tree.}
@@ -9036,8 +9047,8 @@ Agent 接收字符串观察并产出字符串动作。环境解析该动作（�
 \end{itemize}
 
 \begin{questionbox}[多少次运行才够？]
-% For a benchmark with $N$ tasks and binary rewards, the standard error of the mean success rate is $\sqrt{p(1-p)/N}$. With $N=500$ tasks and $p=0.4$, the 95\% confidence interval is approximately $\pm 4.3\%$. For stochastic environments, multiply by $\sqrt{k}$ where $k$ is the number of independent runs per task. A common practice is 3--5 runs per task for stochastic benchmarks.
-对于含 $N$ 个任务、二元奖励的基准，平均成功率的标准误差为 $\sqrt{p(1-p)/N}$。当 $N=500$ 且 $p=0.4$ 时，95\% 置信区间约为 $\pm 4.3\%$。对随机性环境，需乘以 $\sqrt{k}$，其中 $k$ 是每个任务的独立运行次数。随机性基准的常见做法是每任务 3--5 次运行。
+% For a benchmark with $N$ tasks and binary rewards, the standard error of the mean success rate is $\sqrt{p(1-p)/N}$. With $N=500$ tasks and $p=0.4$, the 95\% confidence interval is approximately $\pm 4.3\%$. For stochastic environments, averaging $k$ independent runs per task shrinks only the run-to-run part of the variance (that component's standard error falls by up to a factor of $\sqrt{k}$), while the task-sampling part, set by $N$, remains. A common practice is 3--5 runs per task for stochastic benchmarks.
+对于含 $N$ 个任务、二元奖励的基准，平均成功率的标准误差为 $\sqrt{p(1-p)/N}$。当 $N=500$ 且 $p=0.4$ 时，95\% 置信区间约为 $\pm 4.3\%$。对于随机性环境，对每个任务做 $k$ 次独立运行并取平均，只能缩小方差中逐次运行的那一部分（该成分的标准误差最多降至原来的 $1/\sqrt{k}$），而由 $N$ 决定的任务采样部分仍然存在。随机性基准的常见做法是每任务运行 3--5 次。
 \end{questionbox}
 
 \subsection{留出测试环境}
@@ -9097,7 +9108,7 @@ Agent 接收一个含 bug 的 Python 文件以及一个失败的测试。
 """
 
 from __future__ import annotations
-import subprocess, shutil, tempfile, textwrap
+import subprocess, shutil, sys, tempfile, textwrap
 from pathlib import Path
 from dataclasses import dataclass, field
 from typing import Any
@@ -9224,7 +9235,7 @@ class FileEditEnv:
 
     def _run_tests(self) -> str:
         result = subprocess.run(
-            ["python", "-m", "pytest", "test_solution.py",
+            [sys.executable, "-m", "pytest", "test_solution.py",
              "-v", "--tb=short", "--no-header"],
             cwd=self._workdir,
             capture_output=True, text=True,
@@ -9235,25 +9246,27 @@ class FileEditEnv:
     def _build_observation(self, action_taken: str,
                            test_output: str) -> str:
         code = (self._workdir / "solution.py").read_text()
-        return textwrap.dedent(f"""
-            TASK: {self.task_description}
-            STEP: {self._step_count}/{self.MAX_STEPS}
+        return textwrap.dedent("""
+            TASK: {task}
+            STEP: {step}/{max_steps}
 
             --- Last action ---
-            {action_taken}
+            {action}
 
             --- Current solution.py ---
             {code}
 
             --- Test output ---
-            {test_output}
+            {tests}
 
             --- Available actions ---
             view                          # show current file
-            edit\n```python\n<code>\n```  # replace file contents
+            edit\\n```python\\n<code>\\n```  # replace file contents
             run_tests                     # run pytest
             submit                        # finalise and end episode
-        """).strip()
+        """).format(task=self.task_description, step=self._step_count,
+                    max_steps=self.MAX_STEPS, action=action_taken,
+                    code=code, tests=test_output).strip()
 
 # ---------------------------------------------------------------------------
 # 使用示例
@@ -9281,8 +9294,8 @@ if __name__ == "__main__":
 \begin{itemize}
   % \item \textbf{Text-only interface}: observations and actions are plain strings, compatible with any LLM.
   \item \textbf{纯文本接口}：观察和动作均为纯字符串，兼容任意 LLM。
-  % \item \textbf{Execution-based reward}: the reward is derived from running the actual test suite, not from an LLM judge. This makes it tamper-proof and perfectly aligned.
-  \item \textbf{基于执行的奖励}：奖励来自实际运行测试套件，而非 LLM 裁判。这使其抗作弊且完美对齐。
+  % \item \textbf{Execution-based reward}: the reward is derived from running the actual test suite, not from an LLM judge. This makes it much harder to game than a judge score, although an agent can still overfit to the specific tests it sees.
+  \item \textbf{基于执行的奖励}：奖励来自实际运行测试套件，而非 LLM 裁判。这使其比裁判评分更难钻空子，尽管 Agent 仍可能对其看到的具体测试过拟合。
   % \item \textbf{Isolated subprocess}: tests run in a separate process with a timeout, preventing infinite loops from crashing the training loop.
   \item \textbf{隔离子进程}：测试在带超时的独立进程中运行，防止死循环拖垮训练循环。
   % \item \textbf{Gymnasium-compatible}: \texttt{reset}/\texttt{step}/ \texttt{render}/\texttt{close} follow the standard API, enabling drop-in use with RL training frameworks.
@@ -9293,48 +9306,48 @@ if __name__ == "__main__":
 \section{主要 Agent 环境对比}
 \label{sec:env-comparison}
 
-% Table~\ref{tab:env-comparison} summarizes the key properties of the major agentic environments discussed in this section.
-表~\ref{tab:env-comparison} 总结了本节讨论的主要 Agent 环境的关键属性。
+% Table~\ref{tab:env-comparison} summarizes the key properties of the major agentic environments discussed in this chapter.
+表~\ref{tab:env-comparison} 总结了本章讨论的主要 Agent 环境的关键属性。
 
 \begin{table}[ht!]
 \centering\small
-% \caption{Comparison of major agentic environments for LLM agents. ``SoTA'' refers to the best published LLM agent result at the time of writing. Human performance is shown where available.}
-\caption{面向 LLM Agent 的主要 Agent 环境对比。"SoTA"指撰写时已发表的最佳 LLM Agent 结果。给出人类性能（若有）。}
+% \caption{Comparison of major agentic environments for LLM agents. “SoTA” refers to the best agent result reported when each benchmark was released (for NetHack, the best reinforcement-learning baseline); later systems score higher on most of them. Human performance is shown where available.}
+\caption{面向 LLM Agent 的主要 Agent 环境对比。“SoTA”指各基准发布时所报告的最佳 Agent 结果（对 NetHack 而言是最佳强化学习基线）；后续系统在其中大多数基准上得分更高。人类性能仅在可获取时列出。}
 \label{tab:env-comparison}
-\noindent\begin{tabularx}{\linewidth}{@{}l Z{1.15} Z{1.27} Z{1.22} Z{0.78} Z{0.78} Z{0.8}@{}}
+\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{2.0cm}>{\raggedright\arraybackslash}p{1.9cm}>{\raggedright\arraybackslash}p{2.0cm}ll>{\raggedright\arraybackslash}p{1.8cm}@{}}
 \toprule
 % \textbf{Environment} & \textbf{Obs.~Type} & \textbf{Action Space} & \textbf{Domain} & \textbf{\# Tasks} & \textbf{Human} & \textbf{SoTA LLM} \\
 \textbf{环境} & \textbf{观察类型} & \textbf{动作空间} & \textbf{领域} & \textbf{任务数} & \textbf{人类} & \textbf{SoTA LLM} \\
 \midrule
-% WebArena & Text + DOM & Browser API & Web navigation & 812 & 78\% & $\sim$45\% \\
-WebArena & 文本 + DOM & 浏览器 API & Web 导航 & 812 & 78\% & $\sim$45\% \\
-% VisualWebArena & Screenshot + DOM & Browser API & Visual web & 910 & 88\% & $\sim$35\% \\
-VisualWebArena & 截图 + DOM & 浏览器 API & 视觉 Web & 910 & 88\% & $\sim$35\% \\
-% Mind2Web & Screenshot + DOM & Browser API & Real websites & 2,000 & --- & $\sim$30\% \\
-Mind2Web & 截图 + DOM & 浏览器 API & 真实网站 & 2,000 & --- & $\sim$30\% \\
-% OSWorld & Screenshot & Mouse + keyboard & Desktop OS & 369 & 72\% & $\sim$18\% \\
-OSWorld & 截图 & 鼠标 + 键盘 & 桌面 OS & 369 & 72\% & $\sim$18\% \\
+% WebArena & Text + DOM & Browser API & Web navigation & 812 & 78\% & $\sim$14\% \\
+WebArena & 文本 + DOM & 浏览器 API & Web 导航 & 812 & 78\% & $\sim$14\% \\
+% VisualWebArena & Screenshot + DOM & Browser API & Visual web & 910 & 89\% & $\sim$16\% \\
+VisualWebArena & 截图 + DOM & 浏览器 API & 视觉 Web & 910 & 89\% & $\sim$16\% \\
+% Mind2Web & Screenshot + DOM & Browser API & Real websites & 2,350 & --- & 52\% step, 5\% task \\
+Mind2Web & 截图 + DOM & 浏览器 API & 真实网站 & 2,350 & --- & 步骤 52\%，任务 5\% \\
+% OSWorld & Screenshot & Mouse + keyboard & Desktop OS & 369 & 72\% & $\sim$12\% \\
+OSWorld & 截图 & 鼠标 + 键盘 & 桌面 OS & 369 & 72\% & $\sim$12\% \\
 % WindowsAgentArena & Screenshot & Mouse + keyboard & Windows apps & 154 & 75\% & $\sim$20\% \\
 WindowsAgentArena & 截图 & 鼠标 + 键盘 & Windows 应用 & 154 & 75\% & $\sim$20\% \\
-% SWE-bench Verified & Text (repo) & Shell + editor & Code repair & 500 & 100\% & $\sim$50\% \\
-SWE-bench Verified & 文本（仓库） & Shell + 编辑器 & 代码修复 & 500 & 100\% & $\sim$50\% \\
-% GAIA (Level 1) & Text + files & Tool calls & General QA & 165 & 92\% & $\sim$55\% \\
-GAIA (Level 1) & 文本 + 文件 & 工具调用 & 通用 QA & 165 & 92\% & $\sim$55\% \\
-% GAIA (Level 3) & Text + files & Tool calls & Hard QA & 42 & 92\% & $\sim$10\% \\
-GAIA (Level 3) & 文本 + 文件 & 工具调用 & 困难 QA & 42 & 92\% & $\sim$10\% \\
-% NetHack (NLE) & Text + glyphs & Discrete actions & Roguelike game & --- & $>$10k score & $\sim$5k score \\
-NetHack (NLE) & 文本 + 字符图 & 离散动作 & Roguelike 游戏 & --- & $>$10k 分 & $\sim$5k 分 \\
-% Voyager (Minecraft) & Text + code & Code execution & Open-world game & Curriculum & --- & 15+ tech tree \\
-Voyager (Minecraft) & 文本 + 代码 & 代码执行 & 开放世界游戏 & 课程 & --- & 15+ 科技树 \\
-% MLAgentBench & Text + code & Shell + editor & ML engineering & 13 & --- & $\sim$40\% \\
-MLAgentBench & 文本 + 代码 & Shell + 编辑器 & ML 工程 & 13 & --- & $\sim$40\% \\
+% SWE-bench Verified & Text (repo) & Shell + editor & Code repair & 500 & --- & $\sim$33\% \\
+SWE-bench Verified & 文本（仓库） & Shell + 编辑器 & 代码修复 & 500 & --- & $\sim$33\% \\
+% GAIA (Level 1) & Text + files & Tool calls & General QA & 146 & 94\% & $\sim$30\% \\
+GAIA (Level 1) & 文本 + 文件 & 工具调用 & 通用 QA & 146 & 94\% & $\sim$30\% \\
+% GAIA (Level 3) & Text + files & Tool calls & Hard QA & 75 & 87\% & 0\% \\
+GAIA (Level 3) & 文本 + 文件 & 工具调用 & 困难 QA & 75 & 87\% & 0\% \\
+% NetHack (NLE) & Text + glyphs & Discrete actions & Roguelike game & --- & --- & $\sim$750 score \\
+NetHack (NLE) & 文本 + 字符图 & 离散动作 & Roguelike 游戏 & --- & --- & $\sim$750 分 \\
+% Voyager (Minecraft) & Text + code & Code execution & Open-world game & Curriculum & --- & Diamond tools \\
+Voyager (Minecraft) & 文本 + 代码 & 代码执行 & 开放世界游戏 & 课程 & --- & 钻石工具 \\
+% MLAgentBench & Text + code & Shell + editor & ML engineering & 13 & --- & $\sim$38\% \\
+MLAgentBench & 文本 + 代码 & Shell + 编辑器 & ML 工程 & 13 & --- & $\sim$38\% \\
 \bottomrule
-\end{tabularx}
+\end{tabular}
 \end{table}
 
 \begin{intuitionbox}[解读对比表]
-% The gap between human performance and SoTA LLM performance is largest for \emph{computer use} tasks (OSWorld: 72\% vs.~18\%) and smallest for \emph{code repair} (SWE-bench: 100\% vs.~50\%). This pattern reflects the maturity of the action space: LLMs have been trained on vast amounts of code but relatively little screenshot-based interaction data. As computer-use training data accumulates, the gap is expected to narrow.
-人类性能与 SoTA LLM 性能之间的差距，在\emph{计算机使用}类任务上最大（OSWorld：72\% vs.~18\%），在\emph{代码修复}上最小（SWE-bench：100\% vs.~50\%）。这一模式反映了动作空间的成熟度：LLM 已在海量代码上训练，但基于截图的交互数据相对较少。随着计算机使用类训练数据的积累，差距有望缩小。
+% {At release, the gap between human and agent performance was widest for \emph{computer use} (OSWorld: 72\% vs.~12\%) and for the hardest multi-step questions (GAIA Level 3: 87\% vs.~0\%). Code repair has no matched human baseline in the table, yet agent scores on SWE-bench Verified (about 33\% at release~\cite{openai2024swebenchverified}) were already well above those on GUI benchmarks.} This pattern reflects the maturity of the action space: LLMs have been trained on vast amounts of code but relatively little screenshot-based interaction data. As computer-use training data accumulates, the gap is expected to narrow.
+在发布时，人类与 Agent 的性能差距在\emph{计算机使用}任务（OSWorld：72\% vs.~12\%）以及最难的多步问题（GAIA Level 3：87\% vs.~0\%）上最大。代码修复在表中没有匹配的人类基线，但 Agent 在 SWE-bench Verified 上的得分（发布时约为 33\%~\cite{openai2024swebenchverified}）已经远高于 GUI 基准上的得分。这一模式反映了动作空间的成熟度：LLM 已在海量代码上训练，但基于截图的交互数据相对较少。随着计算机使用类训练数据的积累，差距有望缩小。
 \end{intuitionbox}
 
 \section{智能体系统的法律与监管考量}
@@ -9362,8 +9375,8 @@ MLAgentBench & 文本 + 代码 & Shell + 编辑器 & ML 工程 & 13 & --- & $\si
 
 % \begin{warningbox}[The Liability Gap Is Real and Growing]
 \begin{warningbox}[责任缺口真实存在且不断扩大]
-% As of mid-2026, no major jurisdiction has enacted legislation that directly addresses liability for autonomous agent actions. Existing frameworks---product liability, negligence, contract law---are being applied by analogy, with inconsistent results. Practitioners should assume that liability will default to the deployer in the absence of explicit contractual allocation, and engineer accordingly.
-截至 2026 年年中，尚无主要司法辖区颁布直接针对自主 Agent 行为责任的法律。现有框架——产品责任、过失、合同法——正被类推适用，结果并不一致。从业者应假定：在缺乏明确合同分配的情况下，责任将默认落在部署者身上，并据此进行工程设计。
+% As of mid-2026, no major jurisdiction has enacted legislation that directly addresses liability for autonomous agent actions. Existing frameworks---product liability, negligence, contract law---are being applied by analogy, with inconsistent results. The EU's revised Product Liability Directive does now treat software, including AI systems, as a product, which narrows the gap for claims about defective agents. Practitioners should assume that liability will default to the deployer in the absence of explicit contractual allocation, and engineer accordingly.
+截至 2026 年年中，尚无主要司法辖区颁布直接针对自主 Agent 行为责任的法律。现有框架——产品责任、过失、合同法——正被类推适用，结果并不一致。欧盟修订后的《产品责任指令》如今确实将软件（包括 AI 系统）视为产品，这缩小了就缺陷 Agent 提出索赔的差距。从业者应假定：在缺乏明确合同分配的情况下，责任将默认落在部署者身上，并据此进行工程设计。
 \end{warningbox}
 
 % \subsection{EU AI Act Implications for Agentic Systems}
@@ -9371,14 +9384,14 @@ MLAgentBench & 文本 + 代码 & Shell + 编辑器 & ML 工程 & 13 & --- & $\si
 \subsection{EU AI Act 对 Agent 系统的影响}
 \label{sec:eu-ai-act-agents}
 
-% The EU AI Act~\cite{euaiact2024}, which entered into force in August 2024 with phased compliance deadlines through 2027, is the most comprehensive AI-specific regulatory framework currently in effect. Its implications for agentic system deployers are significant.
-《欧盟人工智能法案》（EU AI Act）~\cite{euaiact2024} 于 2024 年 8 月生效，合规截止日期分阶段延续至 2027 年，是当前生效的最全面的 AI 专项监管框架。它对 Agent 系统部署者的影响十分重大。
+% The EU AI Act~\cite{euaiact2024}, which entered into force in August 2024 with phased compliance deadlines (a later amendment, the Digital Omnibus on AI, postponed the high-risk obligations by roughly one to one and a half years)~\cite{orrick2026digitalomnibus}, is the most comprehensive AI-specific regulatory framework currently in effect. Its implications for agentic system deployers are significant.
+《欧盟人工智能法案》（EU AI Act）~\cite{euaiact2024} 是当前生效的最全面的 AI 专项监管框架。该法案于 2024 年 8 月生效，合规截止日期分阶段实施；后来，关于 AI 的《数字综合法案》（Digital Omnibus on AI）修订将高风险义务推迟了大约一年到一年半~\cite{orrick2026digitalomnibus}。它对 Agent 系统部署者的影响十分重大。
 
-% \textbf{Risk classification.} The Act classifies AI systems into four risk tiers: unacceptable risk (prohibited), high risk (strict obligations), limited risk (transparency requirements), and minimal risk (no specific obligations). Agentic systems that operate in high-stakes domains---healthcare, critical infrastructure, employment, education, law enforcement---are likely to be classified as high-risk under Annex III.
-\textbf{风险分类。} 该法案把 AI 系统分为四个风险层级：不可接受风险（禁止）、高风险（严格义务）、有限风险（透明度要求）和最小风险（无特定义务）。在高风险领域——医疗、关键基础设施、就业、教育、执法——运行的 Agent 系统，很可能依据附件三（Annex III）被归类为高风险。
+% \textbf{Risk classification.} The Act classifies AI systems into four risk tiers: unacceptable risk (prohibited), high risk (strict obligations), limited risk (transparency requirements), and minimal risk (no specific obligations). Agentic systems that operate in high-stakes domains---healthcare, critical infrastructure, employment, education, law enforcement---are likely to be classified as high-risk under Annex III (or, for AI that is itself a medical device or a safety component of one, under Article~6(1) and Annex~I).
+\textbf{风险分类。} 该法案把 AI 系统分为四个风险层级：不可接受风险（禁止）、高风险（严格义务）、有限风险（透明度要求）和最小风险（无特定义务）。在高风险领域——医疗、关键基础设施、就业、教育、执法——运行的 Agent 系统，很可能依据附件三（Annex III）被归类为高风险（如果 AI 本身是医疗器械或医疗器械的安全组件，则依据第 6(1) 条和附件一（Annex I））。
 
-% \textbf{High-risk obligations.} Deployers of high-risk AI systems must:
-\textbf{高风险义务。} 高风险 AI 系统的部署者必须：
+% \textbf{High-risk obligations.} Providers of high-risk AI systems must (deployers carry narrower duties, such as human oversight, log retention, and monitoring):
+\textbf{高风险义务。} 高风险 AI 系统的提供者必须履行以下义务（部署者承担范围较窄的义务，例如人工监督、日志留存和监控）：
 \begin{itemize}
   % \item Maintain a \textbf{risk management system} throughout the system's lifecycle.
   \item 在系统整个生命周期内维护\textbf{风险管理体系}。
@@ -9394,11 +9407,11 @@ MLAgentBench & 文本 + 代码 & Shell + 编辑器 & ML 工程 & 13 & --- & $\si
   \item 在部署前进行\textbf{合格评定}。
 \end{itemize}
 
-% \textbf{GPAI obligations.} General-purpose AI models used as the backbone of agentic systems may themselves be subject to GPAI (General Purpose AI) obligations if they exceed the $10^{25}$ FLOP training compute threshold. These obligations include transparency reporting, adversarial testing, and incident reporting to the EU AI Office.
-\textbf{GPAI 义务。} 作为 Agent 系统骨干的通用目的 AI 模型，若超过 $10^{25}$ FLOP 的训练算力阈值，其自身也可能受 GPAI（General Purpose AI，通用目的 AI）义务约束。这些义务包括透明度报告、对抗性测试，以及向 EU AI Office 报告事件。
+% \textbf{GPAI obligations.} General-purpose AI models used as the backbone of agentic systems carry their own GPAI (General Purpose AI) obligations, such as technical documentation and information for downstream providers. Models trained with more than $10^{25}$ FLOP are presumed to pose systemic risk and face further duties, including model evaluation with adversarial testing, serious-incident reporting to the EU AI Office, and cybersecurity protection.
+\textbf{GPAI 义务。} 作为 Agent 系统骨干的通用目的 AI 模型本身承担 GPAI（General Purpose AI，通用目的 AI）义务，例如提供技术文档以及面向下游提供者的信息。训练算力超过 $10^{25}$ FLOP 的模型被推定具有系统性风险，还须承担更多义务，包括通过对抗性测试开展模型评估、向 EU AI Office 报告严重事件以及网络安全防护。
 
-% \textbf{Penalties.} Non-compliance with high-risk obligations carries fines of up to EUR~30 million or 6\% of global annual turnover, whichever is higher. Prohibited-use violations carry fines of up to EUR~35 million or 7\% of global annual turnover.
-\textbf{处罚。} 不遵守高风险义务的罚款最高可达 3,000 万欧元或全球年营业额的 6\%，以较高者为准。违反禁止用途的罚款最高可达 3,500 万欧元或全球年营业额的 7\%。
+% \textbf{Penalties.} Non-compliance with high-risk obligations carries fines of up to EUR~15 million or 3\% of global annual turnover, whichever is higher. Prohibited-use violations carry fines of up to EUR~35 million or 7\% of global annual turnover.
+\textbf{处罚。} 不遵守高风险义务的罚款最高可达 1,500 万欧元或全球年营业额的 3\%，以较高者为准。违反禁止用途的罚款最高可达 3,500 万欧元或全球年营业额的 7\%。
 
 % \begin{table}[ht!]
 % \centering
@@ -9408,7 +9421,7 @@ MLAgentBench & 文本 + 代码 & Shell + 编辑器 & ML 工程 & 13 & --- & $\si
 \centering
 \caption{与 Agent 系统部署者最相关的 EU AI Act 义务。}
 \label{tab:eu-ai-act}
-\begin{tabular}{@{}p{4cm}p{4cm}p{6.5cm}@{}}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{4cm}>{\raggedright\arraybackslash}p{4cm}>{\raggedright\arraybackslash}p{6.5cm}@{}}
 \toprule
 % \textbf{Obligation} & \textbf{Applies To} & \textbf{Engineering Implication} \\
 \textbf{义务} & \textbf{适用对象} & \textbf{工程含义} \\
@@ -9454,18 +9467,18 @@ MLAgentBench & 文本 + 代码 & Shell + 编辑器 & ML 工程 & 13 & --- & $\si
 % A healthcare agent (e.g., the Guardian Angel System) operating in the EU would need to address:
 在欧盟运行的医疗 Agent（例如 Guardian Angel System）需要处理以下事项：
 \begin{itemize}
-  % \item \textbf{Risk classification:} Likely high-risk under Annex III (medical device / health monitoring).
-  \item \textbf{风险分类：} 很可能依据附件三属于高风险（医疗器械/健康监测）。
-  % \item \textbf{Conformity assessment:} Internal assessment or third-party audit before deployment.
-  \item \textbf{合格评定：} 部署前进行内部评估或第三方审计。
+  % \item \textbf{Risk classification:} Likely high-risk under Article~6(1) and Annex~I, because software that monitors patients to support clinical decisions is typically a medical device under the Medical Device Regulation.
+  \item \textbf{风险分类：} 很可能依据第~6(1) 条和附件一（Annex I）属于高风险，因为监测患者以支持临床决策的软件，根据《医疗器械条例》（Medical Device Regulation）通常属于医疗器械。
+  % \item \textbf{Conformity assessment:} Third-party assessment by a notified body, run within the Medical Device Regulation procedure, before deployment.
+  \item \textbf{合格评定：} 部署前，由公告机构在《医疗器械条例》规定的程序内进行第三方评估。
   % \item \textbf{Human oversight:} All treatment recommendations require clinician review before action.
   \item \textbf{人工监督：} 所有治疗建议在采取行动前都需要临床医生审核。
   % \item \textbf{Logging:} Full audit trail of sensor readings, model outputs, and clinician decisions.
   \item \textbf{日志记录：} 对传感器读数、模型输出和临床医生决策的完整审计追踪。
   % \item \textbf{GDPR:} Patient data processed under explicit consent; retention limited to clinical necessity; right to erasure implemented in the memory layer.
   \item \textbf{GDPR：} 患者数据在明确同意下处理；留存限于临床必要性；在记忆层实现删除权。
-  % \item \textbf{Incident reporting:} Adverse events (e.g., missed hypoglycemia alert) reported to the EU AI Office within 15 days.
-  \item \textbf{事件报告：} 不良事件（例如漏报低血糖警报）在 15 天内报告给 EU AI Office。
+  % \item \textbf{Incident reporting:} Adverse events (e.g., missed hypoglycemia alert) reported through the Medical Device Regulation vigilance system to the national competent authority, generally within 15 days.
+  \item \textbf{事件报告：} 不良事件（例如漏报低血糖警报）通过《医疗器械条例》的警戒系统（vigilance system）报告给国家主管机关，通常在 15 天内完成。
 \end{itemize}
 \end{examplebox}
 
@@ -9569,7 +9582,7 @@ Agent 系统的三个性质加剧了这一挑战：
 \centering
 \caption{按测试类型与非确定性容忍度划分的 Agent 评估策略。}
 \label{tab:eval-strategy}
-\begin{tabular}{@{}p{3.5cm}p{3.5cm}p{3.5cm}p{4cm}@{}}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.5cm}>{\raggedright\arraybackslash}p{3.5cm}>{\raggedright\arraybackslash}p{3.5cm}>{\raggedright\arraybackslash}p{4cm}@{}}
 \toprule
 % \textbf{Test Type} & \textbf{Oracle} & \textbf{Runs Needed} & \textbf{Best For} \\
 \textbf{测试类型} & \textbf{判据} & \textbf{所需运行次数} & \textbf{最适合} \\
@@ -9616,8 +9629,8 @@ Agent 系统的三个性质加剧了这一挑战：
 \section{小结}
 \label{sec:env-summary}
 
-% Agentic environments are the substrate on which LLM agents are trained and evaluated. The key takeaways from this section are:
-Agent 环境是训练和评估 LLM Agent 的基底。本节的关键要点是：
+% Agentic environments are the substrate on which LLM agents are trained and evaluated. The key takeaways from this chapter are:
+Agent 环境是训练和评估 LLM Agent 的基底。本章的关键要点是：
 
 \begin{enumerate}
   % \item \textbf{Environments are not optional.} Safe exploration, reproducible evaluation, and curriculum learning all require a structured environment. The gap between chatbot and agent evaluation cannot be bridged without one.
@@ -9628,8 +9641,8 @@ Agent 环境是训练和评估 LLM Agent 的基底。本节的关键要点是：
   \item \textbf{生态丰富但碎片化。} 代码沙箱、Web 环境、计算机使用类环境、SWE 环境、科研环境、游戏和多智能体竞技场各测试不同能力。任何单一环境都不充分。
   % \item \textbf{Standardization matters.} OpenEnv~\cite{huggingface2025openenv} provides a Gymnasium-style API with Docker isolation and Hugging Face Spaces as a registry---reducing the cost of building new environments and comparing agents across them.
   \item \textbf{标准化很重要。} OpenEnv~\cite{huggingface2025openenv} 提供 Gymnasium 风格的 API，配合 Docker 隔离以及把 Hugging Face Spaces 作为注册中心——降低了构建新环境以及在不同环境间比较 Agent 的成本。
-  % \item \textbf{The human gap is real and closing.} Current LLM agents achieve 20--50\% of human performance on most benchmarks. The fastest progress is in domains with abundant training data (code) and the slowest in domains requiring fine-grained perception (GUI control).
-  \item \textbf{人类差距真实存在但正在收窄。} 当前 LLM Agent 在大多数基准上达到人类性能的 20--50\%。进展最快的是训练数据充裕的领域（代码），最慢的是需要细粒度感知的领域（GUI 控制）。
+  % \item \textbf{The human gap is real and closing.} At release, agents on most of the benchmarks in Table~\ref{tab:env-comparison} reached well under half of human performance, and later systems have narrowed the gap. The fastest progress is in domains with abundant training data (code) and the slowest in domains requiring fine-grained perception (GUI control).
+  \item \textbf{人类差距真实存在但正在收窄。}在发布时，表~\ref{tab:env-comparison} 中大多数基准上的 Agent 表现远低于人类性能的一半，后续系统已经缩小了这一差距。进展最快的是训练数据充裕的领域（代码），最慢的是需要细粒度感知的领域（GUI 控制）。
 \end{enumerate}
 
 \begin{questionbox}[Agent 环境中的开放研究问题]
@@ -9651,15 +9664,41 @@ Agent 环境是训练和评估 LLM Agent 的基底。本节的关键要点是：
 
 % \paragraph{UniClawBench.}
 \paragraph{UniClawBench。}
-% UniClawBench~\cite{uniclawbench2026} runs 400 bilingual real-world tasks inside live, isolated Docker containers---testing agents across five functional areas including cross-platform coordination. Its distinguishing feature is a multi-agent feedback loop: a hidden supervisor and a simulated user inject real-world friction (ambiguous requests, changing requirements, partial failures), measuring \emph{interactive resilience} rather than one-shot task completion. As of mid-2026, it represents the most rigorous benchmark for evaluating production-ready agents.
-UniClawBench~\cite{uniclawbench2026} 在实时、隔离的 Docker 容器中运行 400 个双语真实世界任务——跨五个功能领域测试 Agent，包括跨平台协调。其标志性特征是多智能体反馈回路：一个隐藏的监督者与一个模拟用户注入真实世界的摩擦（含混的请求、不断变化的需求、部分失败），衡量的是\emph{交互韧性}，而非一次性任务完成率。截至 2026 年年中，它是评估生产就绪 Agent 的最严格基准。
+% UniClawBench~\cite{uniclawbench2026} runs 400 bilingual real-world tasks inside live, isolated Docker containers---testing agents across five functional areas including cross-platform coordination. Its distinguishing feature is a multi-agent feedback loop: an executor agent works on the task while a hidden supervisor and a simulated user give realistic multi-turn feedback without revealing the grading criteria, measuring \emph{interactive resilience} rather than one-shot task completion.
+UniClawBench~\cite{uniclawbench2026} 在实时、隔离的 Docker 容器中运行 400 个双语真实世界任务——在五个功能领域内测试 Agent，包括跨平台协调。其标志性特征是一个多智能体反馈回路：一个执行者 Agent 处理任务，同时一个隐藏的监督者和一个模拟用户在不透露评分标准的前提下给出逼真的多轮反馈，从而衡量\emph{交互韧性}，而非一次性任务完成情况。
 
 % \paragraph{Long-Horizon-Terminal-Bench.}
 \paragraph{Long-Horizon-Terminal-Bench。}
-% Long-Horizon-Terminal-Bench~\cite{terminalbench2026} spans 46 complex tasks across 21 domains, testing whether agents can navigate command-line operations that take hours rather than minutes. Its key innovation is \textbf{dense reward-based grading}: scoring intermediate progress at each step rather than relying on binary success at the finish line. This exposes a brutal reality: even the strongest frontier models fail to execute more than $\sim$15 consecutive terminal commands without derailing---revealing that long-horizon sequential execution remains a fundamental unsolved challenge.
-Long-Horizon-Terminal-Bench~\cite{terminalbench2026} 覆盖 21 个领域的 46 个复杂任务，测试 Agent 能否驾驭以小时而非分钟计的终端操作。其关键创新是\textbf{基于密集奖励的评分}：在每一步给中间进展打分，而不是依赖终点线的二元成功。这暴露了一个残酷的现实：即使是最强的前沿模型，也无法连续执行超过 $\sim$15 条终端命令而不跑偏——揭示长时程顺序执行仍是一个根本性的未解挑战。
+% Long-Horizon-Terminal-Bench~\cite{terminalbench2026} spans 46 complex tasks across nine categories, testing whether agents can navigate command-line operations that take tens of minutes to hours rather than a few minutes. Its key innovation is \textbf{dense reward-based grading}: scoring intermediate progress through graded subtasks rather than relying on binary success at the finish line. The results are sobering: the strongest of 17 tested models passes only 28.3\% of tasks when a partial reward of 0.95 counts as success, and 19.6\% when only a perfect score counts, while the average model passes 6.4\%. This shows that long-horizon sequential execution remains a fundamental unsolved challenge.
+Long-Horizon-Terminal-Bench~\cite{terminalbench2026} 涵盖九个类别中的 46 个复杂任务，测试 Agent 能否驾驭需要数十分钟到数小时、而非几分钟的命令行操作。其关键创新是\textbf{基于密集奖励的评分}：通过分级的子任务来为中间进展评分，而不是依赖终点线上的二元成功。结果令人警醒：在 17 个受测模型中，最强的模型在部分奖励 0.95 即计为成功时，也仅通过 28.3\% 的任务；在只有满分才计为成功时，通过率为 19.6\%；而模型平均仅通过 6.4\%。这表明长时程顺序执行仍然是一个根本性的未解挑战。
 
-Terminal-Bench 结果中一个重要的方法论区别是 \textbf{harness 与模型之辨}（harness-vs-model gap）：同一个底层模型，因包裹它的 Agent harness 不同，得分可能差异很大。一个模型若配以实现了激进上下文压缩、结构化错误恢复和步级检查点的 harness，其得分可能比同一模型在朴素单遍 harness 中高出 20--30 个百分点。这意味着 Terminal-Bench 排行榜的位置反映的是\emph{系统}（模型 + harness），而非模型本身——在比较使用不同评估设置的论文结果时，这一区别至关重要。截至 2026 年年中，Terminal-Bench 上已发表的最强结果在最困难的长时程任务上达到约 38\% 的任务完成率，最佳开放权重系统与最佳专有系统之间的差距缩小到约 8--12 个百分点。
+% An important methodological distinction in Terminal-Bench results is the \textbf{harness-vs-model} gap: the same underlying model can score very differently depending on the agent harness wrapping it. On Terminal-Bench 2.0, for example, Gemini 2.5 Pro resolves about 17 percentage points more of the tasks with the Terminus 2 harness than with OpenHands (32.6\% versus 15.7\%), although swapping the model usually moves scores more than swapping the scaffold~\cite{merrill2026terminalbench}. This means Terminal-Bench leaderboard positions reflect the \emph{system} (model + harness), not the model alone---a distinction that matters when comparing results across studies that use different evaluation setups. In the Terminal-Bench 2.0 evaluation, the best system (Codex CLI with GPT-5.2) resolves 63\% of the 89 tasks and the best open-weight model (Kimi K2 Thinking with Terminus 2) resolves 36\%~\cite{merrill2026terminalbench}; on the harder Long-Horizon-Terminal-Bench, no model passes more than about 28\%~\cite{terminalbench2026}.
+Terminal-Bench 结果中一个重要的方法论区别是 \textbf{harness 与模型之辨}（harness-vs-model gap）：同一个底层模型，因包裹它的 Agent harness 不同，得分可能差异很大。例如，在 Terminal-Bench 2.0 上，Gemini 2.5 Pro 搭配 Terminus 2 harness 时解决的任务比例比搭配 OpenHands 时高出约 17 个百分点（32.6\% 对 15.7\%），不过更换模型通常比更换脚手架更能改变分数~\cite{merrill2026terminalbench}。这意味着 Terminal-Bench 排行榜的位置反映的是\emph{系统}（模型 + harness），而不仅仅是模型本身——在比较使用不同评估设置的研究结果时，这一区别很重要。在 Terminal-Bench 2.0 评估中，最佳系统（Codex CLI 搭配 GPT-5.2）解决了 89 个任务中的 63\%，最佳开放权重模型（Kimi K2 Thinking 搭配 Terminus 2）解决了 36\%~\cite{merrill2026terminalbench}；在更困难的 Long-Horizon-Terminal-Bench 上，没有任何模型的通过率超过约 28\%~\cite{terminalbench2026}。
+
+% \paragraph{HarnessTax: Measuring What the Harness Costs.}
+% \label{par:harnesstax}
+% The harness-vs-model gap also has a cost side that leaderboards rarely show. Pan et al.~\cite{pan2026harnesstax} hold the model fixed and swap the harness (Claude Code, Codex CLI, and Pi, a minimal open-source harness with four tools) across eight models on SWE-bench Lite~\cite{jimenez2024swebench} and three Terminal-Bench~\cite{merrill2026terminalbench} suites, logging every model call. They define the \textbf{harness tax} as the cost ratio between two harnesses whose success rates are similar.
+\paragraph{HarnessTax：衡量 harness 带来的成本。}
+\label{par:harnesstax}
+harness 与模型之间的差距还有一个排行榜很少展示的成本侧面。Pan 等人~\cite{pan2026harnesstax} 在固定模型的前提下更换 harness（Claude Code、Codex CLI，以及仅提供四个工具的最小开源 harness Pi），在 SWE-bench Lite~\cite{jimenez2024swebench} 和三个 Terminal-Bench~\cite{merrill2026terminalbench} 套件上覆盖八个模型，并记录每一次模型调用。他们将\textbf{harness 税}（harness tax）定义为成功率相近的两个 harness 之间的成本比。
+
+% \textbf{Key results}~\cite{pan2026harnesstax}:
+\textbf{关键结果}~\cite{pan2026harnesstax}：
+\begin{itemize}
+  % \item \textbf{Cost moves, success mostly does not.} With the model fixed, cost differences are statistically detectable in 51 of 72 harness comparisons and success differences in only 2 (none after multiple-testing correction). Success varies with a standard deviation of 1.8 points across harnesses, against 15.9 across models.
+  \item \textbf{成本会变，成功率大多不变。}固定模型后，在 72 项 harness 比较中有 51 项的成本差异在统计上可检测，而成功率差异仅在 2 项中可检测（经多重检验校正后无一显著）。成功率在不同 harness 之间的标准差为 1.8 个百分点，而在不同模型之间为 15.9 个百分点。
+  % \item \textbf{The tax is real.} Among 36 comparisons with similar success, the median harness tax is 1.33$\times$ and the largest 5.1$\times$.
+  \item \textbf{这种税真实存在。}在 36 项成功率相近的比较中，harness 税的中位数为 1.33$\times$，最高为 5.1$\times$。
+  % \item \textbf{No success premium for the provider's harness.} In 21 comparisons a provider's own harness never has a detectable success lead over the best alternative, and it costs more than Pi in 17.
+  \item \textbf{提供商自家的 harness 没有成功率溢价。}在 21 项比较中，提供商的自家 harness 从未相对最佳替代方案表现出可检测的成功率领先，且在 17 项比较中其成本高于 Pi。
+  % \item \textbf{Where the money goes.} Tool definitions and instructions make up 94\% of Claude Code's extra cost over Pi on SWE-bench Lite. Eighteen of its 23 tools are never called, yet their definitions account for 31\% of cost.
+  \item \textbf{钱花在哪里。}在 SWE-bench Lite 上，工具定义和指令占 Claude Code 相对 Pi 额外成本的 94\%。Claude Code 的 23 个工具中有 18 个从未被调用，但这些工具的定义仍造成 31\% 的成本。
+  % \item \textbf{Defaults worth questioning.} Enabling sub-agents in Codex raised cost 3.0$\times$ and 14.2$\times$ on two suites with no detectable success gain, and lowering Claude Code's compaction threshold raised cost while cutting success by 13 to 24\%.
+  \item \textbf{值得质疑的默认设置。}在 Codex 中启用子 Agent 使两个套件上的成本升至原来的 3.0$\times$ 和 14.2$\times$，却未带来可检测的成功率提升；降低 Claude Code 的压缩阈值提高了成本，同时使成功率下降 13\% 到 24\%。
+\end{itemize}
+
+% These findings refine the paragraph above. Harness effects on success do exist, but they are much smaller than model effects; among mature production harnesses, the harness mostly sets the bill while the model sets the capability. The tests have limited power (a true 10\% gap is detected only about half the time), so small success differences can go unnoticed. Report cost next to success, and see Section~\ref{sec:freehand} for a harness that takes minimalism further.
+这些发现细化了上一段的结论。harness 对成功率的影响确实存在，但远小于模型的影响；在成熟的生产级 harness 之间，harness 主要决定账单，而模型决定能力。这些检验的统计功效有限（真实的 10\% 差距只有大约一半的时候能被检出），因此较小的成功率差异可能未被发现。请将成本与成功率并列报告；若想了解一个将极简主义推得更远的 harness，见第~\ref{sec:freehand}~节。
 
 \chapter{模型上下文协议（Model Context Protocol, MCP）}
 \label{sec:mcp}
