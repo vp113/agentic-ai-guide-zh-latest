@@ -11475,7 +11475,7 @@ def attempt_with_skill_synthesis(agent, task: str) -> str:
 \label{sec:a2a}
 
 \begin{keybox}[GAS 关联——智能体到智能体通信（A2A）]
-% The GAS implements A2A communication via the LangGraph shared state (current prototype). The following chapter's treatment of communication patterns and the Google A2A Protocol describes how the GAS would evolve to a distributed multi-patient deployment.
+% The GAS implements A2A communication via the LangGraph shared state (current prototype). This chapter's treatment of communication patterns and the Google A2A Protocol describes how the GAS would evolve to a distributed multi-patient deployment.
 GAS 通过 LangGraph 共享状态实现 A2A 通信（当前原型）。下文对通信模式与 Google A2A 协议的论述，描述了 GAS 如何演进为分布式的多患者部署。
 
 % \textbf{Communication patterns (\hyperref[sec:a2a:patterns]{\S~Communication Patterns}).}
@@ -11485,8 +11485,8 @@ GAS 在单次流水线调用内使用\emph{黑板}通信模式：所有 Agent �
 
 % \textbf{The Google A2A Protocol (\hyperref[sec:a2a:google]{\S~The Google A2A Protocol}).}
 \textbf{Google A2A 协议（\hyperref[sec:a2a:google]{\S~Google A2A 协议}）。}
-% In a distributed GAS deployment (multiple patients, multiple servers), each agent function would be deployed as an independent A2A-compatible service. The Supervisor would send A2A \texttt{Task} messages to the Monitor, Advisor, Safety Critic, and Caregiver Notifier services; each service would process the task and return an A2A \texttt{TaskResult}. The LangGraph \texttt{StateGraph} in \texttt{build\_gas\_graph()} would be replaced by an A2A orchestrator.
-在分布式 GAS 部署中（多患者、多 server），每个 Agent 函数都会部署为独立的 A2A 兼容服务。Supervisor 会向 Monitor、Advisor、Safety Critic 与 Caregiver Notifier 服务发送 A2A \texttt{Task} 消息；每个服务处理任务并返回 A2A \texttt{TaskResult}。\texttt{build\_gas\_graph()} 中的 LangGraph \texttt{StateGraph} 将被 A2A 编排器取代。
+% In a distributed GAS deployment (multiple patients, multiple servers), each agent function would be deployed as an independent A2A-compatible service. The Supervisor would send A2A messages (each creating a \texttt{Task}) to the Monitor, Advisor, Safety Critic, and Caregiver Notifier services; each service would process the task and return the finished \texttt{Task}, with its status and output \texttt{Artifact}s. The LangGraph \texttt{StateGraph} in \texttt{build\_gas\_graph()} would be replaced by an A2A orchestrator.
+在分布式 GAS 部署中（多患者、多服务器），每个 Agent 函数都会部署为独立的 A2A 兼容服务。Supervisor 会向 Monitor、Advisor、Safety Critic 与 Caregiver Notifier 服务发送 A2A 消息（每条消息都会创建一个 \texttt{Task}）；每个服务处理任务并返回已完成的 \texttt{Task}，其中包含其状态和输出 \texttt{Artifact}。\texttt{build\_gas\_graph()} 中的 LangGraph \texttt{StateGraph} 将被 A2A 编排器取代。
 
 % \textbf{Message formats (\hyperref[sec:a2a:messages]{\S~Message Formats and Schemas}).}
 \textbf{消息格式（\hyperref[sec:a2a:messages]{\S~消息格式与 Schema}）。}
@@ -11495,11 +11495,11 @@ GAS 在单次流水线调用内使用\emph{黑板}通信模式：所有 Agent �
 
 % \textbf{A2A vs.\ MCP (\hyperref[sec:a2a:vs_mcp]{\S~A2A vs.~MCP}).}
 \textbf{A2A 与 MCP（\hyperref[sec:a2a:vs_mcp]{\S~A2A 与 MCP：互补的协议}）。}
-% The GAS currently uses neither A2A nor MCP---all communication is via the shared \texttt{GASState}. In a production deployment, MCP would be used for tool calls (\texttt{advisor\_node()} $\to$ knowledge base, \texttt{caregiver\_node()} $\to$ notification service) and A2A for agent-to-agent delegation (Supervisor $\to$ Monitor, Supervisor $\to$ Advisor). This is exactly the complementary usage described in this section.
-GAS 目前既未使用 A2A 也未使用 MCP——所有通信都通过共享的 \texttt{GASState} 完成。在生产部署中，MCP 将用于 Tool 调用（\texttt{advisor\_node()} $\to$ 知识库，\texttt{caregiver\_node()} $\to$ 通知服务），A2A 用于 Agent 间委派（Supervisor $\to$ Monitor，Supervisor $\to$ Advisor）。这正是本节所描述的互补用法。
+% The GAS capstone pipeline (\texttt{capstone\_gas/gas\_system.py}) currently uses neither A2A nor MCP---all communication is via the shared \texttt{GASState}; the companion notebooks demonstrate both only in isolation (an in-process A2A message bus and a mock MCP tool server). In a production deployment, MCP would be used for tool calls (\texttt{advisor\_node()} $\to$ knowledge base, \texttt{caregiver\_node()} $\to$ notification service) and A2A for agent-to-agent delegation (Supervisor $\to$ Monitor, Supervisor $\to$ Advisor). This is exactly the complementary usage described in this chapter.
+GAS 的 capstone 流水线（\texttt{capstone\_gas/gas\_system.py}）目前既未使用 A2A 也未使用 MCP——所有通信都通过共享的 \texttt{GASState} 完成；配套 notebook 只在隔离环境中分别演示二者（一个进程内 A2A 消息总线和一个 mock MCP 工具服务器）。在生产部署中，MCP 将用于 Tool 调用（\texttt{advisor\_node()} $\to$ 知识库，\texttt{caregiver\_node()} $\to$ 通知服务），A2A 用于 Agent 间委派（Supervisor $\to$ Monitor，Supervisor $\to$ Advisor）。这正是本章所描述的互补用法。
 \end{keybox}
 
-% As large language models evolve from isolated assistants into collaborative networks of specialized agents, the question of \emph{how agents talk to each other} becomes as important as how they reason internally. This section covers the protocols, patterns, and engineering practices that enable multi-agent systems to coordinate, delegate, and collectively solve problems that no single agent could handle alone.
+% As large language models evolve from isolated assistants into collaborative networks of specialized agents, the question of \emph{how agents talk to each other} becomes as important as how they reason internally. This chapter covers the protocols, patterns, and engineering practices that enable multi-agent systems to coordinate, delegate, and collectively solve problems that no single agent could handle alone.
 随着大语言模型从孤立的助手演化为由专业化 Agent 组成的协作网络，\emph{Agent 之间如何对话}这一问题已变得与单个 Agent 内部如何推理同等重要。本章将介绍那些使多智能体系统能够协调、委派并共同解决任何单一 Agent 都无法独立处理的问题的协议、模式与工程实践。
 
 \section{动机：为何 Agent 必须相互通信}
@@ -11580,8 +11580,8 @@ A2A 规范明确提出了五条指导原则（根据官方规范~\cite{google-a2
 % Enterprise readiness
 企业级就绪（Enterprise readiness）
 
-% Authentication (OAuth 2.0, API keys, JWT), audit logging, and regulatory compliance are not afterthoughts---they are integrated at the protocol level from the outset.
-认证（OAuth 2.0、API 密钥、JWT）、审计日志和合规要求并非事后补丁——它们从一开始就在协议层面被集成。
+% Authentication, authorization, security, privacy, tracing and monitoring are not afterthoughts---they are addressed from the outset by aligning with established enterprise practice (OAuth 2.0, OpenID Connect, API keys, mutual TLS) rather than by inventing new mechanisms.
+认证、授权、安全、隐私、追踪和监控并非事后补充——它们从一开始就通过与成熟的企业实践（OAuth 2.0、OpenID Connect、API 密钥、双向 TLS）对齐来解决，而不是发明新机制。
 
 % Modality agnosticism
 模态无关性（Modality agnosticism）
@@ -11592,8 +11592,8 @@ A2A 规范明确提出了五条指导原则（根据官方规范~\cite{google-a2
 % Simplicity via existing standards
 基于现有标准的简洁性（Simplicity via existing standards）
 
-% Rather than inventing new transports, A2A reuses HTTP/HTTPS with JSON-RPC~2.0 messages, Server-Sent Events (SSE) for streaming, and gRPC as an alternative binding---technologies that every infrastructure team already operates.
-A2A 不发明新的传输层，而是复用 HTTP/HTTPS 配合 JSON-RPC~2.0 消息、用于流式传输的服务器发送事件（Server-Sent Events, SSE），以及作为备选绑定的 gRPC——这些都是每个基础设施团队已经在运行的技术。
+% Rather than inventing new transports, A2A reuses HTTP/HTTPS with JSON-RPC~2.0 messages, Server-Sent Events (SSE) for streaming, and gRPC and HTTP+JSON (REST) as alternative bindings---technologies that every infrastructure team already operates.
+A2A 不发明新的传输层，而是复用 HTTP/HTTPS 配合 JSON-RPC~2.0 消息、用于流式传输的服务器发送事件（Server-Sent Events, SSE），以及作为备选绑定的 gRPC 和 HTTP+JSON（REST）——这些都是每个基础设施团队已经在运行的技术。
 
 % Async-first task model
 异步优先的任务模型（Async-first task model）
@@ -11605,40 +11605,49 @@ A2A 不发明新的传输层，而是复用 HTTP/HTTPS 配合 JSON-RPC~2.0 消�
 \subsection{Agent Card}
 \label{agent-cards}
 
-% The foundation of A2A discoverability is the \textbf{Agent Card}---a machine-readable JSON manifest hosted at a well-known endpoint (\texttt{/.well-known/agent.json}). It advertises what the agent can do, how to authenticate, and where to send tasks---analogous to an OpenAPI spec but for autonomous agents rather than REST endpoints.
-A2A 可发现性的基础是 \textbf{Agent Card}——一份托管在固定端点（\texttt{/.well-known/agent.json}）上的机器可读 JSON 清单。它声明该 Agent 能做什么、如何认证、把任务发送到何处——类似于 OpenAPI 规范，但面向的是自主 Agent 而非 REST 端点。
+% The foundation of A2A discoverability is the \textbf{Agent Card}---a machine-readable JSON manifest hosted at a well-known endpoint (\texttt{/.well-known/agent-card.json}; versions before v0.3 used \texttt{agent.json}). It advertises what the agent can do, how to authenticate, and where to send tasks---analogous to an OpenAPI spec but for autonomous agents rather than REST endpoints.
+A2A 可发现性的基础是 \textbf{Agent Card}——一份托管在标准端点（\texttt{/.well-known/agent-card.json}；v0.3 之前的版本使用 \texttt{agent.json}）上的机器可读 JSON 清单。它声明该 Agent 能做什么、如何认证、把任务发送到何处——类似于 OpenAPI 规范，但面向的是自主 Agent 而非 REST 端点。
 
 \begin{examplebox}[Agent Card 结构]
 \begin{lstlisting}[style=pythonstyle]
-# 托管于 https://agent.example.com/.well-known/agent.json 的 Agent Card
+# 托管于 https://agent.example.com/.well-known/agent-card.json 的 A2A v1.0 Agent Card
 agent_card = {
     "name": "DataAnalysisAgent",
-    "description": "Analyzes structured datasets, produces statistical summaries, "
-                   "generates visualizations, and answers data questions.",
-    "url": "https://agent.example.com/a2a",
+    "description": "Analyzes structured datasets, produces statistical "
+                   "summaries, generates visualizations, and answers "
+                   "data questions.",
+    "supportedInterfaces": [
+        {"url": "https://agent.example.com/a2a", "protocolBinding": "JSONRPC",
+         "protocolVersion": "1.0"}
+    ],
     "version": "1.2.0",
     "capabilities": {
         "streaming": True,
-        "pushNotifications": True,
-        "stateTransitionHistory": True
+        "pushNotifications": True
     },
-    "authentication": {
-        "schemes": ["Bearer", "ApiKey"]
+    "securitySchemes": {
+        "bearer": {"httpAuthSecurityScheme": {"scheme": "Bearer",
+                                              "bearerFormat": "JWT"}},
+        "apiKey": {"apiKeySecurityScheme": {"location": "header",
+                                            "name": "X-API-Key"}}
     },
+    # 两种方案均被接受（每个需求条目是一种备选方案）
+    "securityRequirements": [{"schemes": {"bearer": {"list": []}}},
+                             {"schemes": {"apiKey": {"list": []}}}],
     "skills": [
         {
             "id": "statistical-analysis",
             "name": "Statistical Analysis",
-            "description": "Compute descriptive statistics, run hypothesis tests, "
-                           "fit regression models on tabular data.",
+            "description": "Compute descriptive statistics, run hypothesis "
+                           "tests, fit regression models on tabular data.",
             "tags": ["statistics", "data", "analysis", "regression"],
             "examples": [
                 "What is the correlation between columns A and B?",
                 "Run a t-test comparing these two groups.",
                 "Fit a linear regression predicting sales from ad spend."
             ],
-            "inputModes": ["text", "data"],
-            "outputModes": ["text", "data", "file"]
+            "inputModes": ["text/plain", "application/json"],
+            "outputModes": ["text/plain", "application/json", "text/csv"]
         },
         {
             "id": "visualization",
@@ -11649,12 +11658,12 @@ agent_card = {
                 "Create a bar chart of monthly revenue.",
                 "Plot the distribution of customer ages."
             ],
-            "inputModes": ["text", "data"],
-            "outputModes": ["file", "text"]
+            "inputModes": ["text/plain", "application/json"],
+            "outputModes": ["image/png", "text/plain"]
         }
     ],
-    "defaultInputModes": ["text"],
-    "defaultOutputModes": ["text"]
+    "defaultInputModes": ["text/plain"],
+    "defaultOutputModes": ["text/plain"]
 }
 \end{lstlisting}
 \end{examplebox}
@@ -11680,8 +11689,8 @@ Agent 正在主动处理。客户端可以进行轮询，或等待 SSE 事件。
 
 \texttt{input-required}
 
-% The agent needs additional information from the user or calling agent before it can proceed (e.g., a clarifying question, a missing credential).
-Agent 在继续之前需要来自用户或调用方 Agent 的额外信息（例如澄清问题、缺失的凭据）。
+% The agent needs additional information from the user or calling agent before it can proceed (e.g., a clarifying question, a missing parameter).
+Agent 在继续之前需要来自用户或调用方 Agent 的额外信息（例如澄清问题、缺失的参数）。
 
 \texttt{completed}
 
@@ -11695,13 +11704,21 @@ Agent 在继续之前需要来自用户或调用方 Agent 的额外信息（例�
 
 \texttt{rejected}
 
-% The agent declined the task (e.g., outside its capabilities or unauthorized). Added in A2A v1.0.
-Agent 拒绝了该任务（例如超出其能力范围或未获授权）。该状态于 A2A v1.0 加入。
+% The agent declined the task (e.g., outside its capabilities or unauthorized). Added in A2A v0.2.
+Agent 拒绝了该任务（例如超出其能力范围或未获授权）。该状态于 A2A v0.2 加入。
 
 \texttt{canceled}
 
 % The task was aborted, either by the client or by the server.
 任务被中止，可能由客户端或服务器发起。
+
+\texttt{auth-required}
+
+% The agent needs the client to supply (further) credentials before it can continue. Like \texttt{input-required}, this is an interrupted state, not a terminal one. Added in A2A v0.2.
+Agent 需要客户端提供（进一步的）凭据才能继续。与 \texttt{input-required} 一样，这是一个中断状态，而非终止状态。该状态于 A2A v0.2 加入。
+
+% The terminal states are \texttt{completed}, \texttt{failed}, \texttt{canceled} and \texttt{rejected}. The short names above are those of the JSON schema up to v0.3; the v1.0 wire format uses the protocol-buffer enum names instead (\texttt{TASK\_STATE\_SUBMITTED}, \texttt{TASK\_STATE\_INPUT\_REQUIRED}, \texttt{TASK\_STATE\_AUTH\_REQUIRED}, and so on), as in the v1.0 examples of this chapter.
+终止状态是 \texttt{completed}、\texttt{failed}、\texttt{canceled} 和 \texttt{rejected}。上面的短名称是截至 v0.3 的 JSON schema 使用的名称；v1.0 线上格式改用 protocol buffer 枚举名（\texttt{TASK\_STATE\_SUBMITTED}、\texttt{TASK\_STATE\_INPUT\_REQUIRED}、\texttt{TASK\_STATE\_AUTH\_REQUIRED} 等），正如本章的 v1.0 示例所示。
 
 \subsection{基于 Server-Sent Events 的流式传输}
 \label{streaming-via-server-sent-events}
@@ -11711,45 +11728,56 @@ Agent 拒绝了该任务（例如超出其能力范围或未获授权）。该�
 
 \begin{examplebox}[SSE 事件流示例]
 \begin{lstlisting}[style=pythonstyle]
-# 每个 SSE 事件携带一个 TaskStatusUpdateEvent 或 TaskArtifactUpdateEvent
-# 下面是“撰写一份研究报告”任务的事件流示例：
+# 每个 SSE 事件携带一个 StreamResponse（A2A v1.0）：首先是 Task 本身，
+# 随后是 statusUpdate（TaskStatusUpdateEvent）或 artifactUpdate
+# （TaskArtifactUpdateEvent）对象。此处做了美化排版；在线上，每个
+# 事件都是一行单独的 "data:" 行。
+# “撰写研究报告”任务的事件流示例：
 
-# 事件 1：状态更新
+# 事件 1：任务，现在处于 working 状态
 data: {
-  "id": "task-abc123",
-  "status": {"state": "working"},
-  "final": false
+  "task": {
+    "id": "task-abc123",
+    "contextId": "ctx-001",
+    "status": {"state": "TASK_STATE_WORKING"}
+  }
 }
 
 # 事件 2：部分产物（流式文本）
 data: {
-  "id": "task-abc123",
-  "artifact": {
-    "parts": [{"type": "text", "text": "## Introduction\n\nRecent advances in..."}],
-    "index": 0,
+  "artifactUpdate": {
+    "taskId": "task-abc123",
+    "contextId": "ctx-001",
+    "artifact": {
+      "artifactId": "report-1",
+      "parts": [{"text": "## Introduction\n\nRecent advances in..."}]
+    },
     "append": false,
     "lastChunk": false
-  },
-  "final": false
+  }
 }
 
 # 事件 3：追加更多文本
 data: {
-  "id": "task-abc123",
-  "artifact": {
-    "parts": [{"type": "text", "text": " reinforcement learning have shown..."}],
-    "index": 0,
+  "artifactUpdate": {
+    "taskId": "task-abc123",
+    "contextId": "ctx-001",
+    "artifact": {
+      "artifactId": "report-1",
+      "parts": [{"text": " reinforcement learning have shown..."}]
+    },
     "append": true,   # 追加到已有产物
-    "lastChunk": false
-  },
-  "final": false
+    "lastChunk": true
+  }
 }
 
-# 终止事件：任务完成
+# 最终事件：任务完成（终止状态，因此服务器关闭流）
 data: {
-  "id": "task-abc123",
-  "status": {"state": "completed"},
-  "final": true
+  "statusUpdate": {
+    "taskId": "task-abc123",
+    "contextId": "ctx-001",
+    "status": {"state": "TASK_STATE_COMPLETED"}
+  }
 }
 \end{lstlisting}
 \end{examplebox}
@@ -11761,24 +11789,27 @@ data: {
 当任务可能持续数分钟乃至数小时，保持一个常开的 SSE 连接并不现实。A2A 支持\textbf{推送通知}：客户端注册一个 webhook URL，服务器会随着任务的推进通过 POST 发送状态更新。
 
 \begin{lstlisting}[style=pythonstyle]
-# 客户端在提交任务时注册推送通知端点
-task_request = {
-    "id": "task-xyz789",
+# 客户端在发送消息时注册推送通知端点
+# （A2A v1.0 SendMessageRequest；任务 id 由服务器分配）
+send_message_request = {
     "message": {
-        "role": "user",
-        "parts": [{"type": "text", "text": "Analyze Q3 sales data and produce a report."}]
+        "messageId": "msg-xyz789",
+        "role": "ROLE_USER",
+        "parts": [{"text": "Analyze Q3 sales data and produce a report."}]
     },
-    "pushNotification": {
-        "url": "https://my-orchestrator.example.com/webhooks/a2a",
-        "token": "secret-hmac-token-for-verification",
-        "authentication": {
-            "schemes": ["Bearer"],
-            "credentials": "eyJhbGciOiJIUzI1NiJ9..."
+    "configuration": {
+        "taskPushNotificationConfig": {
+            "url": "https://my-orchestrator.example.com/webhooks/a2a",
+            "token": "secret-token-for-verification",
+            "authentication": {
+                "scheme": "Bearer",
+                "credentials": "eyJhbGciOiJIUzI1NiJ9..."
+            }
         }
     }
 }
-# 当任务在不同状态之间转换时，
-# 服务器会将 TaskStatusUpdateEvent 对象 POST 到该 webhook URL。
+# 当任务在各状态之间转换时，服务器会将 StreamResponse 负载（例如 statusUpdate 事件）
+# POST 到该 webhook URL。
 \end{lstlisting}
 
 \subsection{消息格式}
@@ -11828,8 +11859,8 @@ A2A 支持多种认证方案，这些方案在 Agent Card 中声明，并按每�
 Agent A 打开一个 SSE 连接；Agent B 在产生部分结果时以流的形式发送出来。非常适合长文本生成（报告、代码）、实时协作或渐进式 UI 更新。
 
 \begin{examplebox}[流式传输模式的应用场景]
-% An orchestrator asks a \texttt{WritingAgent} to draft a 10-page technical document. Rather than waiting 2 minutes for the complete document, the orchestrator streams each section as it is written, allowing a \texttt{ReviewAgent} to begin reviewing early sections while later sections are still being generated---a pipeline that reduces total latency by 40--60\%.
-编排器请求 \texttt{WritingAgent} 起草一份 10 页的技术文档。编排器无需等待 2 分钟以获得完整文档，而是在每一节写完时即流式接收，从而让 \texttt{ReviewAgent} 在后续章节仍在生成时就开始审阅前面的章节——这种流水线将总延迟降低了 40--60\%。
+% An orchestrator asks a \texttt{WritingAgent} to draft a 10-page technical document. Rather than waiting 2 minutes for the complete document, the orchestrator streams each section as it is written, allowing a \texttt{ReviewAgent} to begin reviewing early sections while later sections are still being generated---a pipeline that can substantially reduce end-to-end latency, since review overlaps with generation.
+编排器请求 \texttt{WritingAgent} 起草一份 10 页的技术文档。编排器无需等待 2 分钟以获得完整文档，而是在每一节写完时即流式接收，从而让 \texttt{ReviewAgent} 在后续章节仍在生成时就开始审阅前面的章节——这种流水线可以显著缩短端到端延迟，因为审阅与生成重叠进行。
 \end{examplebox}
 
 \subsection{多轮交互（Multi-Turn）}
@@ -11840,10 +11871,17 @@ Agent A 打开一个 SSE 连接；Agent B 在产生部分结果时以流的形�
 
 \begin{lstlisting}[style=pythonstyle]
 # 多轮：编排器处理 input-required 状态
+# client 是一个以短名称报告状态的轻量 A2A 客户端封装；
+# get_clarification() 是假定的辅助函数，用于生成回复
+import asyncio
+import uuid
+
+TERMINAL = ("completed", "failed", "canceled", "rejected")
+
 async def run_multiturn_task(client, initial_message):
     task = await client.send_task(message=initial_message)
 
-    while task.status.state not in ("completed", "failed", "canceled"):
+    while task.status.state not in TERMINAL:
         if task.status.state == "input-required":
             # Agent 需要澄清
             clarification_needed = task.status.message
@@ -11855,9 +11893,11 @@ async def run_multiturn_task(client, initial_message):
             # 发送回复以继续任务
             task = await client.send_task(
                 task_id=task.id,
-                message={"role": "user",
-                         "parts": [{"type": "text", "text": user_reply}]}
+                message={"messageId": str(uuid.uuid4()), "role": "ROLE_USER",
+                         "parts": [{"text": user_reply}]}
             )
+        elif task.status.state == "auth-required":
+            break  # 调用方必须获取凭据，然后恢复任务
         else:
             # 仍在执行 —— 延迟后再轮询
             await asyncio.sleep(2)
@@ -11953,6 +11993,8 @@ Agent 订阅事件通道（例如 \texttt{new-document-uploaded}、\texttt{model
 编排器不会硬编码 Agent 的 URL，而是进行\textbf{基于能力的路由}：先向注册中心查询匹配所需技能的 Agent，再从中选择最合适的。
 
 \begin{lstlisting}[style=pythonstyle]
+import httpx  # AgentCard、embed() 与 cosine_similarity() 是假定的辅助函数
+
 class AgentRouter:
     """根据能力匹配将任务路由到 Agent。"""
 
@@ -11986,6 +12028,8 @@ class AgentRouter:
             scored.append((score, agent))
 
         # 返回得分最高的 Agent
+        if not scored:
+            raise LookupError("no agents registered")
         scored.sort(key=lambda x: x[0], reverse=True)
         return scored[0][1]
 \end{lstlisting}
@@ -12054,19 +12098,19 @@ A2A 消息的结构是一个 \textbf{role}（\texttt{user} 或 \texttt{agent}）
 
 \begin{table}[ht!]
 \centering\small
-% \caption{A2A message part types (wire format uses \texttt{"type": "text"|"file"|"data"}).}
-\caption{A2A 消息 part 类型（线上格式使用 \texttt{"type": "text"|"file"|"data"}）。}
-\begin{tabular}{@{}l l l@{}}
+% \caption{A2A message part types (in the v1.0 wire format the member present, \texttt{text}, \texttt{raw}/\texttt{url} or \texttt{data}, identifies the type; v0.1 used a \texttt{"type"} field and v0.2--v0.3 a \texttt{"kind"} field).}
+\caption{A2A 消息 part 类型（在 v1.0 线上格式中，实际出现的成员 \texttt{text}、\texttt{raw}/\texttt{url} 或 \texttt{data} 决定了类型；v0.1 使用 \texttt{"type"} 字段，v0.2--v0.3 使用 \texttt{"kind"} 字段）。}
+\begin{tabular}{@{}lp{5cm}p{8cm}@{}}
 \toprule
 % \textbf{Part Type} & \textbf{Fields} & \textbf{Use Case} \\
 \textbf{Part 类型} & \textbf{字段} & \textbf{应用场景} \\
 \midrule
 % \texttt{TextPart} & \texttt{text: string} & Natural language instructions, responses \\
 \texttt{TextPart} & \texttt{text: string} & 自然语言指令、响应 \\
-% \texttt{FilePart} & \texttt{mimeType}, \texttt{uri} or \texttt{bytes} & Documents, images, audio, code files \\
-\texttt{FilePart} & \texttt{mimeType}、\texttt{uri} 或 \texttt{bytes} & 文档、图像、音频、代码文件 \\
-% \texttt{DataPart} & \texttt{data: object} & Structured JSON (tool results, schemas) \\
-\texttt{DataPart} & \texttt{data: object} & 结构化 JSON（Tool 结果、Schema） \\
+% \texttt{FilePart} & \texttt{mediaType}, \texttt{url} or \texttt{raw} (base64), optional \texttt{filename} & Documents, images, audio, code files \\
+\texttt{FilePart} & \texttt{mediaType}、\texttt{url} 或 \texttt{raw}（base64），可选的 \texttt{filename} & 文档、图像、音频、代码文件 \\
+% \texttt{DataPart} & \texttt{data:} any JSON value, optional \texttt{mediaType} & Structured JSON (tool results, schemas) \\
+\texttt{DataPart} & \texttt{data:} 任意 JSON 值，可选的 \texttt{mediaType} & 结构化 JSON（Tool 结果、Schema） \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -12076,25 +12120,25 @@ A2A 消息的结构是一个 \textbf{role}（\texttt{user} 或 \texttt{agent}）
 
 \begin{examplebox}[多模态 A2A 消息：数据分析]
 \begin{lstlisting}[style=pythonstyle]
-# 一条同时包含文本指令、数据负载和文件的消息
+# 一条将文本指令与数据负载和文件组合在一起的消息
 message = {
-    "role": "user",
+    "messageId": "msg-001",
+    "role": "ROLE_USER",
     "parts": [
         {
-            "type": "text",
             "text": "Analyze the attached CSV and the schema below. "
                     "Identify anomalies and produce a summary report."
         },
         {
-            "type": "file",
-            "mimeType": "text/csv",
-            "uri": "https://storage.example.com/data/sales_q3.csv"
+            "url": "https://storage.example.com/data/sales_q3.csv",
+            "mediaType": "text/csv"
         },
         {
-            "type": "data",
+            "mediaType": "application/json",
             "data": {
                 "schema": {
-                    "columns": ["date", "region", "product", "revenue", "units"],
+                    "columns": ["date", "region", "product", "revenue",
+                                "units"],
                     "types":   ["date", "string", "string", "float", "int"]
                 },
                 "expectedRowCount": 15000,
@@ -12109,15 +12153,18 @@ message = {
 \begin{examplebox}[多模态 A2A 消息：图像分析]
 \begin{lstlisting}[style=pythonstyle]
 # 多模态消息：文本 + 图像 + 结构化数据
+import base64
+chart_image_bytes = open("chart.png", "rb").read()
+
 multimodal_message = {
-    "role": "user",
+    "messageId": "msg-002",
+    "role": "ROLE_USER",
     "parts": [
-        {"type": "text",
-         "text": "Describe what is wrong with this chart and suggest fixes."},
-        {"type": "file",
-         "mimeType": "image/png",
-         "bytes": base64.b64encode(chart_image_bytes).decode()},
-        {"type": "data",
+        {"text": "Describe what is wrong with this chart and suggest fixes."},
+        {"raw": base64.b64encode(chart_image_bytes).decode(),  # base64 文本
+         "filename": "chart.png",
+         "mediaType": "image/png"},
+        {"mediaType": "application/json",
          "data": {
              "chartType": "bar",
              "dataSource": "Q3 Revenue by Region",
@@ -12191,7 +12238,7 @@ class WorkflowContext:
             "x-parent-span-id": self.parent_span_id
         }
 
-# 使用方式：在每次 A2A 任务提交时附加该元数据
+# 用法（在异步函数内）：在每次 A2A 任务提交时附加该上下文
 ctx = WorkflowContext()
 task = await client.send_task(
     message=message,
@@ -12226,10 +12273,17 @@ sub_ctx = ctx.child_context()
 
 \begin{examplebox}[合同网协议实现]
 \begin{lstlisting}[style=pythonstyle]
+import asyncio
 import dataclasses
+from datetime import datetime, timedelta, timezone
 
+# Task（一个 dataclass）与 AgentCard 定义在别处；辅助方法
+# _award_contract 和 _reject_bid（已省略）负责发送授标/拒标消息。
 class ContractNetManager:
     """为任务分配实现合同网协议（Contract Net Protocol）。"""
+
+    def __init__(self, client):
+        self.client = client  # 用于联系承包者的 A2A 客户端
 
     async def allocate_task(self, task: Task,
                             candidate_agents: list[AgentCard]) -> AgentCard:
@@ -12238,7 +12292,7 @@ class ContractNetManager:
             "type": "task-announcement",
             "task": dataclasses.asdict(task),
             "deadline": (datetime.now(timezone.utc) + timedelta(seconds=10)).isoformat(),
-            "evaluationCriteria": ["confidence", "estimatedTime", "cost"]
+            "evaluationCriteria": ["confidence", "estimatedSeconds", "cost"]
         }
 
         # 阶段 2：收集竞标
@@ -12320,10 +12374,13 @@ class ContractNetManager:
 % Delphi Method
 德尔菲方法（Delphi Method）
 
-% Agents vote, see anonymized results, revise their votes, and repeat until convergence. Reduces anchoring bias and encourages genuine deliberation.
-Agent 先投票，看到匿名化的结果后修改投票，并反复迭代直至收敛。可减少锚定偏差，鼓励真正的深入审议。
+% Agents vote, see anonymized results, revise their votes, and repeat until convergence. Anonymity limits the pull of dominant or high-status voices (bandwagon effects) and encourages genuine deliberation.
+Agent 投票，查看匿名化结果，修改自己的投票，并重复直至收敛。匿名性限制了占主导地位或高声望声音的牵引力（从众效应），并鼓励真正的审议。
 
 \begin{lstlisting}[style=pythonstyle]
+import asyncio
+
+# AgentCard 与 ask_agent_to_vote（单个 Agent 的选择）定义在别处。
 async def quorum_vote(agents: list[AgentCard], question: str,
                       options: list[str], quorum: int) -> str | None:
     """在 Agent 之间进行法定人数投票。返回获胜选项或 None。"""
@@ -12337,7 +12394,7 @@ async def quorum_vote(agents: list[AgentCard], question: str,
         if vote in options:
             counts[vote] = counts.get(vote, 0) + 1
 
-    # 返回第一个达到法定人数的选项
+    # 如果达到法定人数，则返回得票最多的选项
     for option, count in sorted(counts.items(), key=lambda x: -x[1]):
         if count >= quorum:
             return option
@@ -12358,15 +12415,15 @@ A2A 与 \textbf{模型上下文协议（Model Context Protocol, MCP）}~\cite{an
 
 \begin{keybox}[核心区别]
 \begin{itemize}
-  % \item \textbf{MCP} is the \emph{vertical} protocol: it extends an agent downward into the world of databases, APIs, file systems, and code executors. Only the agent reasons; MCP endpoints are deterministic services.
-  \item \textbf{MCP} 是\emph{纵向}协议：它把一个 Agent 向下延伸到数据库、API、文件系统和代码执行器的世界。只有 Agent 在推理；MCP 端点是确定性服务。
+  % \item \textbf{MCP} is the \emph{vertical} protocol: it extends an agent downward into the world of databases, APIs, file systems, and code executors. Only the agent reasons; MCP endpoints are typically deterministic services.
+  \item \textbf{MCP} 是\emph{纵向}协议：它把一个 Agent 向下延伸到数据库、API、文件系统和代码执行器的世界。只有 Agent 在推理；MCP 端点通常是确定性服务。
   % \item \textbf{A2A} is the \emph{horizontal} protocol: it links one reasoning agent to another. Both sides are intelligent actors capable of reasoning, planning, and tool use.
   \item \textbf{A2A} 是\emph{横向}协议：它把一个具备推理能力的 Agent 与另一个相连。两端都是能够推理、规划和使用 Tool 的智能体。
 \end{itemize}
 \end{keybox}
 
 \begin{center}
-\begin{tabular}{@{}l l l@{}}
+\begin{tabular}{@{}lp{5cm}p{7cm}@{}}
 \toprule
 % \textbf{Dimension} & \textbf{MCP} & \textbf{A2A} \\
 \textbf{维度} & \textbf{MCP} & \textbf{A2A} \\
@@ -12381,10 +12438,10 @@ A2A 与 \textbf{模型上下文协议（Model Context Protocol, MCP）}~\cite{an
 \textbf{流式传输} & 有限（Tool 结果） & 一等的 SSE 流式传输 \\
 % \textbf{Discovery} & Tool manifests & Agent Cards \\
 \textbf{发现机制} & Tool 清单 & Agent Card \\
-% \textbf{Auth model} & Server-controlled & Mutual, OAuth 2.0 \\
-\textbf{认证模型} & 服务端控制 & 双向认证、OAuth 2.0 \\
-% \textbf{Typical latency} & Milliseconds & Seconds to minutes \\
-\textbf{典型延迟} & 毫秒级 & 秒到分钟级 \\
+% \textbf{Auth model} & OAuth 2.1 (HTTP transports) & Schemes declared in Agent Card (OAuth 2.0, OIDC, API key, HTTP auth, mTLS) \\
+\textbf{认证模型} & OAuth 2.1（HTTP 传输） & 在 Agent Card 中声明的方案（OAuth 2.0、OIDC、API key、HTTP auth、mTLS） \\
+% \textbf{Typical latency} & Milliseconds to seconds & Seconds to minutes \\
+\textbf{典型延迟} & 毫秒到秒级 & 秒到分钟级 \\
 % \textbf{Use case} & ``Search the web'', ``Run SQL'' & ``Delegate to specialist'' \\
 \textbf{典型用例} & “搜索网络”、“运行 SQL” & “委派给专家 Agent” \\
 \bottomrule
@@ -12405,7 +12462,8 @@ A2A 与 \textbf{模型上下文协议（Model Context Protocol, MCP）}~\cite{an
 
 % \paragraph{A note on ACP (Agent Communication Protocol).}
 \paragraph{关于 ACP（Agent Communication Protocol）的说明。}
-还有第三种值得关注的协议：\textbf{Agent Communication Protocol（ACP）}，一个新兴的、基于 REST 的同步 Agent 间调用标准。A2A 使用 JSON-RPC 并配有有状态的任务生命周期（submitted $\to$ working $\to$ completed），而 ACP 采用纯 HTTP 请求/响应语义——实现更简单，但不原生支持长时运行任务或流式传输。ACP 最适合短小的同步 Agent 调用，即完整响应可放入单个 HTTP 响应体。对于长时任务或流式结果，A2A 仍是更合适的选择。速查表（第~\ref{agent-communication-protocols} 节）并排总结了这三种协议。
+% A third protocol worth awareness is the \textbf{Agent Communication Protocol (ACP)}, created for IBM's BeeAI platform. Where A2A was first built around JSON-RPC (it now also defines gRPC and REST bindings) with a stateful task lifecycle (submitted $\to$ working $\to$ completed), ACP exposes agents through plain REST endpoints, so an agent can be called with ordinary HTTP tools and no SDK. Its simplicity does not mean it is synchronous only: ACP supports synchronous, asynchronous and streaming runs, and long-running tasks. ACP has since been merged into A2A under the Linux Foundation, and its maintainers publish a migration guide to A2A, so new systems should target A2A and treat ACP mainly as a legacy option. The Quick Reference (Section~\ref{agent-communication-protocols}) summarizes all three protocols side by side.
+还有第三种值得了解的协议：\textbf{Agent Communication Protocol（ACP）}，它是为 IBM 的 BeeAI 平台创建的。A2A 最初围绕 JSON-RPC 构建（现在也定义了 gRPC 和 REST 绑定），并配有有状态的任务生命周期（submitted $\to$ working $\to$ completed）；ACP 则通过普通 REST 端点暴露 Agent，因此可以用普通 HTTP 工具调用 Agent，无需 SDK。简洁并不意味着它只能同步运行：ACP 支持同步、异步和流式运行，以及长时间运行的任务。此后，ACP 已在 Linux Foundation 下并入 A2A，其维护者发布了迁移到 A2A 的指南，因此新系统应以 A2A 为目标，主要把 ACP 视为遗留选项。速查表（第~\ref{agent-communication-protocols}~节）并排总结了这三种协议。
 
 \subsection{组合架构}
 \label{combined-architecture}
@@ -12463,8 +12521,8 @@ A2A 与 \textbf{模型上下文协议（Model Context Protocol, MCP）}~\cite{an
   \item 所有 A2A 通信都应通过 \textbf{TLS 1.3}~\cite{rfc8446} 进行，以防止窃听和中间人攻击。
   % \item For sensitive payloads, \textbf{end-to-end encryption} (e.g., JWE) ensures that intermediate infrastructure (load balancers, proxies) cannot read message content.
   \item 对于敏感负载，\textbf{端到端加密}（例如 JWE）可以确保中间基础设施（负载均衡器、代理）无法读取消息内容。
-  % \item \textbf{Message signing} (JWS) provides non-repudiation: the receiving agent can prove that a specific message came from a specific sender.
-  \item \textbf{消息签名}（JWS）提供不可否认性：接收方 Agent 可以证明某条特定消息确实来自某位特定发送者。
+  % \item \textbf{Message signing} (JWS) with an asymmetric key (for example RS256 or ES256) provides non-repudiation: the receiving agent can prove that a specific message came from a specific sender.
+  \item \textbf{消息签名}（JWS）使用非对称密钥（例如 RS256 或 ES256）提供不可否认性：接收方 Agent 可以证明某条特定消息确实来自某位特定发送者。
 \end{itemize}
 
 \subsection{授权 scope}
@@ -12474,6 +12532,8 @@ A2A 与 \textbf{模型上下文协议（Model Context Protocol, MCP）}~\cite{an
 并非每个 Agent 都应该能够要求其他任何 Agent 做任何事。OAuth~2.0 授权 scope~\cite{rfc6749} 定义了边界：
 
 \begin{lstlisting}[style=pythonstyle]
+import jwt  # PyJWT
+
 # DataAgent 的 OAuth 2.0 scope 示例
 SCOPES = {
     "data:read":        "Read data from connected databases",
@@ -12489,6 +12549,7 @@ SCOPES = {
 # 只有人类管理员持有：admin:config
 
 class A2AServer:
+    # self.public_key：身份提供方的公钥，在启动时加载
     def verify_authorization(self, token: str, required_scope: str) -> bool:
         """验证调用方 Agent 是否持有所需 scope。"""
         claims = jwt.decode(token, self.public_key, algorithms=["RS256"])
@@ -12513,6 +12574,8 @@ class A2AServer:
 每个 A2A 服务器都应输出结构化的审计日志：
 
 \begin{lstlisting}[style=pythonstyle]
+from dataclasses import dataclass
+
 @dataclass
 class A2AAuditEvent:
     timestamp: str          # ISO 8601
@@ -12532,21 +12595,21 @@ class A2AAuditEvent:
 \section{实现示例：多智能体研究工作流}
 \label{sec:a2a:implementation}
 
-% The following example demonstrates a complete multi-agent research workflow using A2A: an \texttt{OrchestratorAgent} decomposes a research question, delegates to specialist agents, and synthesizes their results.
-下面的示例演示了一个完整的、基于 A2A 的多智能体研究工作流：一个 \texttt{OrchestratorAgent} 分解研究问题，将子任务委派给专家 Agent，并综合它们的结果。
+% The following example demonstrates a complete multi-agent research workflow using A2A: a \texttt{ResearchOrchestrator} decomposes a research question, delegates its sub-questions to a specialist \texttt{ResearchAgent}, and synthesizes their results.
+下面的示例演示了一个使用 A2A 的完整多智能体研究工作流：一个 \texttt{ResearchOrchestrator} 分解研究问题，将其子问题委派给专门的 \texttt{ResearchAgent}，并综合它们的结果。
 
 \begin{lstlisting}[style=pythonstyle]
 """
 使用 A2A 协议实现的多智能体研究工作流。
 演示内容：Agent Card、A2A 客户端/服务器、任务生命周期、
-多轮交互以及 Agent 间交接。
+SSE 流式传输以及向专家 Agent 的委派。
 """
 
 import asyncio
 import json
 import uuid
 from collections.abc import AsyncIterator
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 
 import httpx
 from fastapi import FastAPI, HTTPException, Request
@@ -12567,7 +12630,8 @@ class Message(BaseModel):
     parts: list[Part]
 
 class TaskStatus(BaseModel):
-    state: str          # submitted | working | input-required | completed | failed
+    state: str          # submitted | working | input-required | completed
+                        # | failed | canceled | rejected | auth-required
     message: str | None = None
     timestamp: str = Field(
         default_factory=lambda: datetime.now(timezone.utc).isoformat()
@@ -12587,8 +12651,12 @@ class Task(BaseModel):
     metadata: dict = {}
 
 # -- A2A 客户端（HTTP/REST 绑定） ---------------------------------------------
-# 注意：A2A v1.0 定义了三种协议绑定：JSON-RPC 2.0、gRPC，
-# 以及 HTTP+JSON/REST。此示例为提高可读性使用 REST 绑定。
+# 注意：A2A v1.0 定义了三种协议绑定：JSON-RPC 2.0、gRPC 和
+# HTTP+JSON/REST。为提高可读性，本示例使用简化的 REST 风格路由，
+# 其名称取自早期的 tasks/send 和 tasks/sendSubscribe 方法。
+# v1.0 的 REST 绑定实际使用 POST /message:send、POST /message:stream
+# 和 GET /tasks/{id}，并在 /.well-known/agent-card.json 提供 Agent Card。
+# 数据模型与 Agent Card 大致沿用早期（v0.1）的字段名。
 
 class A2AClient:
     """用于向兼容 A2A 的 Agent 发送任务的客户端。"""
@@ -12665,7 +12733,7 @@ class A2AClient:
     async def wait_for_completion(self, task: Task,
                                   poll_interval: float = 2.0) -> Task:
         """轮询直至任务到达终止状态。"""
-        terminal_states = {"completed", "failed", "canceled"}
+        terminal_states = {"completed", "failed", "canceled", "rejected"}
         while task.status.state not in terminal_states:
             await asyncio.sleep(poll_interval)
             task = await self.get_task(task.id)
@@ -12706,6 +12774,7 @@ class ResearchAgent:
 
     def __init__(self):
         self.tasks: dict[str, Task] = {}
+        self._background: set[asyncio.Task] = set()
         self.app = FastAPI(title="ResearchAgent A2A Server")
         self._register_routes()
 
@@ -12746,8 +12815,10 @@ class ResearchAgent:
         )
         self.tasks[task_id] = task
 
-        # 异步执行
-        asyncio.create_task(self._execute_task(task_id))
+        # 异步执行；保留引用，以免任务被垃圾回收
+        bg = asyncio.create_task(self._execute_task(task_id))
+        self._background.add(bg)
+        bg.add_done_callback(self._background.discard)
         return task
 
     async def _execute_task(self, task_id: str):
@@ -12783,7 +12854,8 @@ class ResearchAgent:
             "papers": [
                 {"title": "Attention Is All You Need", "year": 2017,
                  "relevance": 0.95},
-                {"title": "RLHF: Training Language Models to Follow Instructions",
+                {"title": "Training Language Models to Follow "
+                           "Instructions with Human Feedback",
                  "year": 2022, "relevance": 0.88}
             ]
         }
@@ -12796,7 +12868,8 @@ class ResearchAgent:
         yield f"data: {json.dumps({'id': task.id, 'status': {'state': 'working'}, 'final': False})}\n\n"
 
         # 等待完成
-        while task.status.state not in ("completed", "failed", "canceled"):
+        while task.status.state not in ("completed", "failed", "canceled",
+                                        "rejected"):
             await asyncio.sleep(0.5)
             task = self.tasks[task.id]
 
@@ -12889,6 +12962,7 @@ class ResearchOrchestrator:
 # -- 入口 ---------------------------------------------------------------------
 
 async def main():
+    # 假设 ResearchAgent().app 挂载在本主机的 /a2a 路径下
     orchestrator = ResearchOrchestrator(
         research_agent_url="https://research-agent.example.com/a2a",
         auth_token="eyJhbGciOiJSUzI1NiJ9..."
@@ -12909,8 +12983,8 @@ if __name__ == "__main__":
 \begin{enumerate}
   % \item \textbf{A2A enables specialization at scale}: By routing tasks to specialist agents, multi-agent systems achieve depth and breadth simultaneously. (Chapter~\ref{sec:multi-agent-systems} covers multi-agent architectures in depth.)
   \item \textbf{A2A 让规模化的专业化成为可能}：通过将任务路由给专家 Agent，多智能体系统可同时获得深度与广度。（第~\ref{sec:multi-agent-systems}~章将深入介绍多智能体架构。）
-  % \item \textbf{Google's A2A Protocol} provides a production-ready, open standard for interoperable agent communication, with Agent Cards, task lifecycle management, SSE streaming, and enterprise authentication.
-  \item \textbf{Google 的 A2A 协议}为可互操作的 Agent 通信提供了一个面向生产的开放标准，涵盖 Agent Card、任务生命周期管理、SSE 流式传输和企业级认证。
+  % \item \textbf{The A2A Protocol} (introduced by Google, now a Linux Foundation project) provides a production-ready, open standard for interoperable agent communication, with Agent Cards, task lifecycle management, SSE streaming, and enterprise authentication.
+  \item \textbf{A2A 协议}（由 Google 提出，现为 Linux Foundation 项目）为可互操作的 Agent 通信提供了一个面向生产的开放标准，涵盖 Agent Card、任务生命周期管理、SSE 流式传输和企业级认证。
   % \item \textbf{Communication patterns} range from simple request-response to complex negotiation and auction-based allocation---choose based on task complexity and latency needs.
   \item \textbf{通信模式}从简单的请求-响应，到复杂的协商和基于拍卖的分配——可根据任务复杂度和延迟需求来选择。
   % \item \textbf{A2A and MCP are complementary}: A2A connects agents to agents; MCP connects agents to tools. Most production systems use both.
