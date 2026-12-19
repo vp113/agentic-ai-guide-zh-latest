@@ -4738,7 +4738,7 @@ $\div$ 80 GB/GPU = \textbf{至少 19--20 块 A100}（尚未计入任何并行开
 \paragraph{原始 DP（PyTorch \texttt{DataParallel}）。}
 \label{vanilla-dp-pytorch-dataparallel.}
 
-% A single-process approach where one ``master'' GPU scatters input, gathers outputs, and broadcasts gradients. Limited by GIL and PCIe bandwidth to the master GPU.
+% A single-process approach where one “master” GPU scatters input, gathers outputs, and reduces gradients back onto itself, re-broadcasting the weights every step. Limited by GIL and PCIe bandwidth to the master GPU.
 单进程方案：一块 ``主'' GPU 负责分发输入、汇集输出，并把梯度归约回自身、每一步重新广播权重。受 GIL 以及到主 GPU 的 PCIe 带宽限制。
 
 \paragraph{分布式数据并行（DDP，\texttt{DistributedDataParallel}）。}
@@ -4911,7 +4911,7 @@ TP 把权重显存切到了多块 GPU 上。但 LayerNorm 和 Dropout 作用在\
 总通信量完全相同！SP 是\textbf{零额外通信开销}的纯显存优化，使用 TP 时应当始终开启。
 \end{intuitionbox}
 
-% \textbf{Memory savings from SP (70B model, TP=8, batch=4, seq=2048)}:
+% \textbf{Memory savings from SP (70B model, TP=8, batch=4, seq=2048)}, using the per-layer count of $10\,bsd$ bytes of replicated LayerNorm and Dropout activations from Korthikanti et al.~\cite{korthikanti2023reducing}:
 \textbf{SP 的显存节省（70B 模型，TP=8，batch=4，seq=2048）}，采用 Korthikanti 等人~\cite{korthikanti2023reducing} 给出的每层复制 LayerNorm 与 Dropout 激活 $10\,bsd$ 字节的计数：
 \begin{equation}
 \begin{aligned}\text{激活值节省} &= 10\,(1-\tfrac{1}{T}) \times b \times s \times d \times n_\text{layers}\text{ bytes}\\ &= 10 \times \tfrac{7}{8} \times 4 \times 2048 \times 8192 \times 80 \approx \textbf{47 GB/GPU}\end{aligned}
@@ -4968,7 +4968,7 @@ Zero-Bubble（ZB-H1） & $\approx\frac{1}{3}$ of 1F1B（ZB-H2: $\approx 0$，但
 \end{table}
 
 \begin{intuitionbox}[1F1B：生产标准]
-\textbf{1F1B}（one-forward-one-backward）调度~\cite{narayanan2019pipedream} 被大多数生产系统采用（Megatron-LM~\cite{narayanan2021efficient}、DeepSpeed~\cite{rajbhandari2020zero}）：
+\textbf{1F1B}（one-forward-one-backward）调度~\cite{narayanan2019pipedream} 被大多数生产系统采用（Megatron-LM~\cite{narayanan2021efficient}、DeepSpeed）：
 
 \textbf{预热}：前向先填满流水线（P-1 个 micro-batch）。
 
@@ -5049,6 +5049,7 @@ ZeRO-3 / FSDP & 全部 & \textbf{140 GB} \checkmark{} & AllGather + ReduceScatte
 \end{table}
 
 \begin{lstlisting}[style=pythonstyle]
+import torch
 from functools import partial
 from torch.distributed.fsdp import FullyShardedDataParallel as FSDP
 from torch.distributed.fsdp import ShardingStrategy, MixedPrecision, BackwardPrefetch
@@ -5120,7 +5121,7 @@ FSDP 每步的通信量是 DDP 的 \textbf{1.5$\times$}：
   % \item Does it fit on 1 node with FSDP? $\rightarrow$ Use FSDP (ZeRO-3).
   \item 用 FSDP 能装进 1 个节点吗？$\rightarrow$ 用 FSDP（ZeRO-3）。
   %   \item Does it fit across several nodes with TP+FSDP? $\rightarrow$ Use TP (intra-node) + FSDP (inter-node).
-  \item 用 TP+FSDP 能装进 1 个节点吗？$\rightarrow$ 节点内用 TP + 节点间用 FSDP。
+  \item 用 TP+FSDP 能装进多个节点吗？$\rightarrow$ 节点内用 TP + 节点间用 FSDP。
   % \item Still doesn’t fit? $\rightarrow$ Add PP across nodes. This is the last resort.
   \item 仍然装不下？$\rightarrow$ 跨节点再加 PP。这是最后的手段。
 \end{enumerate}
@@ -5149,7 +5150,7 @@ PP & 按层切 stage & 点对点 & $\sim$16 stage & 15--30\% & 仅 100B+ 模型 
 \label{subsec:decoupled-diloco}
 
 % Conventional distributed training assumes high-bandwidth interconnects---100+ Gbps InfiniBand within a single datacenter. This requirement makes it impossible to train across geographically distributed datacenters using standard internet links. \textbf{Decoupled DiLoCo}~\cite{diloco2026google} breaks this assumption, enabling large-scale training across regions with commodity bandwidth.
-常规分布式训练假设高带宽互联——单个数据中心内的 100+ Gbps InfiniBand。这一要求使得用标准互联网链路跨地理分布式数据中心训练成为不可能。\textbf{解耦 DiLoCo（Decoupled DiLoCo）}~\cite{diloco2026google}（Google DeepMind，2026 年 4 月）打破了这一假设，让大规模训练可以在普通带宽下跨区域进行。
+常规分布式训练假设高带宽互联——单个数据中心内的 100+ Gbps InfiniBand。这一要求使得用标准互联网链路跨地理分布式数据中心训练成为不可能。\textbf{解耦 DiLoCo（Decoupled DiLoCo）}~\cite{diloco2026google} 打破了这一假设，让大规模训练可以在普通带宽下跨区域进行。
 
 \begin{keybox}[DiLoCo：核心思想]
 % \textbf{DiLoCo} (Distributed Low-Communication training~\cite{douillard2023diloco}) replaces continuous gradient synchronization with periodic outer updates:
@@ -5178,12 +5179,14 @@ PP & 按层切 stage & 点对点 & $\sim$16 stage & 15--30\% & 仅 100B+ 模型 
 % {The authors trained a 12B parameter model across four US regions linked by ordinary 2--5 Gbps wide-area connections (described in their accompanying blog post); the bandwidth and goodput figures come from separate failure-injection experiments with a dense 5B model:}
 {作者使用普通的 2--5 Gbps 广域连接，在美国四个区域上训练了一个 12B 参数模型（详见其配套博客文章）；下面的带宽与有效吞吐数字来自另一些故障注入实验，使用的是密集 5B 模型：}
 \begin{itemize}
-  % \item \textbf{Bandwidth reduction}: 236$\times$ less bandwidth than synchronous distributed training.
+  % \item \textbf{Bandwidth reduction}: About two orders of magnitude less bandwidth than elastic data-parallel training.
   \item \textbf{带宽降低}：相比弹性数据并行训练，带宽用量约低两个数量级。
-  % \item \textbf{Speed}: 20$\times$ faster wall-clock time than fully asynchronous SGD (which suffers from stale gradients).
+  % \item \textbf{Speed}: More than 20$\times$ faster wall-clock time than conventional synchronous data-parallel training over the same links, because communication overlaps with long stretches of local compute.
   \item \textbf{速度}：在相同链路上，墙钟时间比传统同步数据并行训练快 20$\times$ 以上，因为通信与长时间的本地计算重叠。
-  % \item \textbf{Model quality}: Matches single-datacenter training on standard language modeling benchmarks.
+  % \item \textbf{Model quality}: Matches data-parallel training on text and vision benchmarks.
   \item \textbf{模型质量}：在文本与视觉基准上达到数据并行训练的水平。
+  % \item \textbf{Goodput}: Under heavy simulated hardware failure rates, useful training time stays near 88\%, against 58\% for elastic data-parallel.
+  \item \textbf{有效吞吐（goodput）}：在模拟的高硬件故障率下，有效训练时间占比仍接近 88\%，而弹性数据并行只有 58\%。
   % \item \textbf{Fault tolerance}: Worker failures only delay the outer update, not the entire training run.
   \item \textbf{容错性}：Worker 故障只会延迟外部更新，而不会拖垮整个训练。
 \end{itemize}
@@ -5252,9 +5255,9 @@ TP=4, batch=128, INT8 & 128 & 25s & 2621 & 带宽减半 \\
   \item \textbf{vLLM + PagedAttention}~\cite{kwon2023efficient}（2--4$\times$）：消除 KV cache 碎片，使更大 batch 成为可能
   % \item \textbf{Continuous batching}~\cite{yu2022orca} (1.5--2$\times$): Don’t wait for longest sequence; start new ones as others finish
   \item \textbf{连续 batching（continuous batching）}~\cite{yu2022orca}（1.5--2$\times$）：不必等最长序列结束；一旦有序列结束就插入新的
-  % \item \textbf{Speculative decoding}~\cite{leviathan2023fast} (2--3$\times$): Small draft model proposes 5 tokens, large model verifies in one forward pass. Accept 3--4 on average.
-  \item \textbf{推测解码（Speculative decoding）}~\cite{leviathan2023fast}（2--3$\times$）：小 draft 模型一次猜 5 个 token，大模型一次前向就能验证。平均接受 3--4 个。
-  % \item \textbf{INT8/FP8 weights for gen} (2$\times$): Halve bandwidth needs. Quality loss is minimal since we’re sampling (not computing exact logits for training)
+  % \item \textbf{Speculative decoding}~\cite{leviathan2023fast} (2--3$\times$): Small draft model proposes 5 tokens, large model verifies in one forward pass. The number of accepted tokens depends on how closely the draft matches the target model.
+  \item \textbf{推测解码（Speculative decoding）}~\cite{leviathan2023fast}（2--3$\times$）：小 draft 模型一次提出 5 个 token，大模型一次前向就能验证。接受的 token 数量取决于 draft 与目标模型的匹配程度。
+  % \item \textbf{INT8/FP8 weights for gen} (2$\times$): Halve bandwidth needs. Sample quality usually holds up, but the quantized sampler's token probabilities drift from the BF16 policy, so RL frameworks typically recompute log-probs with the training engine before forming the PPO ratio
   \item \textbf{生成用 INT8/FP8 权重}（2$\times$）：带宽需求减半。采样质量通常能保持，但量化采样器的 token 概率会偏离 BF16 policy，因此 RL 框架通常会在构造 PPO 比率前用训练引擎重新计算对数概率。
   % \item \textbf{CUDA graphs} (1.1--1.3$\times$): Eliminate kernel launch overhead for fixed-shape operations
   \item \textbf{CUDA graphs}（1.1--1.3$\times$）：消除固定形状操作的 kernel 启动开销
@@ -5269,15 +5272,16 @@ from vllm import LLM, SamplingParams
 engine = LLM(
     model="./policy_checkpoint",
     tensor_parallel_size=4,           # 每个实例 TP=4
-    gpu_memory_utilization=0.92,      # 给 KV cache 留余量
-    max_num_batched_tokens=16384,     # 在飞 token 上限
+    gpu_memory_utilization=0.92,      # 权重与 KV cache 共用的 GPU 显存占比
+    max_num_batched_tokens=16384,     # 每个调度器步的最大 token 数
     max_num_seqs=256,                 # 并发序列上限
     dtype="bfloat16",
     enable_prefix_caching=True,       # 缓存 system prompt 的 KV
-    speculative_model="./draft_1B",   # 推测解码
-    num_speculative_tokens=5,
+    speculative_config={              # 推测解码
+        "model": "./draft_1B",
+        "num_speculative_tokens": 5,
+    },
     block_size=16,                    # PagedAttention block 大小
-    swap_space=4,                     # 用于抢占的 swap 空间（GB）
 )
 
 # 为 RLHF batch 生成响应
@@ -5345,11 +5349,11 @@ PPO 的裁剪目标本身就会在多个更新 epoch 中复用略旧策略的数
 \begin{itemize}
   % \item Policy changes $\sim$0.1--1\% per step (with proper LR)
   \item 每步 policy 大约变化 $\sim$0.1--1\%（合理学习率下）
-  % \item Over 50 steps: $\sim$5\% policy drift
+  % \item Over 50 steps: $\sim$5\% policy drift at 0.1\% per step, and far more at the upper end
   \item 50 步累计：以每步 0.1\% 计约 $\sim$5\% 的 policy 漂移，在上限处则远大于此
-  % \item PPO clip handles up to 20\% drift by design
+  % \item With the usual $\epsilon = 0.2$, the clip caps each probability ratio at $[0.8, 1.2]$; larger drift is not corrected, only truncated
   \item 在通常的 $\epsilon = 0.2$ 下，裁剪把每个概率比限制在 $[0.8, 1.2]$；更大的漂移不会被纠正，只会被截断
-  % \item Empirically: quality loss $<$2\% for 50-step staleness
+  % \item Quality loss from 50-step staleness is usually small in practice, but it depends on the learning rate and should be measured for each setup
   \item 实践中 50 步滞后造成的质量损失通常较小，但它取决于学习率，应针对每种配置测量
 \end{itemize}
 
@@ -5513,7 +5517,7 @@ DualKV 引入两种互补机制：
 \centering\small
 \includegraphics[width=0.85\textwidth]{figures/fig_041_fig41.png}
 % \caption{Time breakdown of one monolithic PPO step (70B model, 64 GPUs); generation dominates. Decoupling lets generation overlap with training, effective 1.4$\times$ speedup.}
-\caption{不重叠（单体式）。解耦后：生成与训练重叠，实际加速 1.4$\times$。}
+\caption{单个单体式 PPO 步骤的时间拆解（70B 模型，64 块 GPU）；生成占主导。解耦让生成与训练重叠，实际加速 1.4$\times$。}
 \end{figure}
 
 \begin{table}[ht!]
@@ -5526,7 +5530,7 @@ DualKV 引入两种互补机制：
 \midrule
 生成（128$\times$512 tok） & 30--45s & 显存带宽 & vLLM、推测解码、INT8 \\
 Reward 打分 & 5--8s & 算力（批量前向） & INT8 RM、batch=128 \\
-Reference log-prob & 4--6s & 算力（批量前向） & INT8 ref，或 LoRA（免费） \\
+Reference log-prob & 4--6s & 算力（批量前向） & INT8 ref，或 LoRA（无需单独的 ref 副本） \\
 PPO 更新（4 epoch） & 8--12s & 算力（反向） & FSDP、FlashAttention \\
 权重同步 & 0--3s & 网络（异步） & Delta 压缩、异步 \\
 \textbf{合计（单体式）} & \textbf{50--75s} &  &  \\
@@ -5671,9 +5675,9 @@ Send/Recv & $M$ & PP & 相邻 stage 间的点对点 \\
 \begin{itemize}
   % \item \textbf{Fat-tree}: Full bisection bandwidth at every level. Any node can communicate with any other at full speed. Expensive (many switches) but maximally flexible.
   \item \textbf{Fat-tree}：每一级都具备全二分带宽。任一节点都能以满速与任一其他节点通信。代价昂贵（需要大量交换机），但灵活性最高。
-  % \item \textbf{Rail-optimized}: GPU $i$ on every node connects to the same leaf switch (``rail $i$''). AllReduce within a rail is cheap; cross-rail traffic is expensive. Used by Meta’s RSC and Google’s TPU pods.
+  % \item \textbf{Rail-optimized}: GPU $i$ on every node connects to the same leaf switch (“rail $i$”). AllReduce within a rail is cheap; cross-rail traffic is expensive. Used in NVIDIA DGX SuperPOD reference designs.
   \item \textbf{Rail-optimized}：每个节点的 GPU $i$ 连接到同一台叶子交换机（``轨 $i$''）。轨内 AllReduce 便宜，跨轨流量昂贵。NVIDIA DGX SuperPOD 参考设计采用此拓扑。
-  % \item \textbf{3D torus / Dragonfly}: Used in HPC clusters (Frontier, Aurora). Topology-aware job placement is critical.
+  % \item \textbf{3D torus / Dragonfly}: 3D torus in Google TPU pods; Dragonfly in HPC systems such as Frontier and Aurora. Topology-aware job placement is critical.
   \item \textbf{3D torus / Dragonfly}：Google TPU pod 使用 3D torus；Frontier、Aurora 等 HPC 系统使用 Dragonfly。拓扑感知的作业放置至关重要。
 \end{itemize}
 
@@ -5694,8 +5698,8 @@ Send/Recv & $M$ & PP & 相邻 stage 间的点对点 \\
 \text{MFU} = \frac{\text{实际吞吐（tokens/秒）} \times \text{每 token 的 FLOPs}}{\text{硬件峰值 FLOPS}}
 \end{equation}
 
-% For a transformer with $P$ parameters, $s$ sequence length, and $b$ batch size:
-对于参数量为 $P$、序列长度为 $s$、batch 大小为 $b$ 的 transformer：
+% For a transformer with $P$ parameters, $n_\text{layers}$ layers, model width $d_\text{model}$ and sequence length $s$:
+对于参数量为 $P$、有 $n_\text{layers}$ 层、模型宽度为 $d_\text{model}$、序列长度为 $s$ 的 transformer：
 \begin{equation}
 \text{每 token 的 FLOPs} \approx 6P + 12 \cdot n_\text{layers} \cdot d_\text{model} \cdot s
 \end{equation}
@@ -5715,7 +5719,6 @@ MPT-13B & 8$\times$A100 & 60\% & 2,262 & FSDP（完全分片），BF16 \\
 MPT-70B & 64$\times$A100 & 53\% & 410 & FSDP（完全分片，无 TP），激活 checkpointing \\
 Llama 3 405B~\cite{grattafiori2024llama3} & 8K--16K H100 & 38--43\% & --- & TP+CP+PP+FSDP \\
 PaLM-540B~\cite{chowdhery2022palm} & 6144 TPUv4 & 46\% & --- & DP+TP（无 PP） \\
-PaLM-540B & 6144 TPUv4 & 46\% & --- & DP+TP+PP \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -5753,7 +5756,7 @@ PaLM-540B & 6144 TPUv4 & 46\% & --- & DP+TP+PP \\
   % \item \textbf{Too large}: Diminishing learning per token (critical batch size exceeded), wastes compute.
   \item \textbf{过大}：每 token 的学习收益递减（超过 critical batch size），算力被浪费。
   %   \item \textbf{Sweet spot}: The \emph{critical batch size} $B_\text{crit}$ where gradient noise equals gradient signal. For LLMs, $B_\text{crit} \sim 1$--$4$M tokens~\cite{mccandlish2018empirical}~\cite{kaplan2020scaling}.
-  \item \textbf{最佳点}：\emph{临界 batch size}（critical batch size）$B_\text{crit}$，即梯度噪声等于梯度信号之处。对 LLM，$B_\text{crit} \sim 1$--$4$M token~\cite{mccandlish2018empirical}。
+  \item \textbf{最佳点}：\emph{临界 batch size}（critical batch size）$B_\text{crit}$，即梯度噪声等于梯度信号之处。对 LLM，$B_\text{crit} \sim 1$--$4$M token~\cite{mccandlish2018empirical}~\cite{kaplan2020scaling}。
 \end{itemize}
 
 % For RLHF specifically, the batch contains \emph{rollouts} (not just tokens):
@@ -5976,9 +5979,9 @@ $>$100B & RLHF & 128+$\times$ H100 & 3D 并行（TP+PP+DP） \\
 H100 提供：
 
 \begin{itemize}
-  % \item $\sim$1.6$\times$ peak FLOPS (989 vs 624 TFLOPS for BF16 with sparsity; 495 vs 312 without sparsity)
+  % \item $\sim$3.2$\times$ peak FLOPS (989 vs 312 dense BF16 TFLOPS; 1979 vs 624 with sparsity)
   \item 峰值 FLOPS 约 $\sim$3.2$\times$（稠密 BF16：989 vs 312 TFLOPS；含稀疏：1979 vs 624）
-  % \item $\sim$2$\times$ memory bandwidth (3.35 vs 2.0 TB/s)
+  % \item $\sim$1.65$\times$ memory bandwidth (3.35 vs 2.0 TB/s)
   \item 显存带宽约 $\sim$1.65$\times$（3.35 vs 2.0 TB/s）
   % \item FP8 support (additional 2$\times$ for inference)
   \item 支持 FP8（推理再快 2$\times$）
@@ -6067,7 +6070,7 @@ RL 训练对数值精度尤其敏感：
 \end{itemize}
 
 % \textbf{Always use FP32 master weights for RL training.} BF16-only training (no FP32 copy) can stall or destabilize PPO/GRPO, because many small updates round to zero.
-\textbf{RL 训练务必使用 FP32 master 权重。}纯 BF16 训练（不留 FP32 副本）几乎必然会让 PPO/GRPO 在 100--500 步后出现 reward 崩塌。
+\textbf{RL 训练务必使用 FP32 master 权重。}纯 BF16 训练（不留 FP32 副本）可能让 PPO/GRPO 停滞或失稳，因为许多小幅更新会被舍入为零。
 
 \subsection{梯度裁剪对 RL 至关重要}
 \label{gradient-clipping-is-critical-for-rl}
@@ -6190,9 +6193,9 @@ dpo_trainer.train()
 混合专家（Mixture-of-Experts, MoE）模型~\cite{fedus2022switch} 在 RLHF 中越来越常见：
 
 \begin{itemize}
-  % \item \textbf{Advantage}: 3--4$\times$ more capacity at same compute cost. Better for reward models (more capacity to judge).
+  % \item \textbf{Advantage}: Many times more parameters (capacity) at the same per-token compute. Better for reward models (more capacity to judge).
   \item \textbf{优势}：在相同每 token 算力下拥有多出许多倍的参数（容量）。对 reward 模型尤其有利（更多容量去评判）。
-  % \item \textbf{Challenge}: Expert parallelism requires all-to-all communication (tokens routed across GPUs). This conflicts with pipeline parallelism.
+  % \item \textbf{Challenge}: Expert parallelism requires all-to-all communication (tokens routed across GPUs). This adds to the traffic of tensor and pipeline parallelism, so the layouts must be co-designed (DeepSeek-V3 combines 64-way expert parallelism with 16-way pipeline parallelism~\cite{deepseekv3}).
   \item \textbf{挑战}：专家并行需要 all-to-all 通信（token 跨 GPU 路由）。这会叠加到张量并行与流水线并行的流量上，因此这些布局必须协同设计（DeepSeek-V3 将 64 路专家并行与 16 路流水线并行相结合~\cite{deepseekv3}）。
   % \item \textbf{GRPO with MoE}: Works well since generation cost is dominated by active params (not total params).
   \item \textbf{GRPO + MoE}：效果不错，因为生成成本由激活参数主导（而非总参数）。
