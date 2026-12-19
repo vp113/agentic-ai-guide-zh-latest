@@ -12956,8 +12956,8 @@ GAS 的路线图包括为 Supervisor 增加一个 BDI（Belief-Desire-Intention�
 \paragraph{并行化（Parallelism）。}
 \label{parallelism.}
 
-% Many real-world tasks decompose into independent sub-tasks that can be executed concurrently. A research pipeline that requires literature review, data analysis, and report writing can run all three in parallel, dramatically reducing wall-clock time. Sequential single-agent processing is a bottleneck that multi-agent parallelism eliminates.
-许多现实世界的任务可以分解为可并发执行的独立子任务。一个需要文献综述、数据分析和报告撰写的研究流水线可以并行开展文献综述与数据分析，再把两者都交给报告撰写者，从而显著降低墙钟时间。串行的单智能体处理是一个瓶颈，而多智能体并行化正好消除了它。
+% Many real-world tasks decompose into independent sub-tasks that can be executed concurrently. A research pipeline that requires literature review, data analysis, and report writing can run the literature review and the data analysis in parallel and then hand both to the report writer, dramatically reducing wall-clock time. Sequential single-agent processing is a bottleneck that multi-agent parallelism relieves for every step that does not depend on another.
+许多现实世界的任务可以分解为可并发执行的独立子任务。一个需要文献综述、数据分析和报告撰写的研究流水线可以并行开展文献综述与数据分析，再把两者都交给报告撰写者，从而显著降低墙钟时间。串行的单智能体处理是一个瓶颈，而多智能体并行化能为每一个不依赖其他步骤的环节缓解这一瓶颈。
 
 \paragraph{鲁棒性（Robustness）。}
 \label{robustness.}
@@ -12976,8 +12976,8 @@ GAS 的路线图包括为 Supervisor 增加一个 BDI（Belief-Desire-Intention�
 多智能体系统研究可以追溯到 1980 年代，其奠基性工作包括分布式问题求解~\cite{durfee1989distributed}、合同网协议（Contract Net Protocol）~\cite{smith1980contract} 以及 FIPA Agent 通信标准~\cite{fipa2002acl}。向基于 LLM 的 Agent 转变让这些经典思想在新的载体上重获新生：以前是手工编码、做符号推理的 Agent，现在则是其“认知”从学习到的神经表示中涌现出来的 Agent。核心的架构模式——层级、市场、黑板、消息传递——依然惊人地相关。
 \end{keybox}
 
-% The transition from monolithic agents to agent societies mirrors a broader pattern in complex systems: as the problem space grows, distributed, modular architectures consistently outperform centralized, monolithic ones. The question is no longer \emph{whether} to use multiple agents, but \emph{how} to organize them.
-从单体 Agent 到 Agent 社会的转变映射了复杂系统中一个更广泛的模式：随着问题空间的增长，分布式、模块化架构始终优于集中式、单体式架构。问题不再是\emph{是否}使用多个 Agent，而是\emph{如何}组织它们。
+% The transition from monolithic agents to agent societies mirrors a broader pattern in complex systems: as the problem space grows, distributed, modular architectures often outperform centralized, monolithic ones. The question is no longer \emph{whether} to use multiple agents, but \emph{how} to organize them.
+从单体 Agent 到 Agent 社会的转变映射了复杂系统中一个更广泛的模式：随着问题空间的增长，分布式、模块化架构往往优于集中式、单体式架构。问题不再是\emph{是否}使用多个 Agent，而是\emph{如何}组织它们。
 
 \section{多智能体架构}
 \label{subsec:mas-architectures}
@@ -13227,8 +13227,8 @@ response = client.run(
   \item \textbf{编排器（Orchestrator）}：接收高层目标，将其分解为子任务，把子任务分配给工作者，跟踪进度，并综合最终结果。编排器不直接执行任务——它推理\emph{需要做什么}以及\emph{应由谁来做}。它维护全局任务图，并处理依赖排序。
   % \item \textbf{Worker}: Executes a single, well-scoped subtask. Workers are specialists: a coding worker writes and tests code; a research worker retrieves and summarizes documents; a data worker queries databases and transforms results. Each worker operates in an isolated context with its own tool set, minimizing interference between parallel executions.
   \item \textbf{工作者（Worker）}：执行单个界定良好的子任务。工作者是专家：编码工作者编写并测试代码；研究工作者检索并总结文档；数据工作者查询数据库并转换结果。每个工作者在隔离的上下文中运行，拥有自己的工具集，从而最大限度减少并行执行之间的干扰。
-  % \item \textbf{Critic}: Reviews worker outputs before they are accepted by the orchestrator. The critic checks for correctness, consistency with the overall goal, safety violations, and quality thresholds. Critically, the critic is a \emph{separate agent}---not the worker reviewing its own output---which avoids the self-evaluation bias documented in LLM-as-judge research (Section~\ref{subsec:llm-as-judge}).
-  \item \textbf{评审者（Critic）}：在工作者输出被编排器接受之前对其进行评审。评审者检查正确性、与整体目标的一致性、是否违反安全要求以及是否达到质量阈值。关键在于，评审者是\emph{独立的 Agent}——而不是工作者评审自己的输出——这减少了 LLM-as-judge 研究中记录的自评估偏差（第~\ref{subsec:llm-as-judge} 节）。
+  % \item \textbf{Critic}: Reviews worker outputs before they are accepted by the orchestrator. The critic checks for correctness, consistency with the overall goal, safety violations, and quality thresholds. Critically, the critic is a \emph{separate agent}---not the worker reviewing its own output---which reduces the self-evaluation bias documented in LLM-as-judge research (Section~\ref{subsec:llm-as-judge}); a critic built on the same base model as the worker can still favour that model's outputs, so a different model family helps further.
+  \item \textbf{评审者（Critic）}：在工作者输出被编排器接受之前对其进行评审。评审者检查正确性、与整体目标的一致性、是否违反安全要求以及是否达到质量阈值。关键在于，评审者是\emph{独立的 Agent}——而不是工作者评审自己的输出——这减少了 LLM-as-judge 研究中记录的自评估偏差（第~\ref{subsec:llm-as-judge}~节）；但与工作者基于同一基础模型构建的评审者仍可能偏爱该模型的输出，因此采用不同的模型家族会进一步有所帮助。
 \end{itemize}
 
 \begin{table}[ht!]
@@ -13746,8 +13746,8 @@ Orchestrator & 协调与委派 & 所有 Agent 接口 \\
 \subsection{辩论模式（Debate Pattern）}
 \label{debate-pattern}
 
-% Multiple agents argue for different positions; a judge agent evaluates the arguments and decides. Debate has been shown to improve factual accuracy and reduce hallucinations~\cite{du2023improving}.
-多个 Agent 为不同立场辩论；一个裁判 Agent 评估论点并做出决定。已有研究表明辩论能提升事实准确性并减少幻觉~\cite{du2023improving}。
+% Multiple agents argue for different positions; a judge agent evaluates the arguments and decides. Debate has been shown to improve factual accuracy and reduce hallucinations~\cite{du2023improving}, even without a judge: in Du et al.'s setup the agents converge on a shared answer over several rounds.
+多个 Agent 为不同立场辩论；一个裁判 Agent 评估论点并做出决定。已有研究表明辩论能提升事实准确性并减少幻觉~\cite{du2023improving}，即使没有裁判也是如此：在 Du 等人的设置中，各 Agent 经过数轮辩论后会收敛到一个共同的答案。
 
 \begin{lstlisting}[style=pythonstyle, caption={辩论模式的实现}]
 async def debate_round(question: str, agents: list, judge: Agent,
@@ -13962,8 +13962,8 @@ CTDE 在训练时解决了非平稳性问题（集中式 critic 看到完整的�
 \subsection{自我对弈（Self-Play）}
 \label{self-play}
 
-% In competitive or mixed-motive settings, \textbf{self-play}~\cite{silver2017mastering} trains agents by having them compete against copies of themselves. This generates an automatic curriculum: as the agent improves, its opponent (a previous version of itself) becomes harder to beat.
-在竞争或混合动机场景下，\textbf{自我对弈（self-play）}~\cite{silver2017mastering} 通过让 Agent 与自身的副本对抗来训练。这会自动产生课程式学习：随着 Agent 的提升，其对手（自身的早期版本）变得越来越难以击败。
+% In competitive or mixed-motive settings, \textbf{self-play}~\cite{silver2017mastering} trains agents by having them compete against copies of themselves. This generates an automatic curriculum: as the agent improves, its opponent (the agent itself or an earlier snapshot of it) becomes harder to beat.
+在竞争或混合动机场景下，\textbf{自我对弈（self-play）}~\cite{silver2017mastering} 通过让 Agent 与自身的副本对抗来训练。这会自动产生课程式学习：随着 Agent 的提升，其对手（Agent 自身或其早期快照）变得越来越难以击败。
 
 % For LLM agents, self-play is used in:
 对于 LLM Agent，自我对弈被用于：
@@ -13980,8 +13980,8 @@ CTDE 在训练时解决了非平稳性问题（集中式 critic 看到完整的�
 \subsection{基于种群的训练（Population-Based Training）}
 \label{population-based-training}
 
-% \textbf{Population-Based Training (PBT)}~\cite{jaderberg2019human} maintains a diverse population of agents with different policies, hyperparameters, and specializations. Agents are periodically evaluated; underperforming agents are replaced by mutated copies of high-performing agents.
-\textbf{基于种群的训练（Population-Based Training, PBT）}~\cite{jaderberg2019human} 维护一个具有不同 Policy、超参数和专长的多样化 Agent 种群。Agent 会被定期评估；表现不佳的 Agent 会被表现优秀 Agent 的变异副本所替换。
+% \textbf{Population-Based Training (PBT)}~\cite{jaderberg2019human}~\cite{jaderberg2017pbt} maintains a diverse population of agents with different policies, hyperparameters, and specializations. Agents are periodically evaluated; underperforming agents are replaced by mutated copies of high-performing agents.
+\textbf{基于种群的训练（Population-Based Training, PBT）}~\cite{jaderberg2019human}~\cite{jaderberg2017pbt} 维护一个具有不同 Policy、超参数和专长的多样化 Agent 种群。Agent 会被定期评估；表现不佳的 Agent 会被表现优秀 Agent 的变异副本所替换。
 
 % For multi-agent LLM systems, PBT enables:
 对于多智能体 LLM 系统，PBT 实现了：
@@ -14238,7 +14238,7 @@ async def test_orchestrator_delegates_to_correct_worker():
     assert state["researcher_output"] is None
 
 @pytest.mark.asyncio
-async def test_shared_state_consistency():
+async def test_shared_state_consistency(agent_a, agent_b):
     """All agents should see the same state after a write."""
     shared_state = SharedState()
     await agent_a.write(shared_state, key="result", value=42)
@@ -14371,7 +14371,7 @@ class TraceEvent:
 % \subsubsection{MAS-Specific Benchmarks}
 \subsection{MAS 专用基准}
 
-% Beyond unit and integration tests, multi-agent systems should be evaluated on standardized benchmarks that measure collaborative task completion~\cite{liu2023agentbench, huang2024mlagentbench}:
+% Beyond unit and integration tests, multi-agent systems should be evaluated on standardized benchmarks that measure agentic task completion~\cite{liu2023agentbench,huang2024mlagentbench}, a few of which evaluate multi-agent collaboration directly:
 除单元测试与集成测试之外，多智能体系统还应在衡量智能体任务完成度的标准化基准上接受评估~\cite{liu2023agentbench,huang2024mlagentbench}，其中少数基准直接评估多智能体协作：
 
 \begin{table}[ht!]
