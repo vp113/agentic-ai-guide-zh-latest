@@ -3904,7 +3904,7 @@ class ContextAssembler:
 \label{tab:ce-semantic-tools}
 \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.9cm} >{\raggedright\arraybackslash}p{4.4cm} >{\raggedright\arraybackslash}X}
 \toprule
-\textbf{产品} & \textbf{建模概念} & \textbf{Agent 得到的保证} \\
+\textbf{产品} & \textbf{建模概念} & \textbf{Agent 能得到什么} \\
 \midrule
 dbt Semantic Layer / MetricFlow~\cite{dbt2026semanticlayer,dbt2026metricflow} & 包含实体、维度、度量的语义模型（现称 simple metrics）；其上的指标 & 通过 API 与 MCP server 提供受治理指标；连接由实体关系推导 \\
 LookML~\cite{looker2026lookml} & view、dimension、measure、explore、关系 & 从受版本控制的模型生成 Looker SQL \\
@@ -4024,7 +4024,7 @@ PROV-O~\cite{w3c2013provo} & 实体、活动、Agent & 上下文与答案的溯�
 每个概念有一个标识符、一个所有者、一条人类可读定义、一种机器可读形式（指标、OWL 类或 SHACL 形状）、相关时的单位，以及一个状态（草稿、生效、弃用）。Agent 只引用标识符，绝不引用转述。当两个团队意见不一致时，注册表保存两个名称不同的概念（\texttt{active\_customer\_marketing}、\texttt{active\_customer\_finance}），解析器询问用户指的是哪一个。
 
 \paragraph{版本化与弃用。}
-语义化版本（Semantic Versioning）~\cite{preston2024semver} 很适合映射到定义：含义的变化（新增过滤条件、改变单位）是主版本号变化；不改变任何结果的澄清是补丁版本；向后兼容的新增是次版本。Agent 与缓存答案固定使用它们当时的版本。已弃用的定义在声明的窗口期内仍可解析，返回点名替代者的警告，并且只有在其使用日志归零后才被移除。
+语义化版本（Semantic Versioning）~\cite{preston2024semver} 很适合映射到定义：含义的变化（新增过滤条件、改变单位）是主版本号变化；不改变任何结果的澄清是补丁版本；向后兼容的新增是次版本。Agent 与缓存答案会固定使用它们当时所依赖的主版本。已弃用的定义在声明的窗口期内仍可解析，返回点名替代者的警告，并且只有在其使用日志归零后才被移除。
 
 \paragraph{通过 MCP 暴露语义层。}
 模型上下文协议（第~\ref{sec:mcp} 章，原语见第~\ref{sec:mcp:primitives}~节）提供了恰当的原语~\cite{anthropic-mcp-2024}。定义是带稳定 URI 的 \emph{resources}；客户端可以订阅单个资源的更新，服务器可以宣告其资源列表发生变化~\cite{mcp2025resources}，定义更新正是借此送达运行中的 Agent。指标查询、概念查找与查询验证是 \emph{tools}。EvoOntology~\cite{chong2026evoontology} 展示了这一模式的实效：本体作为 MCP server 运行，只有紧凑的会话清单进入 Prompt，而术语、映射、约束和证据按需获取。作者还报告，把静态语义层粘贴进 Prompt 的效果参差不齐，而按需版本——通过仅在成对验证通过后才被接受的有类型编辑来演化——带来了稳定一致的收益。Agent 之间的消息（例如通过 A2A~\cite{google-a2a-2025}）应携带概念标识符及其版本，以便接收方检测到不一致。
@@ -4092,7 +4092,7 @@ def test_meaning_change_needs_major_bump(registry, previous_registry):
 \mathrm{CP} = \frac{|C \cap R|}{|C|}, \qquad \mathrm{CR} = \frac{|C \cap R|}{|R|},
 \label{eq:ce-context-pr}
 \end{equation}
-其中上下文精确率 CP 惩罚杂乱，上下文召回率 CR 惩罚缺失定义。RAGAs~\cite{es2023ragas} 能在无标注的情况下估计相关量，包括上下文相关性；评估部分的一般性讨论一般性地讨论 RAG 评估。另有三个语义特有的信号：请求日志的\emph{定义覆盖率}（解析到生效概念的业务术语占比）、\emph{冲突率}（两个 Agent 以不同定义版本回答同一问题的频率），以及\emph{陈旧度}（被取代的定义仍在使用的时间）。
+其中上下文精确率 CP 惩罚杂乱，上下文召回率 CR 惩罚缺失定义。RAGAs~\cite{es2023ragas} 能在无标注的情况下估计包括上下文相关性在内的相关量；第~\ref{sec:rag-evaluation}~节则一般性地介绍 RAG 评估。另有三个语义特有的信号：请求日志的\emph{定义覆盖率}（解析到生效概念的业务术语占比）、\emph{冲突率}（两个 Agent 以不同定义版本回答同一问题的频率），以及\emph{陈旧度}（被取代的定义仍在使用的时间）。
 
 \paragraph{不仅评估上下文，也评估行为。}
 Sourati 等人~\cite{sourati2026samecontext} 发现语义层可能让谨慎的 Agent 停止核验，这意味着上下文变更也需要行为测试：跟踪 Agent 回答前运行了多少查询、它是否仍检查数据，以及准确率在不同 Agent 配置之间是否有不同变化。一条提高平均准确率的定义仍可能损害那些原本表现良好的 Agent。
