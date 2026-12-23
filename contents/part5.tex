@@ -5968,35 +5968,40 @@ m_i = \bigl(c_i, [(a_{ij}, o_{ij}, p_{ij})]_j\bigr),
 \label{sec:loop-engineering}
 
 \begin{keybox}[GAS 关联 —— 循环工程]
-% English v1.5: The GAS pipeline is a multi-agent loop in which the Supervisor passes control among Monitor, Advisor, Safety Critic and Caregiver Notifier for each new CGM reading. This chapter's patterns ... map onto gas_system.py.
+% The GAS pipeline is a multi-agent loop in which the Supervisor passes control among the Monitor, Advisor, Safety Critic, and Caregiver Notifier for each new CGM reading. This chapter's patterns for loop design, termination, and failure handling map onto \texttt{capstone\_gas/gas\_system.py}.
 GAS 流水线是一个多智能体循环：对每一条新的 CGM 读数，Supervisor 在 Monitor、Advisor、Safety Critic 与 Caregiver Notifier 之间传递控制权。本章关于循环设计、终止与失败处理的模式对应到 \texttt{capstone\_gas/gas\_system.py}。
 
-% \textbf{Anatomy of a production loop.} Monitor loop in monitor_node(): (1) Observe read latest CGM; (2) Reason classify with fixed thresholds e.g. below54/above400 critical, upgrade falling fast below90 or rising fast above200; rule-based no LLM; (3) Act write alert level/reason; (4) Route Supervisor hands every reading to Advisor; alert level matters later when Caregiver Notifier decides to send alert.
+% \textbf{Anatomy of a production loop (\hyperref[sec:loop-anatomy]{\S~Anatomy of a Production Loop}).}
 \textbf{生产级循环的解剖（\hyperref[sec:loop-anatomy]{\S~生产级循环的解剖}）。}
+% The Monitor's loop in \texttt{monitor\_node()} has four phases: (1) \emph{Observe}: read the latest CGM reading from \texttt{state["current\_reading"]}; (2) \emph{Reason}: classify the alert level with fixed glucose thresholds (for example, below 54 or above 400 mg/dL is critical) and upgrade it when glucose is falling fast below 90 mg/dL or rising fast above 200 mg/dL; this step is rule-based and makes no LLM call; (3) \emph{Act}: write the alert level and reason to \texttt{GASState}; (4) \emph{Route}: the Supervisor then hands every reading to the Advisor; the alert level matters later, when the Caregiver Notifier decides whether to send an alert.
 \texttt{monitor\_node()} 中 Monitor 的循环有四个阶段：(1) \emph{观察}：从 \texttt{state["current\_reading"]} 读取最新 CGM 读数；(2) \emph{推理}：用固定的血糖阈值分类警报级别（例如低于 54 或高于 400 mg/dL 为 critical），并在血糖低于 90 mg/dL 且快速下降、或高于 200 mg/dL 且快速上升时升级警报；该步骤基于规则，不调用 LLM；(3) \emph{行动}：把警报级别与原因写入 \texttt{GASState}；(4) \emph{路由}：Supervisor 随后把每一条读数交给 Advisor；警报级别在之后 Caregiver Notifier 决定是否发送警报时才起作用。
 
-% \textbf{Loop patterns.} two loop patterns: (1) observe-classify-act step for Monitor; (2) generator-critic retry loop: Safety Critic scores Advisor recommendation with hard rule checks in safety_node(), rejection sends back to Advisor.
+% \textbf{Loop patterns (\hyperref[sec:loop-patterns]{\S~Loop Patterns}).}
 \textbf{循环模式（\hyperref[sec:loop-patterns]{\S~循环模式}）。}
+% The GAS uses two loop patterns: (1) an observe-classify-act step for the Monitor; (2) a generator-critic retry loop: the Safety Critic scores the Advisor's recommendation with hard rule checks in \texttt{safety\_node()}, and a rejection sends control back to the Advisor for another attempt.
 GAS 使用两种循环模式：(1) Monitor 的观察—分类—行动步骤；(2) 生成者—批评者重试循环：Safety Critic 在 \texttt{safety\_node()} 中用硬性规则检查为 Advisor 的建议评分，被拒则把控制权交回 Advisor 再试一次。
 
-% \textbf{Termination engineering.} (1) Approval: safety_score >=0.7 approved passed to Caregiver Notifier, which alerts only when alert_level high or critical; (2) Retry budget: at most 2 Advisor retries tracked iteration; after that Supervisor passes unapproved case to Caregiver Notifier with logged warning; graph ends.
+% \textbf{Termination engineering (\hyperref[sec:termination-engineering]{\S~Termination Engineering}).}
 \textbf{终止工程（\hyperref[sec:termination-engineering]{\S~终止工程}）。}
+% The GAS implements two termination conditions: (1) \emph{Approval}: a recommendation with \texttt{safety\_score} of at least 0.7 is approved and passed to the Caregiver Notifier, which alerts the caregiver only when \texttt{alert\_level} is \texttt{"high"} or \texttt{"critical"}; (2) \emph{Retry budget}: at most 2 Advisor retries (tracked by \texttt{state["iteration"]} in \texttt{GASState}) before the Supervisor passes the unapproved case to the Caregiver Notifier with a logged warning; the graph then ends.
 GAS 实现两种终止条件：(1) \emph{批准}：\texttt{safety\_score} 至少为 0.7 的建议会获批并传给 Caregiver Notifier，后者仅在 \texttt{alert\_level} 为 \texttt{"high"} 或 \texttt{"critical"} 时提醒照护者；(2) \emph{重试预算}：最多重试 Advisor 2 次（由 \texttt{GASState} 中的 \texttt{state["iteration"]} 追踪）；之后 Supervisor 把未获批案例交给 Caregiver Notifier 并记录一条警告，随后图结束。
 
-% \textbf{Failure modes ...} iteration counter: after 2 retries Supervisor stops retrying and routes to Caregiver Notifier, which sends no alert for unapproved recommendation, run ends.
+% \textbf{Failure modes (\hyperref[sec:loop-failures]{\S~Failure Modes and Anti-Patterns}).}
 \textbf{失败模式（\hyperref[sec:loop-failures]{\S~失败模式与反模式}）。}
+% The GAS has one known loop failure mode: the Advisor--Safety Critic cycle can repeat if the Advisor consistently generates recommendations with \texttt{safety\_score < 0.7}. This is prevented by the \texttt{iteration} counter in \texttt{GASState}: after 2 retries, the Supervisor stops retrying and routes to the Caregiver Notifier, which sends no alert for an unapproved recommendation, and the run ends rather than cycling indefinitely.
 GAS 有一个已知的循环失败模式：如果 Advisor 持续生成 \texttt{safety\_score < 0.7} 的建议，Advisor--Safety Critic 循环可能重复。这由 \texttt{GASState} 中的 \texttt{iteration} 计数器防止：经过 2 次重试后，Supervisor 停止重试并路由到 Caregiver Notifier；后者不会为未获批建议发送警报，运行随之结束，而不是无限循环。
 
-% \textbf{Context management in long-running loops.} GAS simulation invokes graph once per CGM reading over simulated 24h trace. run_simulation keeps rolling history capped at 288 readings (24h at 5-min); passes only last 12 readings (one hour) into each invocation's readings_history; Advisor reads only last 6. Bounding history in state, not GASLLMClient context limit, keeps prompts small; client only caps output max_tokens.
+% \textbf{Context management in long-running loops (\hyperref[sec:loop-context-management]{\S~Context Management in Long-Running Loops}).}
 \textbf{长时程循环中的上下文管理（\hyperref[sec:loop-context-management]{\S~长时程循环中的上下文管理}）。}
+% {The GAS simulation invokes the graph once per CGM reading over a simulated 24-hour trace. The \texttt{run\_simulation()} driver keeps a rolling history capped at 288 readings (24 hours at 5-minute intervals) and passes only the last 12 readings (one hour) into each invocation's \texttt{readings\_history}; the Advisor reads only the last 6. Bounding the history in the state, rather than any context limit inside \texttt{GASLLMClient}, is what keeps prompts small; the client only caps output length (\texttt{max\_tokens}).}
 GAS 模拟在一条模拟的 24 小时轨迹上，每来一条 CGM 读数调用一次图。\texttt{run\_simulation()} 驱动维护一份上限为 288 条读数（按 5 分钟间隔计 24 小时）的滚动历史，并且只把最后 12 条读数（一小时）传入每次调用的 \texttt{readings\_history}；Advisor 只读取其中最后 6 条。真正让 Prompt 保持简短的是在状态中限制历史长度，而不是 \texttt{GASLLMClient} 内部的任何上下文上限；该客户端只限制输出长度（\texttt{max\_tokens}）。
 \end{keybox}
 
 % The simplest agentic pattern is a loop: generate, observe, act, repeat. But production agents require more than a while loop --- they need principled context management, adaptive orchestration that responds to intermediate results, mechanisms for detecting and escaping stagnation, and the ability to escalate to human oversight when confidence falls below a threshold. This chapter covers loop engineering as a discipline: the five loop primitives, context engineering as the layer beneath the loop, parallel subagent fleet execution, and cognitive escalation with uncertainty-driven handoff.
 最简单的智能体模式是一个循环：生成、观察、行动、重复。但生产级 Agent 需要的远不止一个 while 循环——它们需要原则化的上下文管理、能对中间结果作出响应的自适应编排、检测并摆脱停滞的机制，以及在置信度低于阈值时升级到人类监督的能力。本章把循环工程作为一门学科来讨论：五个循环原语、作为循环之下那一层的上下文工程、并行子 Agent 集群执行，以及带不确定性驱动交接的认知升级。
 
-% The evolution of how practitioners interact with LLM-based agents has followed a remarkably consistent trajectory. In 2022--2024, the primary skill was \emph{prompt engineering}: crafting the right words to elicit the desired response from a single model call. By 2025, the focus shifted to \emph{context engineering}---curating the full set of tokens the model sees at inference time, including retrieved documents, tool outputs, and conversation history~\cite{anthropic2024buildingagents}. In the previous chapter we covered \emph{harness engineering}: designing the runtime environment---tools, sandboxes, memory, and guardrails---that surrounds an agent. Loop engineering~\cite{osmani2026loop} is the next layer in this progression: designing the \emph{iterative control structure} that drives an agent toward a goal autonomously, without requiring a human to type the next instruction at each turn.
-从业者与 LLM 智能体交互方式的演变遵循了一条惊人一致的轨迹。2022--2024 年，首要技能是\emph{提示工程（prompt engineering）}：精心组织措辞，从单次模型调用中引出想要的回答。到 2025 年，焦点转向\emph{上下文工程（context engineering）}——策展模型在推理时看到的全部 token，包括检索到的文档、工具输出与对话历史~\cite{anthropic2024buildingagents}。前文我们讨论了\emph{harness 工程}：设计围绕 Agent 的运行时环境——工具、沙箱、记忆与护栏。循环工程~\cite{osmani2026loop} 是这一演进中的下一层：设计\emph{迭代控制结构}，让 Agent 自主地朝目标前进，而无需人类在每一轮都输入下一条指令。
+% The evolution of how practitioners interact with LLM-based agents has followed a remarkably consistent trajectory. In 2022--2024, the primary skill was \emph{prompt engineering}: crafting the right words to elicit the desired response from a single model call. By 2025, the focus shifted to \emph{context engineering}---curating the full set of tokens the model sees at inference time, including retrieved documents, tool outputs, and conversation history. In the previous chapter we covered \emph{harness engineering}: designing the runtime environment---tools, sandboxes, memory, and guardrails---that surrounds an agent. Loop engineering~\cite{osmani2026loop} is the next layer in this progression: designing the \emph{iterative control structure} that drives an agent toward a goal autonomously, without requiring a human to type the next instruction at each turn.
+从业者与 LLM 智能体交互方式的演变遵循了一条惊人一致的轨迹。2022--2024 年，首要技能是\emph{提示工程（prompt engineering）}：精心组织措辞，从单次模型调用中引出想要的回答。到 2025 年，焦点转向\emph{上下文工程（context engineering）}——策展模型在推理时看到的全部 token，包括检索到的文档、工具输出与对话历史。前文我们讨论了\emph{harness 工程}：设计围绕 Agent 的运行时环境——工具、沙箱、记忆与护栏。循环工程~\cite{osmani2026loop} 是这一演进中的下一层：设计\emph{迭代控制结构}，让 Agent 自主地朝目标前进，而无需人类在每一轮都输入下一条指令。
 
 \begin{keybox}[从提示到循环：工程演进的四个阶段]
 \begin{enumerate}
@@ -6013,8 +6018,8 @@ GAS 模拟在一条模拟的 24 小时轨迹上，每来一条 CGM 读数调用�
 每一层都包裹住前一层而不取代它。你仍然要写提示；仍然要策展上下文；仍然要构建 harness。循环工程让这一切运转起来。
 \end{keybox}
 
-% The phrase was coined in June 2026 after Peter Steinberger~\cite{steinberger2026openclaw} argued that developers should stop prompting coding agents directly and instead design systems that prompt those agents---a sentiment validated by Boris Cherny, who leads Claude Code at Anthropic, noting that his role had shifted entirely to writing the external execution loops that coordinate model actions~\cite{cherny2026loops}. This is not merely a tooling preference. It reflects a structural reality: when a single agent run may last an hour and modify dozens of files, the highest-leverage engineering is no longer in the prompt---it is in the loop that keeps the agent productive, verified, and on-goal throughout.
-这个说法诞生于 2026 年 6 月：Peter Steinberger~\cite{steinberger2026openclaw} 主张开发者应当停止直接提示编码 Agent，转而设计能够提示这些 Agent 的系统——这一观点得到了 Boris Cherny（Anthropic 的 Claude Code 负责人）的印证，他提到自己的角色已经完全转变为编写协调模型行动的外部执行循环~\cite{cherny2026loops}。这不仅仅是工具偏好。它反映了一个结构性现实：当一次 Agent 运行可能持续一小时并修改数十个文件时，杠杆率最高的工程不再在提示里——而在那个让 Agent 始终保持高效、被验证、不偏离目标的循环里。
+% The phrase was coined in June 2026 after Peter Steinberger~\cite{steinberger2026openclaw} argued that developers should stop prompting coding agents directly and instead design systems that prompt those agents~\cite{osmani2026loop}---a view that Boris Cherny, who leads Claude Code at Anthropic, had voiced a few days earlier, when he said that he no longer prompts Claude directly and that his job is now to write the loops that do~\cite{cherny2026loops}. This is not merely a tooling preference. It reflects a structural reality: when a single agent run may last an hour and modify dozens of files, the highest-leverage engineering is no longer in the prompt---it is in the loop that keeps the agent productive, verified, and on-goal throughout.
+这个说法诞生于 2026 年 6 月：Peter Steinberger~\cite{steinberger2026openclaw} 主张开发者应当停止直接提示编码 Agent，转而设计能够提示这些 Agent 的系统~\cite{osmani2026loop}——几天前，Anthropic 的 Claude Code 负责人 Boris Cherny 就表达过同样的观点：他不再直接给 Claude 写提示，他的工作如今变成了编写替他去提示的循环~\cite{cherny2026loops}。这不仅仅是工具偏好。它反映了一个结构性现实：当一次 Agent 运行可能持续一小时并修改数十个文件时，杠杆率最高的工程不再在提示里——而在那个让 Agent 始终保持高效、被验证、不偏离目标的循环里。
 
 % -----------------------------------------------------------------------
 \section{上下文工程：循环之下的那一层}
@@ -6024,8 +6029,8 @@ GAS 模拟在一条模拟的 24 小时轨迹上，每来一条 CGM 读数调用�
 % Before a loop can run, something must decide what the model sees at each step. That discipline is \textbf{context engineering}: the formal practice of curating and maintaining the optimal set of tokens in the context window during inference. It is the layer beneath the loop---the mechanism by which the loop's state is translated into model input.
 在循环运行之前，必须有人决定模型在每一步看到什么。这门学科就是\textbf{上下文工程}：在推理期间策展并维护上下文窗口中最优 token 集合的正式实践。它是循环之下的那一层——循环状态被翻译为模型输入的机制。
 
-% The term was popularized by Tobi Lütke (CEO of Shopify) in June 2025~\cite{lutke2025context}, who described it as the emerging core skill for working with AI agents. Anthropic formalized the definition in September 2025 as ``curating and maintaining the optimal set of tokens during inference.'' Andrej Karpathy endorsed the framing, describing it as ``the delicate art and science of filling the context window with just the right information for the next step''~\cite{karpathy2025context}. The convergence of these definitions reflects a practical reality: as context windows grew from 4K to 128K to 1M tokens, the question of \emph{what to put in them} became as important as the question of \emph{what to ask}.
-该术语由 Tobi Lütke（Shopify CEO）在 2025 年 6 月推广开来~\cite{lutke2025context}，他将其描述为与 AI Agent 协作的新兴核心技能。Anthropic 在 2025 年 9 月将其形式化为“在推理期间策展并维护最优 token 集合”。Andrej Karpathy 认同这一框架，将其描述为“在下一步之前，用恰到好处的信息填满上下文窗口的精妙艺术与科学”~\cite{karpathy2025context}。这些定义的汇聚反映了一个现实：当上下文窗口从 4K 增长到 128K 再到 1M token 时，“\emph{往里面放什么}”变得与“\emph{问什么}”同等重要。
+% The term was popularized by Tobi Lütke (CEO of Shopify) in June 2025~\cite{lutke2025context}, who described it as the emerging core skill for working with AI agents. Anthropic formalized the definition in September 2025 as ``the set of strategies for curating and maintaining the optimal set of tokens (information) during LLM inference''~\cite{anthropic2025contexteng}. Andrej Karpathy endorsed the framing, describing it as ``the delicate art and science of filling the context window with just the right information for the next step''~\cite{karpathy2025context}. The convergence of these definitions reflects a practical reality: as context windows grew from 4K to 128K to 1M tokens, the question of \emph{what to put in them} became as important as the question of \emph{what to ask}.
+该术语由 Tobi Lütke（Shopify CEO）在 2025 年 6 月推广开来~\cite{lutke2025context}，他将其描述为与 AI Agent 协作的新兴核心技能。Anthropic 在 2025 年 9 月将其正式定义为“在 LLM 推理期间策展并维护最优 token（信息）集合的一套策略”~\cite{anthropic2025contexteng}。Andrej Karpathy 认同这一提法，将其描述为“在下一步之前，用恰到好处的信息填满上下文窗口的精妙艺术与科学”~\cite{karpathy2025context}。这些定义的汇聚反映了一个现实：当上下文窗口从 4K 增长到 128K 再到 1M token 时，“\emph{往里面放什么}”变得与“\emph{问什么}”同等重要。
 
 % Context engineering is not prompt engineering. Prompt engineering optimizes the \emph{instruction}---the words that direct the model's behavior. Context engineering optimizes the \emph{information environment}---the full set of documents, tool outputs, history, and state that the model reasons over. In a single-turn interaction, the distinction is minor. In a multi-step agent loop, it is the difference between a model that has the information it needs to act correctly and one that is flying blind.
 上下文工程不是提示工程。提示工程优化的是\emph{指令}——引导模型行为的措辞。上下文工程优化的是\emph{信息环境}——模型据以推理的文档、工具输出、历史与状态的全集。在单轮交互中，两者的区别很小。在多步 Agent 循环中，它决定了模型是拥有正确行动所需的信息，还是在盲目飞行。
@@ -6177,8 +6182,8 @@ r_t &= \text{verify}(s_t, a_t, o_t) && \text{(reward = verification signal)}
 % \paragraph{Worktrees (Isolation).}
 \paragraph{工作树（隔离）。}
 \label{par:worktrees}
-% The moment multiple agents run in parallel, file-level conflicts become the dominant failure mode. Git worktrees---separate working directories sharing repository history---provide isolation: each agent operates on its own branch without the possibility of write conflicts with siblings. This is the same principle as running independent rollout workers in distributed RL (Section~\ref{sec:parallelism}): parallelism requires isolation.
-多个 Agent 并行运行的那一刻起，文件级冲突就成了主导性失败模式。Git 工作树——共享仓库历史的独立工作目录——提供了隔离：每个 Agent 在自己的分支上操作，不可能与兄弟 Agent 发生写入冲突。这与分布式 RL 中运行独立 rollout worker（第~\ref{sec:parallelism} 节）是同一个原则：并行需要隔离。
+% The moment multiple agents run in parallel, file-level conflicts become the dominant failure mode. Git worktrees---separate working directories sharing repository history---provide isolation: each agent operates on its own branch without the possibility of write conflicts with siblings. This is the same principle as running independent rollout workers in distributed RL: parallelism requires isolation.
+多个 Agent 并行运行的那一刻起，文件级冲突就成了主导性失败模式。Git 工作树——共享仓库历史的独立工作目录——提供了隔离：每个 Agent 在自己的分支上操作，不可能与兄弟 Agent 发生写入冲突。这与分布式 RL 中运行独立 rollout worker 是同一个原则：并行需要隔离。
 
 % \paragraph{Skills.}
 \paragraph{技能。}
@@ -6270,8 +6275,8 @@ def agent_loop(goal: str, max_steps: int = 50, budget: TokenBudget = None):
 \section{循环模式}
 \label{sec:loop-patterns}
 
-% Building on the agent design patterns introduced in Chapter~\ref{sec:agent-design-patterns}, loop engineering recognizes a hierarchy of increasingly autonomous patterns:
-在第~\ref{sec:agent-design-patterns} 章介绍的 Agent 设计模式基础之上，循环工程识别出一组自主性逐级递增的模式层级：
+% Complementing the agent design patterns of Chapter~\ref{sec:agent-design-patterns}, loop engineering recognizes a hierarchy of increasingly autonomous patterns:
+与第~\ref{sec:agent-design-patterns} 章介绍的 Agent 设计模式互为补充，循环工程识别出一组自主性逐级递增的模式层级：
 
 % \subsection{The Validation Loop}
 \subsection{验证循环}
@@ -6321,7 +6326,7 @@ Reflexion 循环在基本重试之外增加了三个组件：
   % \item \textbf{Self-Reflection}: Writes a verbal ``lesson learned'' to episodic memory
   \item \textbf{自我反思}：把一条口头化的“学到的教训”写入情景记忆
 \end{enumerate}
-% The reflection memory persists across attempts, giving the agent a mechanism to avoid repeating identical failures. Empirically, Reflexion achieves 91\% pass@1 on HumanEval (vs.\ 67\% baseline), demonstrating that verbal self-critique can substitute for weight updates in iterative settings~\cite{shinn2023reflexion}.
+% The reflection memory persists across attempts, giving the agent a mechanism to avoid repeating identical failures. Empirically, Reflexion achieves 91\% pass@1 on HumanEval (vs.\ 80\% for a single GPT-4 sample), demonstrating that verbal self-critique can substitute for weight updates in iterative settings~\cite{shinn2023reflexion}.
 反思记忆跨尝试持久化，为 Agent 提供避免重复相同失败的机制。实证上，Reflexion 在 HumanEval 上达到 91\% 的 pass@1（而单个 GPT-4 样本为 80\%），证明口头自我批评在迭代场景中可以替代权重更新~\cite{shinn2023reflexion}。
 \end{keybox}
 
@@ -6329,7 +6334,7 @@ Reflexion 循环在基本重试之外增加了三个组件：
 \subsection{评估器—优化器循环}
 \label{sec:eval-opt-loop}
 
-% A two-model architecture~\cite{madaan2023selfrefine, anthropic2024buildingagents}: one model generates a candidate, a separate model evaluates it against explicit criteria and returns structured feedback. The generator incorporates this feedback and produces an improved version. The cycle repeats until the evaluator's score exceeds a threshold or the iteration budget is consumed.
+% A generate-then-evaluate architecture~\cite{madaan2023selfrefine,anthropic2024buildingagents}: one model call generates a candidate, another call (a separate model, or the same model prompted as a critic, as in Self-Refine) evaluates it against explicit criteria and returns structured feedback. The generator incorporates this feedback and produces an improved version. The cycle repeats until the evaluator's score exceeds a threshold or the iteration budget is consumed.
 一种“先生成、再评估”的架构~\cite{madaan2023selfrefine, anthropic2024buildingagents}：一次模型调用生成候选，另一次调用（可以是独立模型，也可以是把同一模型作为批评者提示，如 Self-Refine 那样）依据显式标准评估它并返回结构化反馈。生成器吸收此反馈并产出改进版本。循环重复，直到评估器评分超过阈值或迭代预算耗尽。
 
 % The critical design choice is whether the evaluator is \emph{deterministic} (compiler, test suite, linter) or \emph{probabilistic} (another LLM). Deterministic evaluators produce reliable convergence; probabilistic evaluators are necessary for subjective criteria but introduce the risk of evaluator--generator collusion.
@@ -6373,10 +6378,10 @@ for issue in triage_agent.identify_actionable_issues():
 \subsection{自主研究循环}
 \label{sec:research-loop}
 
-% Karpathy's AutoResearch~\cite{karpathy2026autoresearch} demonstrates a tightly constrained research loop: the agent modifies a training script, runs a time-bounded experiment (e.g., 5 minutes on a GPU), reads the validation metric, and decides whether to commit the change (metric improved) or roll back (metric degraded). The loop continues indefinitely, exploring the hyperparameter and architectural space through iterative experimentation.
+% Karpathy's AutoResearch~\cite{karpathy2026autoresearch} demonstrates a tightly constrained research loop: the agent modifies a training script, runs a time-bounded experiment (e.g., 5 minutes on a GPU), reads the validation metric (validation bits per byte), and decides whether to keep the committed change (metric improved) or reset it (metric equal or worse). The loop continues indefinitely, exploring the hyperparameter and architectural space through iterative experimentation.
 Karpathy 的 AutoResearch~\cite{karpathy2026autoresearch} 展示了一个受严格约束的研究循环：Agent 修改训练脚本，运行一个限时实验（例如在 GPU 上跑 5 分钟），读取验证指标（每字节验证比特数），并决定是保留已提交的改动（指标改善）还是重置它（指标持平或变差）。循环无限持续，通过迭代式实验探索超参数与架构空间。
 
-% This pattern works because the reward signal is \emph{scalar and unambiguous}: validation loss either decreased or it did not. The tight time bound per iteration prevents any single failed experiment from consuming excessive resources.
+% This pattern works because the reward signal is \emph{scalar and unambiguous}: validation bits per byte either decreased or it did not. The tight time bound per iteration prevents any single failed experiment from consuming excessive resources.
 这一模式之所以有效，是因为奖励信号\emph{标量且无歧义}：每字节验证比特数要么下降了，要么没有。每轮迭代的严格时间上限防止任何一次失败的实验消耗过多资源。
 
 % \section{Verification Engineering}
@@ -6507,7 +6512,7 @@ LLM-as-judge & 第二个模型 & 概率性 & 主观质量标准 \\
 \section{认知升级与不确定性驱动的交接}
 \label{sec:cognitive-escalation}
 
-% The escalator is named as one of the five loop primitives (Section~\ref{sec:termination-engineering}), but its design is rarely specified in detail. The standard treatment---``when stagnation is detected, hand off to a human''---conflates three distinct failure modes that require different responses:
+% Escalation is the exit that termination engineering prescribes for stuck loops (Section~\ref{sec:termination-engineering}), but its design is rarely specified in detail. The standard treatment---``when stagnation is detected, hand off to a human''---conflates three distinct failure modes that require different responses:
 升级是终止工程为卡住的循环规定的出口（第~\ref{sec:termination-engineering} 节），但其设计很少被详细说明。标准处理方式——“检测到停滞时，交接给人类”——把三种需要不同响应的失败模式混为一谈：
 
 \begin{enumerate}
@@ -6541,6 +6546,7 @@ LLM-as-judge & 第二个模型 & 概率性 & 主观质量标准 \\
 \end{description}
 
 \begin{lstlisting}[style=pythonstyle, caption={用于任务中途升级决策的结构化置信度信号。}]
+from dataclasses import dataclass
 @dataclass
 class LoopConfidence:
     verifier_score: float        # 0.0 (failing) to 1.0 (passing)
@@ -6601,8 +6607,8 @@ P(\text{success} \mid \text{history}_{1:t}) < p_\text{min} \implies \text{escala
 
 % \begin{examplebox}[Escalation Handoff in the Guardian Angel System]
 \begin{examplebox}[守护天使系统中的升级交接]
-% The GAS Safety Critic implements a structured escalation path. When the Safety Critic's confidence in a glucose management recommendation falls below a threshold (currently 0.7 on a 0--1 scale), it does not silently pass or fail the recommendation---it generates a structured escalation message to the caregiver node containing: the original recommendation, the specific safety concern, the confidence score, and a suggested conservative alternative. The caregiver node then decides whether to act on the original recommendation, the alternative, or escalate to a human clinician. This three-level escalation (agent $\to$ caregiver agent $\to$ human) is the production pattern for high-stakes agentic systems.
-GAS 的 Safety Critic 实现了一条结构化的升级路径。当 Safety Critic 对某条血糖管理建议的置信度低于阈值（目前为 0--1 尺度上的 0.7）时，它不会静默地通过或拒绝该建议——而是向照护者节点生成一条结构化升级消息，其中包含：原始建议、具体的安全关切、置信度分数，以及一条建议的保守替代方案。照护者节点随后决定是执行原始建议、替代方案，还是升级到人类临床医生。这种三级升级（Agent $\to$ 照护者 Agent $\to$ 人类）是高风险智能体系统的生产模式。
+% {In the current GAS code, the Safety Critic computes a \texttt{safety\_score} on a 0 to 1 scale and approves a recommendation only when the score is at least 0.7; a rejection sends the case back to the Advisor, and after two retries the unapproved case reaches the Caregiver Notifier, which sends no alert. A structured escalation path would extend this design. Below the 0.7 threshold, the Safety Critic would send the caregiver node a structured message with the original recommendation, the specific safety concern, the score, and a conservative alternative. The caregiver node would then act on the original, act on the alternative, or escalate to a human clinician. That three-level chain (agent $\to$ caregiver agent $\to$ human) is a common pattern for high-stakes agentic systems; it is a proposed extension, not part of \texttt{gas\_system.py} today.}
+在当前的 GAS 代码中，Safety Critic 在 0 到 1 的尺度上计算 \texttt{safety\_score}，仅当分数至少为 0.7 时才批准建议；被拒的案例会被送回 Advisor，经过两次重试后，未获批的案例会到达 Caregiver Notifier，而后者不发送警报。结构化的升级路径将是对这一设计的扩展。当分数低于 0.7 时，Safety Critic 会向照护者节点发送一条结构化消息，其中包含原始建议、具体的安全关切、分数以及一个保守的替代方案。照护者节点随后可以执行原始建议、执行替代方案，或升级给人类临床医生。这种三级链条（Agent $\to$ 照护者 Agent $\to$ 人类）是高风险智能体系统中的常见模式；它是一项拟议中的扩展，目前并不属于 \texttt{gas\_system.py}。
 \end{examplebox}
 
 % \begin{keybox}[Escalation Is Not Failure]
@@ -6669,8 +6675,8 @@ Loopmaxxing 在以下情况出现：
 \subsection{上下文劣化}
 \label{sec:context-degradation}
 
-% In long-running loops, the context window fills with the history of every step---thoughts, tool outputs, errors, patches. As the window approaches capacity, the model's attention to relevant information degrades (the ``lost in the middle'' phenomenon~\cite{liu2024lost}). Symptoms include:
-在长时程循环中，上下文窗口会被每一步的历史——思考、工具输出、错误、补丁——填满。当窗口接近容量时，模型对相关信息的注意力下降（“中间迷失”现象~\cite{liu2024lost}）。症状包括：
+% In long-running loops, the context window fills with the history of every step---thoughts, tool outputs, errors, patches. As the window fills, the model uses relevant information less reliably, especially when it sits in the middle of a long context (the ``lost in the middle'' phenomenon~\cite{liu2024lost}). Symptoms include:
+在长时程循环中，上下文窗口会被每一步的历史——思考、工具输出、错误、补丁——填满。随着窗口被填满，模型利用相关信息时变得越来越不可靠，尤其是当相关信息位于长上下文的中间时（“中间迷失”现象~\cite{liu2024lost}）。症状包括：
 \begin{itemize}
   % \item The agent re-attempts approaches it has already tried and explicitly noted as failures
   \item Agent 重新尝试它已经试过并明确标记为失败的方法
@@ -6750,7 +6756,7 @@ Loopmaxxing 在以下情况出现：
 
 \begin{keybox}[AutoResearch 循环结构]
 \begin{enumerate}
-  % \item \textbf{Hypothesis generation}: Agent proposes a modification (hyperparameter, architecture change, data augmentation)
+%   \item \textbf{Hypothesis generation}: Agent proposes a modification (hyperparameter, architecture change, optimizer change)
   \item \textbf{假设生成}：Agent 提出一项修改（超参数、架构改动、优化器改动）
   % \item \textbf{Implementation}: Agent modifies the training script
   \item \textbf{实现}：Agent 修改训练脚本
@@ -6758,7 +6764,7 @@ Loopmaxxing 在以下情况出现：
   \item \textbf{限时执行}：恰好运行 $T$ 分钟（硬性墙钟上限）
   % \item \textbf{Evaluation}: Read validation metric from output
   \item \textbf{评估}：从输出读取验证指标
-  % \item \textbf{Decision}: If metric improved $\to$ \texttt{git commit}; if degraded $\to$ \texttt{git rollback}
+%   \item \textbf{Decision}: If metric improved $\to$ keep the commit made before the run; if equal or worse $\to$ \texttt{git reset}
   \item \textbf{决策}：指标改善 $\to$ 保留运行前已做的提交；指标持平或更差 $\to$ \texttt{git reset}
   % \item \textbf{Log}: Record hypothesis, result, and reasoning in experiment log
   \item \textbf{记录}：把假设、结果与推理记入实验日志
@@ -6778,10 +6784,10 @@ Loopmaxxing 在以下情况出现：
 \subsection{常驻编排器}
 \label{sec:always-on-orchestrator}
 
-% Systems like OpenClaw~\cite{steinberger2026openclaw} implement a persistent ``heartbeat'' mechanism: a meta-agent that runs on a fixed cycle, evaluates repository state, supervises sub-loops, and dispatches work. Unlike the nightly pattern which fires once per day, the always-on orchestrator maintains continuous awareness and responds to events (new commits, failing CI, incoming issues) within minutes.
+% Systems like OpenClaw~\cite{steinberger2026openclaw} have offered a persistent ``heartbeat'' mechanism (newer releases move it into ordinary scheduled automation jobs): the assistant runs periodic agent turns on a fixed cycle, so it can check on work and act without a new user prompt. Used as an orchestrator, such a heartbeat can evaluate repository state, supervise sub-loops, and dispatch work. Unlike the nightly pattern which fires once per day, the always-on orchestrator maintains continuous awareness and responds to events (new commits, failing CI, incoming issues) within minutes.
 OpenClaw~\cite{steinberger2026openclaw} 这类系统曾提供一种持久的“心跳”机制（较新版本把它迁入普通的定时自动化任务）：助手按固定周期运行定时的 Agent 轮次，因此无需新的用户 Prompt 就能查看工作并采取行动。作为编排器使用时，这种心跳可以评估仓库状态、监督子循环并分派工作。与每天触发一次的夜间模式不同，常驻编排器保持持续感知，在几分钟内响应事件（新提交、CI 失败、新 issue）。
 
-% The architecture introduces a durable state database with crash recovery---if the orchestrator fails mid-cycle, it resumes from its last checkpointed state rather than restarting from scratch. Sub-loops are tracked as independent tasks with their own termination conditions, and the orchestrator monitors them for stagnation, budget exhaustion, or conflict.
+% An always-on orchestrator also needs a durable state database with crash recovery---if the orchestrator fails mid-cycle, it resumes from its last checkpointed state rather than restarting from scratch. Sub-loops are tracked as independent tasks with their own termination conditions, and the orchestrator monitors them for stagnation, budget exhaustion, or conflict.
 常驻编排器同样需要一个带崩溃恢复的持久状态数据库——如果编排器在循环中途失败，它会从最后一个检查点状态恢复，而不是从头重启。子循环被作为拥有各自终止条件的独立任务来跟踪，编排器监控它们的停滞、预算耗尽或冲突。
 
 % \section{Context Management in Long-Running Loops}
@@ -6801,7 +6807,7 @@ OpenClaw~\cite{steinberger2026openclaw} 这类系统曾提供一种持久的“�
   % \item \textbf{Fan-out / fan-in}: The orchestrator decomposes a task into $N$ independent subtasks, dispatches all $N$ simultaneously, and waits for all to complete before synthesizing results. This is the simplest parallel pattern and works well when subtasks are truly independent. The critical constraint is that the synthesis step must handle partial failures gracefully---if 2 of 10 subtasks fail, the orchestrator should synthesize from the 8 successes rather than failing entirely.
   \item \textbf{扇出/扇入}：编排器把任务分解为 $N$ 个独立子任务，同时派发全部 $N$ 个，并等待全部完成后综合结果。这是最简单的并行模式，在子任务真正独立时效果良好。关键约束是综合步骤必须优雅地处理部分失败——如果 10 个子任务中有 2 个失败，编排器应从 8 个成功结果中综合，而不是整体失败。
 
-  % \item \textbf{Speculative execution}: The orchestrator dispatches multiple agents to attempt the \emph{same} task with different strategies (different prompts, different tool sequences, different models), then selects the best result. This trades compute for reliability: the probability that \emph{all} agents fail is the product of individual failure probabilities. For high-stakes tasks where a single agent's failure rate is 20\%, running 3 speculative agents reduces the failure rate to $0.2^3 = 0.8\%$.
+%   \item \textbf{Speculative execution}: The orchestrator dispatches multiple agents to attempt the \emph{same} task with different strategies (different prompts, different tool sequences, different models), then selects the best result. This trades compute for reliability: if their failures are independent, the probability that \emph{all} agents fail is the product of individual failure probabilities. For high-stakes tasks where a single agent's failure rate is 20\%, running 3 speculative agents reduces the failure rate to $0.2^3 = 0.8\%$.
   \item \textbf{推测执行}：编排器派发多个 Agent，以不同策略（不同 Prompt、不同工具序列、不同模型）尝试\emph{同一}任务，然后选出最佳结果。这用算力换取可靠性：若它们的失败相互独立，\emph{所有} Agent 都失败的概率是各个失败概率的乘积。对于单个 Agent 失败率为 20\% 的高风险任务，运行 3 个推测 Agent 可将失败率降至 $0.2^3 = 0.8\%$。
 
   % \item \textbf{Pipeline parallelism}: Subtasks form a dependency graph; the harness executes all tasks whose dependencies are satisfied simultaneously. As each task completes, it unlocks downstream tasks. This is the most general pattern and subsumes fan-out/fan-in as a special case (a two-level dependency graph). LangGraph's conditional edges and parallel branches implement this pattern natively.
@@ -6908,31 +6914,40 @@ def should_compact(state: LoopState) -> bool:
     return state.token_count > ACTIVE_BUDGET * 0.85
 \end{lstlisting}
 
-% \section{When Not to Use Loops}
+% \subsection{Do Agents Need Long Context at All?}
 \subsection{Agent 真的需要长上下文吗？}
 \label{subsec:short-context-loops}
 
-% English v1.5: Belcak et al. push context budget much further ... decode throughput 16K vs 256K ... three regimes ...
+% Belcak et al.~\cite{belcak2026shortcontext} push the context budget much further than the 70--80\% rule above. Their starting point is cost: decoding a token gets more expensive as the context grows, and on the same hardware a 16K window yields 3.6 to 7$\times$ the decode throughput of a 256K window, depending on the model. They compare three regimes on a minimal ReAct loop with one shell action per turn:
 Belcak 等人~\cite{belcak2026shortcontext} 把上下文预算推得比上述 70--80\% 规则远得多。他们的出发点是成本：随着上下文增长，解码一个 token 越来越昂贵；在同一硬件上，16K 窗口的解码吞吐量可达 256K 窗口的 3.6 到 7$\times$（取决于模型）。他们在每轮只执行一个 shell 动作的最小 ReAct 循环上比较了三种模式：
 \begin{itemize}
+%   \item \textbf{Full-history accumulation} (the baseline): append everything.
   \item \textbf{全历史累积}（基线）：追加所有内容。
+%   \item \textbf{End-of-conversation compaction} (EoCC): when the context crosses a threshold (6K to 36K tokens in their long-horizon tests), the model writes a compaction, and a fresh conversation starts from the original task plus that compacted state.
   \item \textbf{对话结束压缩}（End-of-Conversation Compaction, EoCC）：当上下文越过阈值（在其长时程测试中为 6K 到 36K token）时，模型写出一份压缩，新对话从原始任务加上这份压缩状态重新开始。
+%   \item \textbf{Single-action compaction} (SAC): every turn starts fresh from the task and the current state, takes exactly one action, updates the state and is discarded.
   \item \textbf{单动作压缩}（Single-Action Compaction, SAC）：每轮都从任务和当前状态重新开始，只执行一个动作、更新状态，然后丢弃该轮上下文。
 \end{itemize}
+% Long inputs are handled the same way. They are stored as files and read selectively with shell tools, which turns a long-input task into a long-horizon one.
 长输入也以同样方式处理：将其存为文件，用 shell 工具选择性读取，从而把长输入任务转化为长时程任务。
 
-% English v1.5: Key results Belcak et al. long-horizon tasks / long-input tasks / one action per context ...
+% \textbf{Key results}~\cite{belcak2026shortcontext}:
 \textbf{主要结果}~\cite{belcak2026shortcontext}：
 \begin{itemize}
+%   \item \textbf{Long-horizon tasks.} Across six benchmarks including SWE-bench Verified~\cite{jimenez2024swebench} and Terminal-Bench~\cite{merrill2026terminalbench}, EoCC changes accuracy by $-3.7$ to $+5.6$ points for Claude Opus 4.5 and by $-3.3$ to $+4.4$ for GPT 5.6 Sol, while estimated cost falls 2.2 to 8.8$\times$ and 2.4 to 5.0$\times$. No more than 5 of 22 threshold settings lose more than 2 points for either model.
   \item \textbf{长时程任务。} 在包括 SWE-bench Verified~\cite{jimenez2024swebench} 与 Terminal-Bench~\cite{merrill2026terminalbench} 在内的六个基准上，EoCC 使 Claude Opus 4.5 的准确率变化为 $-3.7$ 到 $+5.6$ 点，GPT 5.6 Sol 为 $-3.3$ 到 $+4.4$ 点，而估算成本分别下降 2.2 到 8.8$\times$ 与 2.4 到 5.0$\times$。对任一模型，22 个阈值设置中损失超过 2 点的都不超过 5 个。
+%   \item \textbf{Long-input tasks.} With files and selective reading, accuracy changes by $-0.4$ to $+40.0$ points (Opus) and $+1.0$ to $+30.9$ (GPT), at estimated cost savings of 4.4 to 233$\times$.
   \item \textbf{长输入任务。} 使用文件与选择性读取后，准确率变化为 $-0.4$ 到 $+40.0$ 点（Opus）以及 $+1.0$ 到 $+30.9$ 点（GPT），估算成本节省 4.4 到 233$\times$。
+%   \item \textbf{One action per context.} SAC keeps the median per-task peak context at 7K to 9K tokens and the largest at 15K to 37K, down from 130K to 200K for the full-history baseline. For Opus it matches the baseline on SWE-bench Verified (70.2 vs.\ 70.0) and beats it on Terminal-Bench (51.8 vs.\ 47.2); for GPT it loses 2.0 and 3.3 points.
   \item \textbf{每个上下文只做一个动作。} SAC 把每任务峰值上下文中位数维持在 7K 到 9K token，最大值 15K 到 37K，而全历史基线为 130K 到 200K。对 Opus，它在 SWE-bench Verified 上与基线持平（70.2 对 70.0），在 Terminal-Bench 上更优（51.8 对 47.2）；对 GPT 则分别损失 2.0 与 3.3 点。
 \end{itemize}
 
+% \begin{keybox}[Write the Compaction as a Brief, Not a Summary]Narrative summaries work poorly because they treat every fact as equally important. A good compaction is a brief for the next stretch of work: a near-verbatim copy of the task, what the agent is doing now and plans to do next, and the artifacts it needs (a decomposed plan, the completion criteria, and pointers to where information lives). Keep the full raw history in a log that a read tool can reach, because compaction is lossy and repeated compaction loses more. The cost figures in this work are estimates from a fitted throughput ratio, not measured bills.
 \begin{keybox}[把压缩写成工作简报，而不是摘要]
 叙述式摘要效果不佳，因为它们把每项事实都视为同等重要。一份好的压缩是给下一阶段工作的简报：近乎逐字地保留任务、Agent 当前在做什么以及下一步计划，以及它需要的产物（分解后的计划、完成标准、信息所在位置的指针）。把完整原始历史保存在读取工具可访问的日志中，因为压缩有损，而反复压缩会丢失更多。该工作的成本数字是由拟合吞吐比得出的估计，而非实测账单。
 \end{keybox}
 
+% \section{When Not to Use Loops}
 \section{何时不该使用循环}
 \label{sec:when-not-loops}
 
@@ -6998,7 +7013,7 @@ Prompt 缓存对循环尤其有价值，因为目标定义、技能内容与早�
   \item \textbf{Self-Refine}（2023）~\cite{madaan2023selfrefine}：把“先生成后批评”的迭代精化循环形式化。
   % \item \textbf{``Ralph loops''} (2025): Informal bash-based one-liner scripts that ran coding agents in simple retry loops---the precursor to productized loop primitives.
   \item \textbf{“Ralph 循环”}（2025）：非正式的基于 bash 的单行脚本，让编码 Agent 在简单的重试循环中运行——产品化循环原语的前身。
-  % \item \textbf{Productized loops} (2026): Major platforms (Codex, Claude Code) embedded \texttt{/goal} and \texttt{/loop} commands directly, making sophisticated loop patterns accessible without custom infrastructure~\cite{osmani2026loop}.
+%   \item \textbf{Productized loops} (2026): Major platforms (Codex, Claude Code) embedded loop commands directly (\texttt{/goal} in both, \texttt{/loop} in Claude Code), making sophisticated loop patterns accessible without custom infrastructure~\cite{osmani2026loop}.
   \item \textbf{产品化循环}（2026）：主要平台直接内嵌循环命令（Codex 与 Claude Code 均有 \texttt{/goal}，Claude Code 另有 \texttt{/loop}），无需定制基础设施就能使用复杂的循环模式~\cite{osmani2026loop}。
 \end{enumerate}
 % The progression from AutoGPT to modern loop engineering illustrates a maturation: early systems lacked termination logic, verification, and cost controls---they were loops without engineering. The 2026 formalization added the discipline that makes unattended operation safe: explicit termination, deterministic verification, budget constraints, and maker--checker separation.
