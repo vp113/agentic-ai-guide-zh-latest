@@ -10226,7 +10226,7 @@ LLM 几乎完全依据 \texttt{name} 与 \texttt{description} 字段来选择 to
 \end{itemize}
 \end{warningbox}
 
-\subsection{Selecting Tools from Very Large Catalogs}
+\subsection{从超大规模目录中选择工具}
 \label{subsec:mcp-tool-selection}
 
 % Good descriptions help only while every tool fits in the prompt. Agents connected to many MCP servers can face catalogs of 10,000 tools or more, and a retriever alone ranks tools by similarity without knowing which ones a multi-step request actually needs. Zhou et al.~\cite{zhou2026toolselect} train a small open model to run the selection itself in a \textbf{Plan--Retrieve--Select} loop:
@@ -10385,7 +10385,7 @@ MCP server 经常需要使用凭据来访问外部服务。最佳实践：
 #!/usr/bin/env python3
 """
 A simple MCP server exposing note-taking tools and resources.
-Install: pip install "mcp[cli]"
+Install: pip install "mcp[cli]<2"
 Run:     mcp run notes_server.py        (stdio)
          mcp run notes_server.py --transport streamable-http  (HTTP)
 """
@@ -10564,19 +10564,17 @@ class MCPHost:
 async def main():
     host = MCPHost()
 
-    # 并发连接到多个 server
-    await asyncio.gather(
-        host.connect("filesystem", StdioServerParameters(
-            command="npx", args=["-y", "@modelcontextprotocol/server-filesystem",
-                                  "/home/user"]
-        )),
-        host.connect("github", StdioServerParameters(
-            command="npx", args=["-y", "@modelcontextprotocol/server-github"]
-        )),
-        host.connect("notes", StdioServerParameters(
-            command="python", args=["notes_server.py"]
-        )),
-    )
+    # 依次连接多个服务器（共享的退出栈必须由同一任务进入并关闭）
+    await host.connect("filesystem", StdioServerParameters(
+        command="npx", args=["-y", "@modelcontextprotocol/server-filesystem",
+                              "/home/user"]
+    ))
+    await host.connect("github", StdioServerParameters(
+        command="npx", args=["-y", "@modelcontextprotocol/server-github"]
+    ))
+    await host.connect("notes", StdioServerParameters(
+        command="python", args=["notes_server.py"]
+    ))
 
     # 所有 tool 都通过同一个接口暴露
     all_tools = await host.get_all_tools()
@@ -10598,6 +10596,7 @@ import asyncio
 import logging
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
+from mcp.shared.exceptions import McpError
 
 logger = logging.getLogger(__name__)
 
@@ -10616,7 +10615,8 @@ async def resilient_tool_call(
                     await session.initialize()
                     return await session.call_tool(tool_name, arguments)
 
-        except (ConnectionError, TimeoutError, OSError) as e:
+        except (ConnectionError, TimeoutError, OSError,
+                McpError, ExceptionGroup) as e:  # 服务器崩溃
             if attempt == max_retries - 1:
                 raise
             wait_time = backoff_base * (2 ** attempt)
@@ -10655,8 +10655,8 @@ async def resilient_tool_call(
 \texttt{server-github} & 版本控制 & Issue、PR、提交、代码搜索、文件访问 \\
 \texttt{server-postgres} & 数据库 & 只读 SQL 查询、schema 检查 \\
 \texttt{server-sqlite} & 数据库 & 完整 SQLite 访问、schema 管理 \\
-\texttt{server-brave-search} & Web & 通过 Brave API 进行网页与新闻搜索 \\
-\texttt{server-slack} & 通信 & 发送消息、读取频道、搜索 \\
+\texttt{server-brave-search} & Web & 通过 Brave API 进行网页与本地搜索 \\
+\texttt{server-slack} & 通信 & 发送消息、读取频道与线程 \\
 \texttt{server-google-maps} & 地理空间 & 地理编码、路线、地点搜索 \\
 \texttt{server-puppeteer} & 浏览器 & 网页抓取、截图、表单交互 \\
 \texttt{server-memory} & 知识 & 跨会话的持久化知识图谱 \\
@@ -10680,7 +10680,7 @@ Anthropic 的桌面应用是第一个主要 MCP 宿主。用户在 JSON 配置�
 \textbf{Cursor}
 
 % The AI-powered code editor supports MCP servers, allowing developers to connect their development tools (databases, issue trackers, documentation systems) directly to the coding assistant.
-Anthropic 的 AI 编程编辑器支持 MCP Server，让开发者可以把开发工具（数据库、issue 跟踪器、文档系统）直接连接到编码助手。
+这款 AI 编程编辑器支持 MCP Server，让开发者可以把开发工具（数据库、issue 跟踪器、文档系统）直接连接到编码助手。
 
 \textbf{VS Code (GitHub Copilot)}
 
