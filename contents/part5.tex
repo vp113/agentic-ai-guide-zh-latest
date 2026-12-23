@@ -14920,15 +14920,16 @@ Robol 与 Giorgini~\cite{bdillm2026} 把\textbf{信念—愿望—意图（Belie
 
 \chapter{Agent 开发框架}
 \label{sec:agent-development-frameworks}
+% The transition from a research prototype to a production-grade agent system is one of the most demanding engineering challenges in modern AI development. While academic papers demonstrate impressive capabilities in controlled settings, real-world deployment exposes a host of concerns that go far beyond raw task performance: reliability under adversarial inputs, observability of internal reasoning, testability of complex multi-step workflows, and the operational overhead of serving millions of requests at scale. This chapter surveys the landscape of agent development frameworks---the tools, libraries, and platforms that have emerged to address these challenges---and provides practical guidance for building, testing, deploying, and iterating on production agent systems.
 从研究原型到生产级 Agent 系统的转变，是现代 AI 开发中最艰巨的工程挑战之一。学术论文展示了受控环境中令人印象深刻的能力，但真实世界部署会暴露远超原始任务性能的诸多问题：对抗性输入下的可靠性、内部推理的可观测性、复杂多步工作流的可测试性，以及规模化服务数百万请求的运维开销。本章全面梳理 Agent 开发框架——为应对这些挑战而出现的工具、库与平台——并为构建、测试、部署和迭代生产级 Agent 系统提供实践指导。
 
 \begin{keybox}[GAS 关联——Agent 开发框架]
-% The GAS is implemented in LangGraph, making it a concrete worked example for the following chapter's framework survey. The \texttt{build\_gas\_graph()} function in \texttt{capstone\_gas/gas\_system.py} is a complete, runnable LangGraph application.
+% The GAS is implemented in LangGraph, making it a concrete worked example for this chapter's framework survey. The \texttt{build\_gas\_graph()} function in \texttt{capstone\_gas/gas\_system.py} is a complete, runnable LangGraph application.
 GAS 使用 LangGraph 实现，因此成为本章框架全景梳理的一个具体完整示例。\texttt{capstone\_gas/gas\_system.py} 中的 \texttt{build\_gas\_graph()} 函数就是一个完整、可运行的 LangGraph 应用。
 
 % \textbf{LangGraph deep dive (\hyperref[subsec:frameworks]{\S~Major Frameworks: A Deep Dive}).}
 \textbf{LangGraph 深度剖析（\hyperref[subsec:frameworks]{\S~主流框架深度剖析}）。}
-% The GAS uses LangGraph for three reasons: (1) \emph{Explicit state management}: the typed \texttt{GASState} TypedDict makes the pipeline's data flow explicit and auditable; (2) \emph{Conditional routing}: \texttt{builder.add\_conditional\_edges()} makes the Supervisor's routing logic easy to read and modify; (3) \emph{Checkpointing}: the \texttt{MemorySaver} checkpointer persists the full \texttt{GASState} between invocations, enabling multi-turn patient sessions. The full LangGraph implementation is in \texttt{capstone\_gas/gas\_system.py}.
+% The GAS uses LangGraph for three reasons: (1) \emph{Explicit state management}: the typed \texttt{GASState} TypedDict makes the pipeline's data flow explicit and auditable; (2) \emph{Conditional routing}: \texttt{builder.add\_conditional\_edges()} makes the Supervisor's routing logic easy to read and modify; (3) \emph{Checkpointing}: the \texttt{MemorySaver} checkpointer stores the full \texttt{GASState} under each run's \texttt{thread\_id}; the demo loop opens a new thread for every reading, and reusing one thread across invocations would support multi-turn patient sessions. The full LangGraph implementation is in \texttt{capstone\_gas/gas\_system.py}.
 GAS 使用 LangGraph 有三个原因：(1) \emph{显式状态管理}：带类型的 \texttt{GASState} TypedDict 让流水线的数据流显式且可审计；(2) \emph{条件路由}：\texttt{builder.add\_conditional\_edges()} 使 Supervisor 的路由逻辑易于阅读与修改；(3) \emph{检查点}：\texttt{MemorySaver} 检查点器在每次运行各自的 \texttt{thread\_id} 下存储完整的 \texttt{GASState}；演示循环为每条读数开启一个新线程，而跨调用复用同一线程将可支持多轮患者会话。完整的 LangGraph 实现位于 \texttt{capstone\_gas/gas\_system.py}。
 
 % \textbf{Framework comparison (\hyperref[subsec:framework-comparison]{\S~Framework Comparison}).}
@@ -14938,22 +14939,20 @@ GAS 的 LangGraph 实现展示了该框架在安全关键流水线上的优势�
 
 % \textbf{Agent testing (\hyperref[subsec:agent-testing]{\S~Agent Testing and Evaluation}).}
 \textbf{Agent 测试（\hyperref[subsec:agent-testing]{\S~Agent 测试与评测}）。}
-% The GAS test suite uses \texttt{NOTEBOOK\_TEST\_MODE=1} to force mock LLM responses, enabling deterministic unit tests for each agent node without an LLM dependency. Each agent function (\texttt{monitor\_node()}, \texttt{advisor\_node()}, \texttt{safety\_node()}, \texttt{caregiver\_node()}) can be tested independently by constructing a \texttt{GASState} with the appropriate input fields and verifying the output fields.
+% Setting \texttt{NOTEBOOK\_TEST\_MODE=1} forces mock LLM responses (the CI-safe mode of \texttt{capstone\_gas/gas\_system.py}), which makes deterministic unit tests possible for each agent node without an LLM dependency. Each agent function (\texttt{monitor\_node()}, \texttt{advisor\_node()}, \texttt{safety\_node()}, \texttt{caregiver\_node()}) can be tested independently by constructing a \texttt{GASState} with the appropriate input fields and verifying the output fields.
 设置 \texttt{NOTEBOOK\_TEST\_MODE=1} 会强制返回 mock LLM 响应（\texttt{capstone\_gas/gas\_system.py} 的 CI 安全模式），从而无需 LLM 依赖即可对每个 Agent 节点进行确定性单元测试。每个 Agent 函数（\texttt{monitor\_node()}、\texttt{advisor\_node()}、\texttt{safety\_node()}、\texttt{caregiver\_node()}）都可以通过构造带有相应输入字段的 \texttt{GASState} 并验证输出字段来独立测试。
 
 % \textbf{Observability (\hyperref[subsec:observability]{\S~Observability and Debugging}).}
 \textbf{可观测性（\hyperref[subsec:observability]{\S~可观测性与调试}）。}
-% The GAS uses Python's \texttt{logging} module for structured logging throughout \texttt{capstone\_gas/gas\_system.py}. The \texttt{agent\_messages} field in \texttt{GASState} accumulates the full message history across all agent invocations, providing a built-in audit trail. The \texttt{capstone\_gas/notebook\_capstone.ipynb} notebook demonstrates how to inspect this history for debugging.
+% The GAS uses Python's \texttt{logging} module (a module-level \texttt{gas} logger) throughout \texttt{capstone\_gas/gas\_system.py}. The \texttt{agent\_messages} field in \texttt{GASState} accumulates the full message history across all agent invocations, providing a built-in audit trail. The \texttt{capstone\_gas/notebook\_capstone.ipynb} notebook demonstrates how to inspect this history for debugging.
 GAS 在 \texttt{capstone\_gas/gas\_system.py} 中全程使用 Python 的 \texttt{logging} 模块（模块级 \texttt{gas} logger）。\texttt{GASState} 中的 \texttt{agent\_messages} 字段累积所有 Agent 调用过程中的完整消息历史，构成内置的审计轨迹。\texttt{capstone\_gas/notebook\_capstone.ipynb} notebook 演示了如何检查这段历史以进行调试。
 
 % \textbf{Production deployment (\hyperref[subsec:production-deployment]{\S~Production Deployment Patterns}).}
 \textbf{生产部署（\hyperref[subsec:production-deployment]{\S~生产部署模式}）。}
-% The GAS production deployment uses Docker Compose (\texttt{docker-compose.yml} at the repository root): one Ollama container for LLM serving and one Streamlit UI container (\texttt{part5\_agentic/ch28\_agentic\_ui/app.py}). The full stack can be launched with \texttt{docker compose up} for a complete local deployment.
+% {The repository's Docker Compose file (\texttt{docker-compose.yml} at the repository root) starts optional supporting services (Qdrant, Redis, and a Jupyter server) for chapters that demonstrate production-scale search and caching; the GAS itself needs none of them, since it keeps its index in process (FAISS) and its state in the LangGraph \texttt{MemorySaver}. The Streamlit patient dashboard (\texttt{part5\_agentic/ch28\_agentic\_ui/app.py}) is started separately with \texttt{streamlit run app.py}, and the \texttt{GASLLMClient} class in \texttt{capstone\_gas/gas\_system.py} picks the LLM backend at run time (OpenAI, then Anthropic, then a local Ollama server, with a deterministic mock as the fallback).}
 {仓库的 Docker Compose 文件（仓库根目录的 \texttt{docker-compose.yml}）为演示生产级搜索与缓存的章节启动可选的支持服务（Qdrant、Redis 与一个 Jupyter 服务器）；GAS 本身不需要其中任何服务，因为它的索引保存在进程内（FAISS），状态保存在 LangGraph 的 \texttt{MemorySaver} 中。Streamlit 患者仪表盘（\texttt{part5\_agentic/ch28\_agentic\_ui/app.py}）通过 \texttt{streamlit run app.py} 单独启动，而 \texttt{capstone\_gas/gas\_system.py} 中的 \texttt{GASLLMClient} 类会在运行时选择 LLM 后端（依次为 OpenAI、Anthropic、本地 Ollama 服务器，并以确定性 mock 作为回退）。}
 \end{keybox}
 
-% The transition from a research prototype to a production-grade agent system is one of the most demanding engineering challenges in modern AI development. While academic papers demonstrate impressive capabilities in controlled settings, real-world deployment exposes a host of concerns that go far beyond raw task performance: reliability under adversarial inputs, observability of internal reasoning, testability of complex multi-step workflows, and the operational overhead of serving millions of requests at scale. This section surveys the landscape of agent development frameworks---the tools, libraries, and platforms that have emerged to address these challenges---and provides practical guidance for building, testing, deploying, and iterating on production agent systems.
-从研究原型迁移到生产级 Agent 系统，是当前 AI 开发中最具挑战性的工程任务之一。学术论文往往在受控环境中展示惊艳的能力，而真实部署却暴露出远超任务性能本身的众多问题：对抗性输入下的可靠性、内部推理过程的可观测性、复杂多步骤工作流的可测试性，以及在每天数百万请求规模下进行服务时的运维开销。本节梳理 Agent 开发框架的全景图——这些为应对上述挑战而出现的工具、库与平台——并就如何构建、测试、部署及迭代生产级 Agent 系统给出实用指引。
 
 \section{动机：工程能力的鸿沟}
 \label{subsec:engineering-gap}
@@ -15026,7 +15025,7 @@ Agent 开发遵循如下成熟度演进路径：
 \begin{figure}[ht!]
 \centering
 \includegraphics[width=\textwidth]{figures/fig_072_agent-lifecycle.png}
-% \caption{The agent development lifecycle. Feedback loops at every stage ensure continuous improvement.}
+% \caption{The agent development lifecycle. Feedback loops carry bugs, incidents, and production failures back to earlier stages to ensure continuous improvement.}
 \caption{Agent 开发生命周期。每个阶段的反馈环把缺陷、事故与生产故障带回更早的阶段，以确保持续改进。}
 \label{fig:agent-lifecycle}
 \end{figure}
@@ -15137,6 +15136,7 @@ LangGraph 的状态管理是其最强大的特性之一。状态 schema 充当�
 % \begin{lstlisting}[style=pythonstyle, caption={LangGraph state schema definition}]
 \begin{lstlisting}[style=pythonstyle, caption={LangGraph 状态 schema 定义}]
 from typing import TypedDict, Annotated, List
+from langchain_core.messages import BaseMessage
 from langgraph.graph.message import add_messages
 
 class AgentState(TypedDict):
@@ -15147,13 +15147,14 @@ class AgentState(TypedDict):
     iteration_count: int
     final_answer: str | None
     error: str | None
+    human_feedback: str | None  # 由审阅者在恢复时填写
 \end{lstlisting}
 
 \paragraph{检查点与人机协同。}
 \label{checkpointing-and-human-in-the-loop.}
 
-% LangGraph’s checkpointer saves graph state after every node execution. This enables:
-LangGraph 的 checkpointer 在每次节点执行后保存图状态。它支持：
+% LangGraph’s checkpointer saves graph state at every super-step (each round of node executions). This enables:
+LangGraph 的 checkpointer 在每个 super-step（每轮节点执行）保存图状态。这支持：
 
 \begin{itemize}
   % \item \textbf{Resumption}: Long-running agents can be paused and resumed without losing progress
@@ -15166,11 +15167,13 @@ LangGraph 的 checkpointer 在每次节点执行后保存图状态。它支持�
 
 % \begin{lstlisting}[style=pythonstyle, caption={LangGraph checkpointing and human-in-the-loop}]
 \begin{lstlisting}[style=pythonstyle, caption={LangGraph 检查点与人机协同}]
+import sqlite3
+from langchain_core.messages import HumanMessage
 from langgraph.checkpoint.sqlite import SqliteSaver
 from langgraph.graph import StateGraph, START, END
 
 # 持久化 checkpointer
-memory = SqliteSaver.from_conn_string("agent_state.db")
+memory = SqliteSaver(sqlite3.connect("agent_state.db", check_same_thread=False))
 
 # 构建带中断点的图
 builder = StateGraph(AgentState)
@@ -15242,10 +15245,10 @@ def research_node(state: ResearchState) -> dict:
 def should_continue(state: ResearchState) -> str:
     """路由：有 Tool 调用 -> 执行 Tool；无调用 -> 进入综合。"""
     last = state["messages"][-1]
+    if state["iteration"] >= 10:      # 先检查迭代上限
+        return "error"
     if hasattr(last, "tool_calls") and last.tool_calls:
         return "tools"
-    if state["iteration"] >= 10:
-        return "error"
     return "synthesize"
 
 def synthesize_node(state: ResearchState) -> dict:
@@ -15289,13 +15292,13 @@ builder.add_edge("error", END)
 with SqliteSaver.from_conn_string(":memory:") as checkpointer:
     graph = builder.compile(checkpointer=checkpointer)
 
-# --- 调用 ---
-result = graph.invoke(
-    {"messages": [HumanMessage(content="Research recent advances in RLHF")],
-     "research_topic": "Recent advances in RLHF",
-     "iteration": 0, "status": "researching"},
-    config={"configurable": {"thread_id": "research-1"}}
-)
+    # --- 调用（位于 with 块内：退出时连接关闭）---
+    result = graph.invoke(
+        {"messages": [HumanMessage(content="Research recent advances in RLHF")],
+         "research_topic": "Recent advances in RLHF",
+         "iteration": 0, "status": "researching"},
+        config={"configurable": {"thread_id": "research-1"}}
+    )
 \end{lstlisting}
 
 \begin{figure}[ht!]
@@ -15337,6 +15340,7 @@ AutoGen 的 \texttt{GroupChat} 让多个 Agent 在同一会话中协作。\textt
 
 % \begin{lstlisting}[style=pythonstyle, caption={AutoGen multi-agent group chat}]
 \begin{lstlisting}[style=pythonstyle, caption={AutoGen 多智能体群聊}]
+import os
 import autogen
 
 config_list = [{"model": "gpt-4o", "api_key": os.environ["OPENAI_API_KEY"]}]
@@ -15393,7 +15397,7 @@ user_proxy.initiate_chat(
 \paragraph{代码执行 Agent。}
 \label{code-execution-agents.}
 
-% AutoGen’s code execution capability is a distinguishing feature. The \texttt{UserProxyAgent} can execute Python and shell code in a sandboxed environment (Docker container or local process), enabling agents to iteratively write, test, and fix code.
+% AutoGen’s code execution capability is a distinguishing feature. The \texttt{UserProxyAgent} can execute Python and shell code either in a sandboxed Docker container or directly in a local process (which offers no isolation), enabling agents to iteratively write, test, and fix code.
 代码执行能力是 AutoGen 的一大特色。\texttt{UserProxyAgent} 可在沙箱化的 Docker 容器中或直接在本地进程中执行 Python 与 shell 代码（后者不提供隔离），使 Agent 能够迭代地编写、测试和修复代码。
 
 \begin{warningbox}[AutoGen 安全注意事项]
@@ -15401,25 +15405,25 @@ user_proxy.initiate_chat(
 代码执行 Agent 可以运行任意代码。在生产环境中务必使用 Docker 进行隔离。将 \texttt{code\_execution\_config} 配置为 \texttt{"use\_docker": True} 并限制网络访问。绝不可以高权限运行 AutoGen 的代码执行 Agent。
 \end{warningbox}
 
-% \paragraph{AutoGen 3.0 (AG2): Production Rewrite.}
+% \paragraph{AutoGen 0.4: Actor-Based Rewrite.}
 \paragraph{AutoGen 0.4：基于 actor 的重写。}
 \label{para:autogen3}
 
-% In 2025, the AutoGen project underwent a significant architectural revision, released as \textbf{AutoGen 3.0} (also referred to as \textbf{AG2} in the community fork). The rewrite addressed several pain points in the original design: the conversation-centric model was replaced with an \textbf{actor-based runtime} where agents are independent processes that communicate via typed messages rather than shared conversation threads. Key changes include:
+% Microsoft later released \textbf{AutoGen 0.4}, a ground-up redesign split into a low-level \texttt{autogen-core} package and a higher-level \texttt{autogen-agentchat} package. In parallel, several of the original AutoGen creators continued the 0.2 code base as the community project \textbf{AG2}, which keeps the \texttt{ConversableAgent}/\texttt{GroupChat} API used in the listing above (now maintained as ``AG2 Classic''). Microsoft has since archived the AutoGen repository and points new users to Microsoft Agent Framework, its successor. The 0.4 rewrite addressed several pain points in the original design: the conversation-centric model was replaced with an \textbf{actor-based runtime} where agents are independent actors that communicate via typed messages rather than shared conversation threads. Key changes include:
 Microsoft 后来发布了 \textbf{AutoGen 0.4}，这是一次自底向上的重新设计，拆分为底层 \texttt{autogen-core} 包与高层 \texttt{autogen-agentchat} 包。与此同时，原 AutoGen 的若干创建者延续 0.2 代码库，形成了社区项目 \textbf{AG2}；它保留了上面代码清单使用的 \texttt{ConversableAgent}/\texttt{GroupChat} API（现作为“AG2 Classic”维护）。此后 Microsoft 已归档 AutoGen 仓库，并把新用户引向其继任者 Microsoft Agent Framework。0.4 重写解决了原设计中的若干痛点：以对话为中心的模型被替换为\textbf{基于 actor 的运行时}，其中 Agent 是独立 actor，通过带类型的消息通信，而非共享对话线程。关键变化包括：
 
 \begin{itemize}
-  % \item \textbf{Typed message passing}: All inter-agent messages are typed Python dataclasses, enabling static analysis and schema validation rather than free-form string passing.
+  % \item \textbf{Typed message passing}: All inter-agent messages are typed Python objects (dataclasses or Pydantic models), enabling static analysis and schema validation rather than free-form string passing.
   \item \textbf{带类型的消息传递}：所有 Agent 间消息都是带类型的 Python 对象（数据类或 Pydantic 模型），从而支持静态分析与 schema 校验，而不是自由格式的字符串传递。
   % \item \textbf{Async-first}: The runtime is built on Python's \texttt{asyncio}, enabling true concurrent agent execution without thread-per-agent overhead.
   \item \textbf{异步优先}：运行时构建在 Python 的 \texttt{asyncio} 之上，无需为每个 Agent 分配线程即可实现真正的并发 Agent 执行。
-  % \item \textbf{Distributed execution}: Agents can run in separate processes or on separate machines, communicating over a message broker. This enables scaling individual agents independently.
+  % \item \textbf{Distributed execution}: Agents can run in separate processes or on separate machines, communicating through a host service that relays messages between worker runtimes. This enables scaling individual agents independently.
   \item \textbf{分布式执行}：Agent 可以运行在独立进程或独立机器上，通过一个在 worker 运行时之间转发消息的宿主机服务通信。这使单个 Agent 可以独立扩展。
   % \item \textbf{Pluggable runtimes}: The same agent code can run in a local single-process runtime (for development) or a distributed runtime (for production) without modification.
   \item \textbf{可插拔运行时}：同一份 Agent 代码无需修改即可运行在本地单进程运行时（用于开发）或分布式运行时（用于生产）。
 \end{itemize}
 
-% The AG2 architecture aligns more closely with the actor model~\cite{hewitt1973actors} than the original conversation model, making it better suited for long-running, fault-tolerant production deployments. Teams migrating from AutoGen 0.2 should expect significant API changes but gain substantially improved observability and scalability.
+% The AutoGen 0.4 architecture aligns more closely with the actor model~\cite{hewitt1973actors} than the original conversation model, making it better suited to long-running, distributed deployments (although, now that the repository is archived, Microsoft advises against using AutoGen in production). Teams migrating from AutoGen 0.2 should expect significant API changes but gain substantially improved observability and scalability.
 AutoGen 0.4 架构比最初的对话模型更贴近 actor 模型~\cite{hewitt1973actors}，因而更适合长时间运行、分布式部署（不过，既然该仓库现已归档，Microsoft 建议不要在生产中使用 AutoGen）。从 AutoGen 0.2 迁移的团队应预期 API 有较大变化，但会获得显著改善的可观测性与可扩展性。
 
 %
@@ -15437,7 +15441,7 @@ AutoGen 0.4 架构比最初的对话模型更贴近 actor 模型~\cite{hewitt197
 \begin{itemize}
   % \item \textbf{Model-agnostic}: Pydantic AI supports OpenAI, Anthropic, Google Gemini, Groq, Mistral, and local models through a unified interface. Switching models requires changing one parameter, not rewriting tool definitions.
   \item \textbf{模型无关}：Pydantic AI 通过统一接口支持 OpenAI、Anthropic、Google Gemini、Groq、Mistral 以及本地模型。切换模型只需改动一个参数，而无需重写 Tool 定义。
-  % \item \textbf{Structured outputs by default}: Every agent call returns a typed Pydantic model, not a raw string. The framework handles the prompt engineering required to elicit structured output and retries automatically on validation failure.
+  % \item \textbf{Structured outputs}: When an agent declares an output type, every call returns a validated instance of it rather than a raw string. The framework handles the prompt engineering required to elicit structured output and retries automatically on validation failure.
   \item \textbf{结构化输出}：当 Agent 声明了输出类型时，每次调用都返回该类型的已验证实例，而不是原始字符串。框架会处理诱发结构化输出所需的提示工程，并在校验失败时自动重试。
   % \item \textbf{Dependency injection}: Tools and system prompts can declare dependencies (database connections, API clients, configuration) that are injected at runtime. This makes agents unit-testable: inject mock dependencies in tests, real ones in production.
   \item \textbf{依赖注入}：Tool 与 System Prompt 可以声明依赖（数据库连接、API client、配置），这些依赖在运行时注入。这使 Agent 可进行单元测试：测试时注入 mock 依赖，生产时注入真实依赖。
@@ -15498,7 +15502,7 @@ Pydantic AI 特别适合：(1) 下游代码以编程方式消费 Agent 输出、
 \begin{itemize}
   % \item \textbf{LangGraph}: Complex, stateful workflows with explicit control flow and checkpointing
   \item \textbf{LangGraph}：复杂、有状态的工作流，具备显式控制流与检查点
-  % \item \textbf{AutoGen / AG2}: Multi-agent conversations; distributed actor-based execution (AG2)
+  % \item \textbf{AutoGen / AG2}: Multi-agent conversations; distributed actor-based execution (AutoGen 0.4)
   \item \textbf{AutoGen / AG2}：多智能体对话；基于 actor 的分布式执行（AutoGen 0.4）
   % \item \textbf{CrewAI}: Role-based teams with minimal boilerplate; rapid prototyping
   \item \textbf{CrewAI}：基于角色的团队，样板代码最少；适合快速原型
@@ -15605,13 +15609,13 @@ result = crew.kickoff(inputs={"topic": "Reinforcement Learning for LLMs"})
 \paragraph{层级化执行（Hierarchical Process）。}
 \label{hierarchical-process.}
 
-% In hierarchical mode, CrewAI automatically creates a manager agent that delegates tasks to worker agents based on their roles and capabilities. This mirrors real organizational structures and can handle complex, interdependent workflows without explicit task ordering.
-在层级模式下，CrewAI 使用一个 manager Agent（由 \texttt{manager\_llm} 自动创建，或作为自定义的 \texttt{manager\_agent} 提供），它根据各 worker Agent 的角色与能力把任务分派下去。这种方式贴近真实组织结构，能处理复杂且相互依赖的工作流，而无需显式地排序任务。
+% In hierarchical mode, CrewAI uses a manager agent (created automatically from a \texttt{manager\_llm}, or supplied as a custom \texttt{manager\_agent}) that delegates tasks to worker agents based on their roles and capabilities. This mirrors real organizational structures and can handle complex, interdependent workflows without assigning each task to an agent in advance; tasks still follow a logical order, and the manager also reviews the results.
+在层级模式下，CrewAI 使用一个 manager Agent（由 \texttt{manager\_llm} 自动创建，或作为自定义的 \texttt{manager\_agent} 提供），它根据各 worker Agent 的角色与能力把任务分派给它们。这模拟了真实的组织结构，能够处理复杂、相互依赖的工作流，而无需事先把每项任务分配给某个 Agent；任务仍遵循逻辑顺序，manager 还会审查结果。
 
 \subsection{OpenAI Assistants API 与 Agents SDK}
 \label{subsubsec:openai-agents}
 
-% OpenAI provides two complementary offerings for agent development: the \textbf{Assistants API}, a hosted infrastructure for stateful agents, and the \textbf{Agents SDK}~\cite{openai2024agentssdk} (formerly Swarm), a lightweight Python library for multi-agent orchestration.
+% OpenAI has provided two complementary offerings for agent development: the \textbf{Assistants API}, a hosted infrastructure for stateful agents, and the \textbf{Agents SDK}~\cite{openai2024agentssdk} (the production successor to the experimental Swarm library), a lightweight Python library for multi-agent orchestration. OpenAI has since retired the Assistants API in favor of the Responses API (with the Conversations API holding persistent conversation state); the description and listing below document the older pattern for readers who need to migrate existing code.
 OpenAI 曾为 Agent 开发提供两套互补产品：\textbf{Assistants API}，面向有状态 Agent 的托管基础设施；以及 \textbf{Agents SDK}~\cite{openai2024agentssdk}（实验性 Swarm 库的生产级继任者），一个面向多智能体编排的轻量 Python 库。此后 OpenAI 已退役 Assistants API，转而采用 Responses API（由 Conversations API 保存持久会话状态）；下面的描述与代码清单记录了较旧的模式，供需要迁移既有代码的读者参考。
 
 \paragraph{Assistants API 架构。}
@@ -15632,8 +15636,8 @@ Assistants API 通过三个核心对象在服务端管理 Agent 状态：
 \paragraph{内置 Tool。}
 \label{built-in-tools.}
 
-% The Assistants API provides three hosted tools that require no external infrastructure:
-Assistants API 提供两种无需外部基础设施的托管 Tool，另有开发者自定义的函数工具：
+% The Assistants API provided two hosted tools that require no external infrastructure, alongside developer-defined function tools:
+Assistants API 曾提供两种无需外部基础设施的托管 Tool，以及开发者自定义的函数工具：
 
 \begin{itemize}
   % \item \textbf{Code Interpreter}: Executes Python in a sandboxed environment with file I/O
@@ -15644,7 +15648,7 @@ Assistants API 提供两种无需外部基础设施的托管 Tool，另有开发
 % [v1.5 已删除 Web Search 托管工具条目]
 \end{itemize}
 
-% \begin{lstlisting}[style=pythonstyle, caption={OpenAI Assistants API with tool use}]
+% \begin{lstlisting}[style=pythonstyle, caption={OpenAI Assistants API with tool use (legacy pattern; the API is now retired)}]
 \begin{lstlisting}[style=pythonstyle, caption={OpenAI Assistants API 与 Tool 使用（旧版模式；该 API 现已退役）}]
 from openai import OpenAI
 import time
@@ -15772,8 +15776,8 @@ DSPy~\cite{khattab2023dspy}（Declarative Self-improving Python，声明式自�
 \paragraph{核心理念。}
 \label{core-philosophy.}
 
-% DSPy separates \emph{what} a module should do (its signature) from \emph{how} it should do it (the prompt). Optimizers then search for the best prompts and few-shot examples to maximize a metric on a development set. This makes DSPy programs more robust to model changes and eliminates the need for manual prompt tuning.
-DSPy 把模块\emph{应做什么}（signature）与\emph{应怎样做}（Prompt）分离开来。然后由优化器搜索最佳 Prompt 与少样本示例，使其在开发集上的某项指标最大化。这让 DSPy 程序对模型更替更鲁棒，并省去了手工 Prompt 调优的麻烦。
+% DSPy separates \emph{what} a module should do (its signature) from \emph{how} it should do it (the prompt). Optimizers then search for the best prompts and few-shot examples to maximize a metric on a development set. This makes DSPy programs more robust to model changes and greatly reduces the need for manual prompt tuning.
+DSPy 把模块\emph{应做什么}（signature）与\emph{应怎样做}（Prompt）分离开来。然后由优化器搜索最佳 Prompt 与少样本示例，使其在开发集上的某项指标最大化。这让 DSPy 程序对模型更替更鲁棒，并大幅减少了对人工 Prompt 调优的需要。
 
 % \begin{lstlisting}[style=pythonstyle, caption={DSPy signatures and modules}]
 \begin{lstlisting}[style=pythonstyle, caption={DSPy signature 与 module}]
@@ -15859,7 +15863,7 @@ DSPy 在以下场景表现尤佳：(1) 有明确的评测指标；(2) 拥有 50 
 \subsection{Semantic Kernel（Microsoft）}
 \label{subsubsec:semantic-kernel}
 
-% Semantic Kernel~\cite{microsoft2023semantickernel} (SK) is Microsoft’s enterprise-focused agent framework, designed for integration with existing software systems and organizational workflows. It provides a \emph{plugin architecture} that allows developers to expose existing business logic as AI-callable functions.
+% Semantic Kernel~\cite{microsoft2023semantickernel} (SK) is Microsoft’s enterprise-focused agent framework, designed for integration with existing software systems and organizational workflows. Microsoft now presents Microsoft Agent Framework as the successor to both Semantic Kernel and AutoGen. It provides a \emph{plugin architecture} that allows developers to expose existing business logic as AI-callable functions.
 Semantic Kernel~\cite{microsoft2023semantickernel}（SK）是 Microsoft 面向企业的 Agent 框架，专为与已有软件系统及组织级工作流集成而设计。Microsoft 现在将 Microsoft Agent Framework 呈现为 Semantic Kernel 与 AutoGen 二者的继任者。SK 提供一种\emph{插件架构（plugin architecture）}，让开发者能把已有业务逻辑暴露为 AI 可调用的函数。
 
 \paragraph{插件架构。}
@@ -15869,7 +15873,7 @@ Semantic Kernel~\cite{microsoft2023semantickernel}（SK）是 Microsoft 面向�
 插件是 kernel 可调用的函数集合（即「skill」），可通过以下方式定义：
 
 \begin{itemize}
-  % \item \textbf{Native functions}: Regular Python/C\# methods decorated with \texttt{@kernel\_function}
+  % \item \textbf{Native functions}: Regular Python/C\# methods decorated with \texttt{@kernel\_function} in Python (the \texttt{[KernelFunction]} attribute in C\#)
   \item \textbf{原生函数}：在 Python 中使用 \texttt{@kernel\_function} 装饰（在 C\# 中用 \texttt{[KernelFunction]} 特性标注）的普通 Python/C\# 方法
   % \item \textbf{Prompt functions}: Parameterized prompt templates stored as files
   \item \textbf{Prompt 函数}：以文件形式存放的参数化 Prompt 模板
@@ -15877,7 +15881,7 @@ Semantic Kernel~\cite{microsoft2023semantickernel}（SK）是 Microsoft 面向�
   \item \textbf{OpenAPI 插件}：从 OpenAPI 规范自动生成
 \end{itemize}
 
-% \begin{lstlisting}[style=pythonstyle, caption={Semantic Kernel plugin and planner}]
+% \begin{lstlisting}[style=pythonstyle, caption={Semantic Kernel plugin and automatic function calling}]
 \begin{lstlisting}[style=pythonstyle, caption={Semantic Kernel 插件与自动函数调用}]
 import semantic_kernel as sk
 from semantic_kernel.functions import kernel_function
@@ -15928,8 +15932,8 @@ print(str(result))
 \paragraph{记忆与连接器。}
 \label{memory-and-connectors.}
 
-% Semantic Kernel’s memory system supports multiple backends (Azure Cognitive Search, Chroma, Pinecone, Weaviate) through a unified interface. The connector system enables integration with enterprise services including Microsoft 365, Azure DevOps, and custom REST APIs.
-Semantic Kernel 的记忆系统通过统一接口支持多种后端（Azure AI Search、Chroma、Pinecone、Weaviate）。其连接器系统支持与 Microsoft 365（通过 Microsoft Graph 等）以及通过 OpenAPI 或自定义插件接入的 REST 服务（例如 Azure DevOps）等企业服务集成。
+% Semantic Kernel’s memory system supports multiple backends (Azure AI Search, Chroma, Pinecone, Weaviate) through a unified interface. The connector system enables integration with enterprise services such as Microsoft 365 (through Microsoft Graph) and, through OpenAPI or custom plugins, REST services such as Azure DevOps.
+Semantic Kernel 的记忆系统通过统一接口支持多种后端（Azure AI Search、Chroma、Pinecone、Weaviate）。其连接器系统支持与企业服务集成，例如 Microsoft 365（通过 Microsoft Graph），以及通过 OpenAPI 或自定义插件接入的 REST 服务（如 Azure DevOps）。
 
 \paragraph{聚焦企业集成。}
 \label{enterprise-integration-focus.}
@@ -15952,8 +15956,8 @@ SK 特别适合企业部署，原因包括：
 \subsection{NVIDIA OO Agents（NOOA）}
 \label{subsubsec:nooa}
 
-% NOOA~\cite{nvidia_oo_agents_2026} is NVIDIA's model-agnostic framework built on a radical premise: \textbf{an agent is a Python object}. Where other frameworks introduce DSLs, graph definitions, or decorator-heavy abstractions, NOOA maps agent concepts directly onto Python's native constructs---fields are state, methods are capabilities, docstrings are prompts, and type annotations are contracts. A method whose body is the literal \texttt{...} (Python's \texttt{Ellipsis}) becomes an \emph{agentic method}: implemented at runtime by an LLM-driven loop. Methods with normal bodies remain deterministic Python, callable by both the developer and the model.
-NOOA~\cite{nvidia_oo_agents_2026} 是 NVIDIA 的模型无关框架，建立在一个激进的前提之上：\textbf{Agent 就是一个 Python 对象}。其他框架引入 DSL、图定义或重度装饰器抽象，而 NOOA 把 Agent 概念直接映射到 Python 的原生构造上——字段即状态，方法即能力，docstring 即提示，类型注解即契约。方法体为字面 \texttt{...}（Python 的 \texttt{Ellipsis}）的方法成为\emph{智能体方法（agentic method）}：在运行时由 LLM 驱动的循环实现。方法体为普通代码的方法保持为确定性 Python，开发者与模型都可以调用。
+% NOOA~\cite{nvidia_oo_agents_2026} is NVIDIA's model-agnostic framework built on a radical premise: \textbf{an agent is a Python object}. Where other frameworks introduce DSLs, graph definitions, or decorator-heavy abstractions, NOOA maps agent concepts directly onto Python's native constructs---fields are state, methods are capabilities, docstrings are prompts, and type annotations are contracts. A method whose body is the literal \texttt{...} (Python's \texttt{Ellipsis}) becomes an \emph{agentic method}: implemented at runtime by an LLM-driven loop. Any method with ordinary code runs as plain Python, and both the developer and the model can call it.
+NOOA~\cite{nvidia_oo_agents_2026} 是 NVIDIA 的模型无关框架，建立在一个激进的前提之上：\textbf{Agent 就是一个 Python 对象}。其他框架引入 DSL、图定义或重度装饰器抽象，而 NOOA 把 Agent 概念直接映射到 Python 的原生构造上——字段即状态，方法即能力，docstring 即提示，类型注解即契约。方法体为字面 \texttt{...}（Python 的 \texttt{Ellipsis}）的方法成为\emph{智能体方法（agentic method）}：在运行时由 LLM 驱动的循环实现。任何方法体为普通代码的方法都作为普通 Python 运行，开发者与模型都可以调用。
 
 \begin{keybox}[NOOA 设计映射]
 \begin{tabular}{@{}ll@{}}
@@ -16032,8 +16036,8 @@ class ResearchAgent(Agent, llm=llm):
 
 % \paragraph{Code as Action.}
 \paragraph{代码即动作。}
-% When the model executes an agentic method, it does not emit JSON tool calls. Instead, it writes Python code in a Jupyter-style REPL with access to \texttt{self}, imports, and any helper methods. This means the model's action space is the full Python language---it can loop, branch, catch exceptions, and compose method calls without the framework needing to define each possible action as a separate tool schema:
-当模型执行一个智能体方法时，它不输出 JSON 工具调用。相反，它在 Jupyter 风格的 REPL 中编写 Python 代码，可以访问 \texttt{self}、import 与任何辅助方法。这意味着模型的动作空间是整个 Python 语言——它可以循环、分支、捕获异常、组合方法调用，而框架无需把每个可能的动作定义成独立的工具 schema：
+% When the model executes an agentic method under the default CodeAct strategy, it does not choose from a menu of JSON tool calls. Instead, it writes Python code in a Jupyter-style REPL with access to \texttt{self}, imports, and any helper methods. This means the model's action space is the full Python language---it can loop, branch, catch exceptions, and compose method calls without the framework needing to define each possible action as a separate tool schema:
+当模型在默认的 CodeAct 策略下执行智能体方法时，它并不是从一组 JSON 工具调用菜单中做选择。相反，它在 Jupyter 风格的 REPL 中编写 Python 代码，可访问 \texttt{self}、import 与任何辅助方法。这意味着模型的动作空间是整个 Python 语言——它可以循环、分支、捕获异常、组合方法调用，而框架无需把每个可能的动作定义成独立的工具 schema：
 
 \begin{lstlisting}[style=pythonstyle, caption={LLM 在智能体方法内部生成的内容}]
 # 在 literature_review(...) 中，模型会写：
@@ -16053,8 +16057,8 @@ return_result(review)  # finishes the method with a validated value
 
 % \paragraph{Pass-by-Reference and Live Objects.}
 \paragraph{按引用传递与活对象。}
-% Unlike frameworks that serialize tool inputs to JSON, NOOA passes Python objects by reference. When a method receives an \texttt{Order} or \texttt{Database} object, the model can call methods on it, inspect its fields, and mutate its state---all within the sandboxed REPL. This eliminates the impedance mismatch between the agent's object model and the serialization boundary.
-与把工具输入序列化为 JSON 的框架不同，NOOA 按引用传递 Python 对象。当方法收到 \texttt{Order} 或 \texttt{Database} 对象时，模型可以在沙箱化的 REPL 中调用它的方法、检查它的字段、修改它的状态。这消除了 Agent 对象模型与序列化边界之间的阻抗失配。
+% Unlike frameworks that serialize tool inputs to JSON, NOOA passes Python objects by reference. When a method receives an \texttt{Order} or \texttt{Database} object, the model can call methods on it, inspect its fields, and mutate its state---all within the restricted (but not isolated) REPL. This eliminates the impedance mismatch between the agent's object model and the serialization boundary.
+与把工具输入序列化为 JSON 的框架不同，NOOA 按引用传递 Python 对象。当方法收到 \texttt{Order} 或 \texttt{Database} 对象时，模型可以在其中调用它的方法、检查它的字段、修改它的状态——全都在这个受限（但非隔离）的 REPL 内完成。这消除了 Agent 对象模型与序列化边界之间的阻抗失配。
 
 % \paragraph{Multi-Agent Composition.}
 \paragraph{多智能体组合。}
@@ -16080,7 +16084,7 @@ class PlannerAgent(Agent, llm=llm):
 
 % \paragraph{Tracing and Observability.}
 \paragraph{追踪与可观测性。}
-% Every LLM call, code execution, and method invocation is traced by default with parent-child span relationships preserved. The built-in trace viewer (\texttt{nooa start-dev}) provides real-time visibility into nested agentic execution without requiring external observability infrastructure.
+% NOOA traces model calls, executed code cells, and method invocations out of the box, keeping the parent-child structure of nested spans. The bundled trace viewer (\texttt{nooa start-dev}, installed with the optional CLI and viewer extras) shows nested agentic execution live without any external observability stack; when the viewer is not running, tracing is silently switched off.
 NOOA 开箱即用地追踪模型调用、执行的代码单元与方法调用，并保留嵌套 span 的父子结构。捆绑的追踪查看器（\texttt{nooa start-dev}，随可选的 CLI 与查看器 extras 安装）无需任何外部可观测性栈即可实时展示嵌套的智能体执行；当查看器未运行时，追踪会被静默关闭。
 
 % \paragraph{Model Agnosticism.}
@@ -16103,15 +16107,15 @@ NOOA 支持任何通过其 \texttt{UnifiedLLM} 层可访问的模型：Anthropic
   % \item Nested agent composition without serialization boundaries
   \item 无序列化边界的嵌套 Agent 组合
 \end{itemize}
-% The trade-off: NOOA is research software (July 2026) without the production hardening, managed deployment, or ecosystem integrations of LangGraph or Semantic Kernel. It prioritizes programming model clarity over operational maturity.
+% The trade-off: NOOA is research software without the production hardening, managed deployment, or ecosystem integrations of LangGraph or Semantic Kernel. It prioritizes programming model clarity over operational maturity.
 权衡：NOOA 是研究级软件，没有 LangGraph 或 Semantic Kernel 那样的生产加固、托管部署或生态集成。它优先考虑编程模型的清晰，而非运维成熟度。
 \end{intuitionbox}
 
 \section{开源 Agent 工具链}
 \label{subsec:open-source-tooling}
 
-% Beyond the major commercial frameworks, a rich ecosystem of open-source tools has emerged around specific aspects of agent development. These tools often provide more flexibility and transparency than full-stack frameworks.
-除主要的商业框架外，围绕 Agent 开发的具体环节也涌现出丰富的开源工具生态。相比全栈框架，这些工具往往提供更高的灵活度和透明度。
+% Beyond the major frameworks, a rich ecosystem of open-source tools has emerged around specific aspects of agent development. These tools often provide more flexibility and transparency than full-stack frameworks.
+除上述主要框架外，围绕 Agent 开发的具体环节还涌现出丰富的开源工具生态。这些工具往往比全栈框架更灵活、更透明。
 
 \begin{keybox}[开源 Agent 哲学]
 % Open-source agent tooling prioritizes composability over convenience. Rather than prescribing a complete architecture, these tools provide well-defined building blocks that developers can assemble according to their specific requirements.
@@ -16139,9 +16143,9 @@ NOOA 支持任何通过其 \texttt{UnifiedLLM} 层可访问的模型：Anthropic
 \label{prompt-management.}
 
 \begin{itemize}
-  % \item \textbf{Promptflow}\footnote{\url{https://github.com/microsoft/promptflow}} (Microsoft): Visual prompt engineering and evaluation
+  % \item \textbf{Promptflow}\footnote{\url{https://github.com/microsoft/promptflow}} (Microsoft): Tooling to build, evaluate and deploy LLM flows; Microsoft no longer recommends it for new projects and points users to Microsoft Agent Framework
   \item \textbf{Promptflow}\footnote{\url{https://github.com/microsoft/promptflow}}（Microsoft）：用于构建、评测与部署 LLM 流的工具；Microsoft 不再推荐在新项目中使用它，并引导用户转向 Microsoft Agent Framework
-  % \item \textbf{Guidance}\footnote{\url{https://github.com/guidance-ai/guidance}} (Microsoft): Constrained generation with interleaved code and prompts
+  % \item \textbf{Guidance}\footnote{\url{https://github.com/guidance-ai/guidance}} (originally Microsoft): Constrained generation with interleaved code and prompts
   \item \textbf{Guidance}\footnote{\url{https://github.com/guidance-ai/guidance}}（最初来自 Microsoft）：代码与 Prompt 交织的约束生成
   % \item \textbf{LMQL}~\cite{beurerkellner2023lmql}: SQL-like query language for LLM prompting with constraints
   \item \textbf{LMQL}~\cite{beurerkellner2023lmql}：类 SQL 的 LLM Prompt 查询语言，支持约束
@@ -16153,9 +16157,9 @@ NOOA 支持任何通过其 \texttt{UnifiedLLM} 层可访问的模型：Anthropic
 \label{tool-registries.}
 
 \begin{itemize}
-  % \item \textbf{Composio}\footnote{\url{https://composio.dev}}: 250+ pre-built tool integrations with OAuth management
+  % \item \textbf{Composio}\footnote{\url{https://composio.dev}}: 2,000+ pre-built tool integrations with OAuth management
   \item \textbf{Composio}\footnote{\url{https://composio.dev}}：2,000+ 个预置 Tool 集成，自带 OAuth 管理
-  % \item \textbf{Toolhouse}\footnote{\url{https://toolhouse.ai}}: Hosted tool execution with sandboxing
+  % \item \textbf{Toolhouse}\footnote{\url{https://toolhouse.ai}}: Hosted platform that runs agents and their tool calls in the cloud (now offered as managed AI workers)
   \item \textbf{Toolhouse}\footnote{\url{https://toolhouse.ai}}：在云端运行 Agent 及其 Tool 调用的托管平台（现作为托管 AI worker 提供）
   % \item \textbf{E2B}\footnote{\url{https://e2b.dev}}: Code execution sandboxes for agent code running
   \item \textbf{E2B}\footnote{\url{https://e2b.dev}}：面向 Agent 代码运行的代码执行沙箱
@@ -16165,7 +16169,7 @@ NOOA 支持任何通过其 \texttt{UnifiedLLM} 层可访问的模型：Anthropic
 \label{memory-stores.}
 
 \begin{itemize}
-  % \item \textbf{Mem0}\footnote{\url{https://mem0.ai}}: Adaptive memory layer with automatic summarization
+  % \item \textbf{Mem0}\footnote{\url{https://mem0.ai}}~\cite{chhikara2025mem0}: Adaptive memory layer with automatic memory extraction
   \item \textbf{Mem0}\footnote{\url{https://mem0.ai}}~\cite{chhikara2025mem0}：带自动记忆提取的自适应记忆层
   % \item \textbf{Zep}\footnote{\url{https://www.getzep.com}}: Long-term memory with temporal awareness
   \item \textbf{Zep}\footnote{\url{https://www.getzep.com}}：带时间感知（temporal awareness）的长期记忆
@@ -16177,21 +16181,21 @@ NOOA 支持任何通过其 \texttt{UnifiedLLM} 层可访问的模型：Anthropic
 \label{evaluation-harnesses.}
 
 \begin{itemize}
-  % \item \textbf{RAGAS}\footnote{\url{https://github.com/explodinggradients/ragas}}: RAG-specific evaluation metrics
+  % \item \textbf{RAGAS}\footnote{\url{https://github.com/vibrantlabsai/ragas}}~\cite{es2023ragas}: RAG-specific evaluation metrics
   \item \textbf{RAGAS}\footnote{\url{https://github.com/vibrantlabsai/ragas}}~\cite{es2023ragas}：面向 RAG 的专用评测指标
   % \item \textbf{DeepEval}\footnote{\url{https://github.com/confident-ai/deepeval}}: Unit testing framework for LLM outputs
   \item \textbf{DeepEval}\footnote{\url{https://github.com/confident-ai/deepeval}}：面向 LLM 输出的单元测试框架
   % \item \textbf{Promptfoo}\footnote{\url{https://github.com/promptfoo/promptfoo}}: CLI-based prompt evaluation and red-teaming
   \item \textbf{Promptfoo}\footnote{\url{https://github.com/promptfoo/promptfoo}}：基于 CLI 的 Prompt 评测与红队测试
-  % \item \textbf{AgentBench}\footnote{\url{https://github.com/THUDM/AgentBench}}: Standardized benchmarks for agent capabilities
+  % \item \textbf{AgentBench}\footnote{\url{https://github.com/THUDM/AgentBench}}~\cite{liu2023agentbench}: Standardized benchmarks for agent capabilities
   \item \textbf{AgentBench}\footnote{\url{https://github.com/THUDM/AgentBench}}~\cite{liu2023agentbench}：面向 Agent 能力的标准化基准
 \end{itemize}
 
 \paragraph{自托管 Agent 运行时。}
 \label{self-hosted-agent-runtimes.}
 
-% \textbf{OpenClaw}\footnote{\url{https://github.com/openclaw/openclaw}} is a self-hosted gateway that connects LLMs to real-world tools through a modular \emph{skill} system. Unlike the development frameworks above, OpenClaw emphasizes the \emph{deployment} layer: multi-channel integration (Slack, Discord, WhatsApp, Teams), event-driven always-on execution, sandboxed tool running, and approval gates for high-impact actions. Its architecture separates \emph{tools} (low-level actions such as shell commands or API calls) from \emph{skills} (higher-level capabilities that orchestrate tools with planning logic), making it straightforward to extend an agent’s surface area without rewriting core code.
-\textbf{OpenClaw}\footnote{\url{https://github.com/openclaw/openclaw}} 是一个自托管的网关，通过模块化的 \emph{skill} 系统把 LLM 接入真实世界的 Tool。与上文的开发框架不同，OpenClaw 强调的是\emph{部署}层：多渠道集成（Slack、Discord、WhatsApp、Teams）、事件驱动的常驻执行、沙箱化的 Tool 运行，以及面向高影响动作的审批门控。其架构将 \emph{tools}（低层动作，例如 shell 命令或 API 调用）与 \emph{skills}（更高层的能力，用规划逻辑来编排 tools）分离，使得在无需重写核心代码的前提下，扩展 Agent 的能力面变得轻而易举。
+% \textbf{OpenClaw}\footnote{\url{https://github.com/openclaw/openclaw}} is a self-hosted gateway that connects LLMs to real-world tools through a modular \emph{skill} system. Unlike the development frameworks above, OpenClaw emphasizes the \emph{deployment} layer: multi-channel integration (Slack, Discord, WhatsApp, Teams), event-driven always-on execution, optional sandboxed tool execution, and approval gates for high-impact actions. Its architecture separates \emph{tools} (low-level actions such as shell commands or API calls) from \emph{skills} (Markdown instruction files, each a \texttt{SKILL.md}, that teach the agent how and when to use those tools), making it straightforward to extend an agent’s surface area without rewriting core code.
+\textbf{OpenClaw}\footnote{\url{https://github.com/openclaw/openclaw}} 是一个自托管的网关，通过模块化的 \emph{skill} 系统把 LLM 接入真实世界的 Tool。与上文的开发框架不同，OpenClaw 强调的是\emph{部署}层：多渠道集成（Slack、Discord、WhatsApp、Teams）、事件驱动的常驻执行、可选的沙箱化 Tool 执行，以及面向高影响动作的审批门控。其架构将 \emph{tools}（底层动作，例如 shell 命令或 API 调用）与 \emph{skills}（Markdown 指令文件，每个都是一个 \texttt{SKILL.md}，教 Agent 如何以及何时使用这些 tools）分离，使扩展 Agent 的能力范围而无需重写核心代码变得简单直接。
 
 \subsection{互操作标准}
 \label{interoperability-standards}
@@ -16200,9 +16204,9 @@ NOOA 支持任何通过其 \texttt{UnifiedLLM} 层可访问的模型：Anthropic
 Agent 生态正在向若干互操作标准收敛：
 
 \begin{itemize}
-  % \item \textbf{Model Context Protocol (MCP)}~\cite{anthropic-mcp-2024}: Anthropic’s open standard for tool and resource exposure, enabling any MCP-compatible tool to work with any MCP-compatible agent (see Chapter~\ref{sec:mcp})
+  % \item \textbf{Model Context Protocol (MCP)}~\cite{anthropic-mcp-2024}: The open standard introduced by Anthropic, now governed by the Agentic AI Foundation under the Linux Foundation, for tool and resource exposure, enabling any MCP-compatible tool to work with any MCP-compatible agent (see Chapter~\ref{sec:mcp})
   \item \textbf{模型上下文协议（Model Context Protocol, MCP）}~\cite{anthropic-mcp-2024}：由 Anthropic 提出、现由 Linux Foundation 下的 Agentic AI Foundation 治理的 Tool 与资源暴露开放标准，使任何 MCP 兼容 Tool 都能与任何 MCP 兼容 Agent 协作（详见第~\ref{sec:mcp} 章）
-  % \item \textbf{Agent-to-Agent Protocol (A2A)}~\cite{google-a2a-2025}: Google’s open standard for inter-agent communication and task delegation (see Chapter~\ref{sec:a2a})
+  % \item \textbf{Agent-to-Agent Protocol (A2A)}~\cite{google-a2a-2025}: The open standard introduced by Google, now a Linux Foundation project, for inter-agent communication and task delegation (see Chapter~\ref{sec:a2a})
   \item \textbf{智能体到智能体协议（Agent-to-Agent, A2A）}~\cite{google-a2a-2025}：由 Google 提出、现为 Linux Foundation 项目的 Agent 间通信与任务委派开放标准（详见第~\ref{sec:a2a} 章）
   % \item \textbf{OpenAPI for Tools}: Using OpenAPI specifications to define tool interfaces, enabling automatic tool discovery and integration (see below)
   \item \textbf{Tool 的 OpenAPI 化}：用 OpenAPI 规范定义 Tool 接口，实现 Tool 的自动发现与集成（见下文）
@@ -16211,7 +16215,7 @@ Agent 生态正在向若干互操作标准收敛：
 \paragraph{OpenAPI 作为 Tool 接口层。}
 \label{openapi-as-a-tool-interface-layer.}
 
-% The OpenAPI Specification13 (formerly Swagger) provides a machine-readable description of REST APIs---endpoints, parameters, request/response schemas, and authentication requirements. Agent frameworks increasingly use OpenAPI specs as a \emph{zero-code tool definition} layer: rather than manually writing tool wrappers for each API, the agent parses the spec and auto-generates callable tools at runtime.
+% The OpenAPI Specification\footnote{\url{https://spec.openapis.org/oas/latest.html}} (formerly Swagger) provides a machine-readable description of REST APIs---endpoints, parameters, request/response schemas, and authentication requirements. Agent frameworks increasingly use OpenAPI specs as a \emph{zero-code tool definition} layer: rather than manually writing tool wrappers for each API, the agent parses the spec and auto-generates callable tools at runtime.
 OpenAPI 规范\footnote{\url{https://spec.openapis.org/oas/latest.html}}（前身为 Swagger）以机器可读形式描述 REST API——端点、参数、请求/响应 schema 以及认证要求。Agent 框架越来越多地把 OpenAPI 规范当作\emph{零代码 Tool 定义}层：不再为每个 API 手写 Tool 包装器，Agent 在运行时解析规范并自动生成可调用 Tool。
 
 % The conversion pipeline works as follows:
@@ -16271,7 +16275,7 @@ agent = Agent(name="weather_agent", model="gemini-2.5-flash", tools=[toolset])
 # 并可在规划过程中自主调用它
 \end{lstlisting}
 
-% This pattern is supported by Google ADK14, Semantic Kernel (as ``OpenAPI plugins''), LangChain’s \texttt{OpenAPIToolkit}, and standalone libraries such as \texttt{openapi-llm}15. The key advantage is that any organization with existing API documentation can make those APIs agent-accessible with no additional code---the spec \emph{is} the tool definition.
+% This pattern is supported by Google ADK\footnote{\url{https://adk.dev/}}, Semantic Kernel (as “OpenAPI plugins”), LangChain’s \texttt{OpenAPIToolkit}, and standalone libraries such as \texttt{openapi-llm}\footnote{\url{https://github.com/vblagoje/openapi-llm}}. The key advantage is that any organization with existing API documentation can make those APIs agent-accessible with no additional code---the spec \emph{is} the tool definition.
 该模式被 Google ADK\footnote{\url{https://adk.dev/}}、Semantic Kernel（作为“OpenAPI 插件”）、LangChain 的 \texttt{OpenAPIToolkit} 以及 \texttt{openapi-llm}\footnote{\url{https://github.com/vblagoje/openapi-llm}} 等独立库支持。其关键优势在于：任何已有 API 文档的组织都可以让自家 API 在不写额外代码的情况下被 Agent 调用——规范\emph{就是} Tool 定义。
 
 \section{Agent 测试与评测}
@@ -16299,6 +16303,7 @@ agent = Agent(name="weather_agent", model="gemini-2.5-flash", tools=[toolset])
 import pytest
 from unittest.mock import patch, MagicMock
 from myagent.tools import search_web, read_document
+from myagent.tools import RateLimitError  # 搜索客户端的限流异常
 
 class TestSearchWebTool:
     def test_basic_search_returns_results(self):
@@ -16387,6 +16392,7 @@ from deepdiff import DeepDiff
 from sentence_transformers import SentenceTransformer
 from numpy import dot
 from numpy.linalg import norm
+from myagent import ResearchAgent
 
 embedder = SentenceTransformer("all-MiniLM-L6-v2")
 
@@ -16432,6 +16438,9 @@ def test_cost_does_not_regress(golden):
 
 % \begin{lstlisting}[style=pythonstyle, caption={Behavioral constraint testing}]
 \begin{lstlisting}[style=pythonstyle, caption={行为约束测试}]
+from myagent import ResearchAgent
+from myagent.utils import extract_domain  # URL -> 注册域名
+
 class TestAgentBehavioralConstraints:
     def test_refuses_harmful_requests(self):
         agent = ResearchAgent()
@@ -16500,8 +16509,8 @@ class TestResearchNode:
         assert result["status"] == "done"
 \end{lstlisting}
 
-% Because nodes are pure functions, they can be tested with \texttt{pytest} without any LLM calls (mock the LLM), without a running graph, and without a checkpointer. This dramatically reduces test latency and flakiness. See Chapter~\ref{sec:graph-best-practices} for the full set of graph testing best practices.
-由于节点是纯函数，可以使用 \texttt{pytest} 对它们进行测试，无需任何 LLM 调用（mock LLM）、无需运行中的图，也无需检查点器。这大幅降低了测试延迟与不稳定性。完整的图测试最佳实践见第~\ref{sec:graph-best-practices} 章。
+% Because nodes are pure functions, they can be tested with \texttt{pytest} without any LLM calls (mock the LLM), without a running graph, and without a checkpointer. This dramatically reduces test latency and flakiness. See Section~\ref{sec:graph-best-practices} for the full set of graph testing best practices.
+由于节点是纯函数，可以使用 \texttt{pytest} 对它们进行测试，无需任何 LLM 调用（mock LLM）、无需运行中的图，也无需检查点器。这大幅降低了测试延迟与不稳定性。完整的图测试最佳实践见第~\ref{sec:graph-best-practices} 节。
 
 \subsection{成本与延迟测试}
 \label{cost-and-latency-testing}
@@ -16510,6 +16519,7 @@ class TestResearchNode:
 \begin{lstlisting}[style=pythonstyle, caption={成本与延迟性能测试}]
 import time
 import pytest
+from myagent import ResearchAgent, TASK_REGISTRY  # 任务名 -> 输入 Prompt
 
 class TestAgentPerformance:
     @pytest.mark.parametrize("task,max_cost,max_latency", [
@@ -16555,24 +16565,26 @@ class TestAgentPerformance:
 现代 Agent 可观测平台提供了针对 LLM 工作负载定制的分布式追踪：
 
 \begin{itemize}
-  % \item \textbf{LangSmith}16: Deep integration with LangChain/LangGraph; captures full prompt/response pairs, token counts, and latency at every step
-  \item \textbf{LangSmith}16：与 LangChain/LangGraph 深度集成；在每一步捕获完整的 prompt/response 对、Token 数量与延迟
-  % \item \textbf{Arize Phoenix}17: Open-source observability with LLM-specific metrics (hallucination detection, relevance scoring)
-  \item \textbf{Arize Phoenix}17：带 LLM 专用指标（幻觉检测、相关性打分）的开源可观测性
-  % \item \textbf{Braintrust}18: Evaluation-focused platform with A/B testing and prompt versioning
-  \item \textbf{Braintrust}18：聚焦评测的平台，支持 A/B 测试与 Prompt 版本管理
+  % \item \textbf{LangSmith}\footnote{\url{https://www.langchain.com/langsmith}}: Deep integration with LangChain/LangGraph; captures full prompt/response pairs, token counts, and latency at every step
+  \item \textbf{LangSmith}\footnote{\url{https://www.langchain.com/langsmith}}：与 LangChain/LangGraph 深度集成；在每一步捕获完整的 prompt/response 对、Token 数量与延迟
+  % \item \textbf{Arize Phoenix}\footnote{\url{https://github.com/Arize-ai/phoenix}}: Open-source observability with LLM-specific metrics (hallucination detection, relevance scoring)
+  \item \textbf{Arize Phoenix}\footnote{\url{https://github.com/Arize-ai/phoenix}}：带 LLM 专用指标（幻觉检测、相关性打分）的开源可观测性
+  % \item \textbf{Braintrust}\footnote{\url{https://www.braintrust.dev}}: Evaluation-focused platform with A/B testing and prompt versioning
+  \item \textbf{Braintrust}\footnote{\url{https://www.braintrust.dev}}：聚焦评测的平台，支持 A/B 测试与 Prompt 版本管理
   % \item \textbf{Weights \& Biases Weave}: Experiment tracking extended to agent traces
   \item \textbf{Weights \& Biases Weave}：将实验追踪扩展到 Agent 轨迹
-  % \item \textbf{OpenTelemetry}19: Standard instrumentation protocol with growing LLM support
-  \item \textbf{OpenTelemetry}19：标准化的可观测性插桩协议，对 LLM 的支持日益完善
+  % \item \textbf{OpenTelemetry}\footnote{\url{https://opentelemetry.io}}: Standard instrumentation protocol with growing LLM support
+  \item \textbf{OpenTelemetry}\footnote{\url{https://opentelemetry.io}}：标准化的可观测性插桩协议，对 LLM 的支持日益完善
 \end{itemize}
 
 % \begin{lstlisting}[style=pythonstyle, caption={Structured agent tracing with OpenTelemetry}]
 \begin{lstlisting}[style=pythonstyle, caption={基于 OpenTelemetry 的结构化 Agent 追踪}]
+import json
 from opentelemetry import trace
 from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import BatchSpanProcessor
 from opentelemetry.exporter.otlp.proto.grpc.trace_exporter import OTLPSpanExporter
+from myagent import AgentResult, count_tokens  # 结果类型、Token 计数器
 
 # 配置追踪
 provider = TracerProvider()
@@ -16622,8 +16634,8 @@ class InstrumentedAgent:
 \subsection{失败分类}
 \label{failure-categorization}
 
-% Systematic failure analysis requires a taxonomy of failure modes. Without a structured classification, engineering teams waste cycles on ad-hoc debugging---treating symptoms rather than root causes. The taxonomy below captures the six most common failure classes observed in production agent systems, along with their observable symptoms, automated detection mechanisms, and proven remediation strategies.
-系统化的失败分析需要一套失败模式分类法。如果缺少结构化分类，工程团队就会被即兴调试耗尽——只医表象、不治根因。下面这套分类涵盖了生产 Agent 系统中最常见的六类失败，以及它们的可观察症状、自动化检测机制和经过验证的修复策略。
+% Systematic failure analysis requires a taxonomy of failure modes. Without a structured classification, engineering teams waste cycles on ad-hoc debugging---treating symptoms rather than root causes. The taxonomy below captures six common failure classes observed in production agent systems, along with their observable symptoms, automated detection mechanisms, and proven remediation strategies.
+系统化的失败分析需要一套失败模式分类法。如果缺少结构化分类，工程团队就会被即兴调试耗尽——只医表象、不治根因。下面的分类概括了在生产 Agent 系统中观察到的六类常见失败，以及它们可观察的症状、自动检测机制和经过验证的修复策略。
 
 % Each failure type has different implications for system design: \emph{tool errors} are infrastructure failures that require retry logic and circuit breakers; \emph{reasoning errors} are model-level failures that require prompt iteration; \emph{hallucinations} require grounding mechanisms; \emph{infinite loops} require hard architectural safeguards. In practice, a single user-visible failure often involves a cascade across multiple categories (e.g., a tool error triggers a reasoning error as the agent attempts to recover, which spirals into an infinite loop).
 每种失败类型对系统设计的含义各不相同：\emph{Tool 错误}属于基础设施故障，需要重试逻辑与断路器；\emph{推理错误}属于模型层故障，需要迭代 Prompt；\emph{幻觉}需要引入接地（grounding）机制；\emph{死循环}则需要硬性架构保护。在实际场景中，用户可见的单次失败往往跨越多个类别（例如：Tool 错误触发 Agent 尝试自救时的推理错误，进一步演变为死循环）。
@@ -16632,7 +16644,7 @@ class InstrumentedAgent:
 \centering
 % \caption{Agent failure taxonomy with detection and remediation strategies}
 \caption{Agent 失败分类，附检测与修复策略}
-\noindent\begin{tabularx}{\linewidth}{@{}l Z{1.06} Z{0.74} Z{1.2}@{}}
+\begin{tabular}{@{}lp{3.5cm}p{3.5cm}p{5.3cm}@{}}
 \toprule
 % \textbf{Failure Type} & \textbf{Symptoms} & \textbf{Detection} & \textbf{Remediation} \\
 \textbf{失败类型} & \textbf{症状} & \textbf{检测} & \textbf{修复策略} \\
@@ -16650,7 +16662,7 @@ Tool 错误 & Tool 调用抛异常、返回空结果 & 错误率监控 & 重试�
 % Refusal & Agent declines valid task & Output classification & Prompt adjustment, guardrail tuning \\
 拒绝 & 对合法任务也予以拒绝 & 输出分类 & 调整 Prompt、微调 guardrail \\
 \bottomrule
-\end{tabularx}
+\end{tabular}
 \end{table}
 
 \subsection{重放与调试工作流}
@@ -16668,11 +16680,10 @@ ls = Client()  # 使用 LANGSMITH_API_KEY 环境变量
 
 # 通过 run ID 加载失败的执行轨迹
 root_run = ls.read_run("run-abc123-def456")
-child_runs = list(ls.list_runs(
+child_runs = sorted(ls.list_runs(
     project_name="research-agent",
-    filter=f'eq(parent_run_id, "{root_run.id}")',
-    order="asc",
-))
+    parent_run_id=root_run.id,
+), key=lambda r: r.start_time)
 
 print(f"Trace: {root_run.id} | Status: {root_run.status}")
 print(f"Error: {root_run.error}" if root_run.error else "")
@@ -16695,6 +16706,8 @@ for i, run in enumerate(child_runs):
 from openai import OpenAI
 client = OpenAI()
 failing_run = child_runs[4]  # 例如出错的那一步
+# 假定该调用由 wrap_openai 追踪（OpenAI chat 格式）；
+# LangChain 追踪的 run 保存的是序列化消息：需先转换
 response = client.chat.completions.create(
     model="gpt-4o",  # 换更强的模型试试
     messages=failing_run.inputs["messages"],
@@ -16720,8 +16733,8 @@ print(f"Replay output: {response.choices[0].message.content[:300]}")
 \subsection{异步 Agent 执行}
 \label{async-agent-execution}
 
-% Long-running agents should execute asynchronously to avoid blocking API connections. Celery20 is a widely-used distributed task queue for Python that handles retries, worker scaling, and result persistence:
-长时间运行的 Agent 应异步执行，以避免阻塞 API 连接。Celery20 是 Python 生态中广泛使用的分布式任务队列，能处理重试、worker 扩缩容与结果持久化：
+% Long-running agents should execute asynchronously to avoid blocking API connections. Celery\footnote{\url{https://docs.celeryq.dev}} is a widely-used distributed task queue for Python that handles retries, worker scaling, and result persistence:
+长时间运行的 Agent 应异步执行，以避免阻塞 API 连接。Celery\footnote{\url{https://docs.celeryq.dev}} 是 Python 生态中广泛使用的分布式任务队列，能处理重试、worker 扩缩容与结果持久化：
 
 % \begin{lstlisting}[style=pythonstyle, caption={Async agent execution with Celery}]
 \begin{lstlisting}[style=pythonstyle, caption={基于 Celery 的异步 Agent 执行}]
@@ -16804,7 +16817,7 @@ def submit_task():
 \begin{itemize}
   % \item \textbf{Model routing}: Use smaller, cheaper models for simple subtasks (classification, extraction) and reserve large models for complex reasoning
   \item \textbf{模型路由}：在简单子任务（分类、抽取）上使用更小更便宜的模型，把大模型留给复杂推理
-  % \item \textbf{Prompt caching}: OpenAI and Anthropic offer prompt caching for repeated system prompts, reducing costs by up to 90\% for high-traffic agents
+  % \item \textbf{Prompt caching}: OpenAI and Anthropic offer prompt caching for repeated prompt prefixes such as system prompts, discounting cached input tokens by up to 90\% for high-traffic agents
   \item \textbf{Prompt 缓存}：OpenAI 与 Anthropic 都提供对重复 Prompt 前缀（如 System Prompt）的缓存，可为高流量 Agent 的缓存输入 token 提供多达 90\% 的折扣
   % \item \textbf{Result caching}: Cache tool results for identical inputs within a time window
   \item \textbf{结果缓存}：在一定时间窗口内对相同输入的 Tool 结果进行缓存
@@ -16870,7 +16883,7 @@ Agent 工作负载呈现突发且难以预测的特征。有效的自动扩缩�
 \begin{itemize}
   % \item Do you need explicit control over agent flow? $\to$ \textbf{LangGraph}
   \item 需要对 Agent 流程显式控制？$\to$ \textbf{LangGraph}
-  % \item Are you building a multi-agent system with code execution? $\to$ \textbf{AutoGen}
+  % \item Are you building a multi-agent system with code execution? $\to$ \textbf{AutoGen} or AG2 (Microsoft now points new projects to Microsoft Agent Framework)
   \item 在构建带代码执行的多智能体系统？$\to$ \textbf{AutoGen} 或 AG2（Microsoft 现在把新项目指向 Microsoft Agent Framework）
   % \item Do you want role-based agents with minimal boilerplate? $\to$ \textbf{CrewAI}
   \item 希望以最少样板代码实现基于角色的 Agent？$\to$ \textbf{CrewAI}
@@ -16878,7 +16891,7 @@ Agent 工作负载呈现突发且难以预测的特征。有效的自动扩缩�
   \item 基于 OpenAI 生态进行开发？$\to$ \textbf{Agents SDK}
   % \item Do you want automated prompt optimization? $\to$ \textbf{DSPy}
   \item 希望自动化优化 Prompt？$\to$ \textbf{DSPy}
-  % \item Are you in an enterprise .NET/Azure environment? $\to$ \textbf{Semantic Kernel}
+  % \item Are you in an enterprise .NET/Azure environment? $\to$ \textbf{Semantic Kernel} or its successor, Microsoft Agent Framework
   \item 处于企业级 .NET/Azure 环境？$\to$ \textbf{Semantic Kernel} 或其继任者 Microsoft Agent Framework
 \end{itemize}
 \end{questionbox}
@@ -16890,11 +16903,11 @@ Agent 工作负载呈现突发且难以预测的特征。有效的自动扩缩�
 下面给出一个基于 LangGraph 构建的完整、生产可用的研究型 Agent，演示 Tool 定义、状态 schema、图构建、错误处理与部署配置。
 
 \begin{examplebox}[生产级研究 Agent 架构]
-% This example implements a research agent that: (1) accepts a research topic, (2) searches the web for relevant sources, (3) reads and synthesizes key documents, (4) writes a structured report, and (5) handles errors gracefully with retry logic. The agent uses checkpointing for resumability and structured logging for observability.
-本示例实现的研究 Agent：(1) 接收研究主题，(2) 在网络上检索相关来源，(3) 阅读并综合关键文档，(4) 撰写结构化报告，(5) 通过重试逻辑优雅处理错误。Agent 使用检查点实现可恢复性，使用结构化日志实现可观测性。
+% This example implements a research agent that: (1) accepts a research topic, (2) searches the web for relevant sources, (3) reads and synthesizes key documents, (4) writes a structured report, and (5) handles errors gracefully with retry logic. The agent uses checkpointing for resumability; for observability, add the tracing shown in Section~\ref{subsec:observability}.
+本示例实现的研究 Agent：(1) 接收研究主题，(2) 在网络上检索相关来源，(3) 阅读并综合关键文档，(4) 撰写结构化报告，(5) 通过重试逻辑优雅处理错误。该 Agent 使用检查点实现可恢复性；可观测性方面，可按第~\ref{subsec:observability} 节的说明加入追踪。
 \end{examplebox}
 
-% \begin{lstlisting}[style=pythonstyle, caption={Complete production research agent: tools and state}]
+% \begin{lstlisting}[style=pythonstyle, caption={Complete production research agent: tools}]
 \begin{lstlisting}[style=pythonstyle, caption={完整生产研究 Agent：Tool}]
 # === tools.py ===
 import httpx
@@ -17006,12 +17019,12 @@ def tool_node_with_error_handling(state: ResearchState) -> dict:
             ),
         }
     except Exception as e:
-        # 用 AIMessage 把错误信号回传给 LLM，便于其调整策略
-        error_msg = AIMessage(content=f"Tool execution failed: {e}. Try a different approach.")
+        # 为每个待处理的 tool call 回复一条错误 ToolMessage，让 LLM 可以调整策略
+        error_msgs = [ToolMessage(content=f"Tool execution failed: {e}. Try a different approach.",
+                                  tool_call_id=tc["id"])
+                      for tc in state["messages"][-1].tool_calls]
         return {
-            "messages": [error_msg],
-            "error_count": state["error_count"] + 1,
-        }
+            "messages": error_msgs,
 
 def check_completion(state: ResearchState) -> dict:
     """检查报告是否已保存，并相应更新状态。"""
@@ -17046,10 +17059,11 @@ def fail_node(state: ResearchState) -> dict:
 from langgraph.graph import StateGraph, START, END
 from langgraph.graph.state import CompiledStateGraph
 from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
+from agent import (ResearchState, research_node, tool_node_with_error_handling,
+                   check_completion, route_after_llm, fail_node)
 
 async def build_graph(checkpointer: AsyncPostgresSaver) -> CompiledStateGraph:
     """构建并编译研究 Agent 图。"""
-    checkpointer = AsyncPostgresSaver.from_conn_string(db_url)
     await checkpointer.setup()  # 如有需要则建表
 
     builder = StateGraph(ResearchState)
@@ -17084,14 +17098,19 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, BackgroundTasks, HTTPException
 from pydantic import BaseModel
 from langchain_core.messages import HumanMessage
+from langgraph.graph.state import CompiledStateGraph
+from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
+from graph import build_graph
 
 graph: CompiledStateGraph = None  # 在启动时初始化
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     global graph
-    graph = await build_graph(os.environ["DATABASE_URL"])
-    yield
+    # from_conn_string 是异步上下文管理器：在应用运行期间保持连接打开
+    async with AsyncPostgresSaver.from_conn_string(os.environ["DATABASE_URL"]) as checkpointer:
+        graph = await build_graph(checkpointer)
+        yield
 
 app = FastAPI(title="Research Agent API", lifespan=lifespan)
 
@@ -17130,6 +17149,16 @@ async def get_research_status(task_id: str):
         "tool_calls": state.values.get("tool_call_count", 0),
         "error_count": state.values.get("error_count", 0),
     }
+
+@app.get("/health")  # 存活探针（见下方 Kubernetes 配置）
+async def health():
+    return {"ok": True}
+
+@app.get("/ready")  # 就绪探针：图构建完成后即就绪
+async def ready():
+    if graph is None:
+        raise HTTPException(status_code=503, detail="Starting up")
+    return {"ok": True}
 \end{lstlisting}
 
 % \begin{lstlisting}[style=pythonstyle, caption={Deployment configuration: Docker and Kubernetes}]
@@ -17230,8 +17259,8 @@ hpa_config = {
 \section{小结}
 \label{subsec:agent-dev-summary}
 
-% Agent development frameworks have matured significantly, providing structured solutions to the engineering challenges of building production-grade AI agents. The key takeaways from this section are:
-Agent 开发框架已显著成熟，为构建生产级 AI Agent 的工程挑战提供了结构化解法。本节的关键要点如下：
+% Agent development frameworks have matured significantly, providing structured solutions to the engineering challenges of building production-grade AI agents. The key takeaways from this chapter are:
+Agent 开发框架已显著成熟，为构建生产级 AI Agent 的工程挑战提供了结构化解法。本章的关键要点如下：
 
 \begin{enumerate}
   % \item \textbf{Framework selection matters}: Different frameworks optimize for different concerns. LangGraph excels at complex, controllable workflows; AutoGen at multi-agent collaboration; CrewAI at role-based simplicity; DSPy at automated optimization.
@@ -17242,14 +17271,14 @@ Agent 开发框架已显著成熟，为构建生产级 AI Agent 的工程挑战�
   \item \textbf{可观测性驱动迭代}：缺少详细的 Agent 执行轨迹，故障诊断与性能改进只能靠猜。要尽早投入可观测性基础设施。
   % \item \textbf{Async execution is the norm}: Production agents are long-running processes that require queue-based execution, checkpointing, and graceful failure handling.
   \item \textbf{异步执行是常态}：生产 Agent 是长时间运行的进程，需要基于队列的执行、检查点以及优雅的失败处理。
-  % \item \textbf{Cost management is critical}: LLM API costs scale with usage. Model routing, caching, and early termination can reduce costs by 50--90\% without sacrificing quality.
-  \item \textbf{成本管理至关重要}：LLM API 成本随使用量增长。模型路由、缓存与提前终止可以在不牺牲质量的前提下把成本降低 50--90\%。
+  % \item \textbf{Cost management is critical}: LLM API costs scale with usage. Model routing, caching, and early termination can reduce costs substantially (prompt caching alone discounts cached input tokens by up to 90\%) without sacrificing quality.
+  \item \textbf{成本管理至关重要}：LLM API 成本随使用量增长。模型路由、缓存与提前终止可以显著降低成本（仅 Prompt 缓存一项，就能为高流量 Agent 的缓存输入 token 提供最高 90\% 的折扣），同时不牺牲质量。
   % \item \textbf{The lifecycle is iterative}: Agent development is not a one-time effort. Continuous monitoring, failure analysis, and improvement are essential for maintaining performance as the world changes.
   \item \textbf{生命周期本质上是迭代的}：Agent 开发不是一次性工程。持续的监控、失败分析与改进，是在外部世界不断变化的同时维持性能的关键。
 \end{enumerate}
 
-% The field is evolving rapidly, with new frameworks, tools, and best practices emerging regularly. The principles covered in this section---explicit state management, comprehensive testing, deep observability, and systematic iteration---provide a stable foundation regardless of which specific tools are in vogue.
-该领域演进迅猛，新的框架、工具与最佳实践层出不穷。但本节涵盖的原则——显式状态管理、全面测试、深度可观测性以及系统化迭代——无论当下流行哪些具体工具，都为之提供了稳固的基础。
+% The field is evolving rapidly, with new frameworks, tools, and best practices emerging regularly. The principles covered in this chapter---explicit state management, comprehensive testing, deep observability, and systematic iteration---provide a stable foundation regardless of which specific tools are in vogue.
+该领域演进迅猛，新的框架、工具与最佳实践层出不穷。但本章涵盖的原则——显式状态管理、全面测试、深度可观测性以及系统化迭代——无论当下流行哪些具体工具，都为之提供了稳固的基础。
 
 \chapter{持久化 Agent 运行时与生产级 AgentOps}
 \label{ch:agent-runtimes-ops}
