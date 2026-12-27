@@ -39,7 +39,7 @@ GAS 原型通过 Ollama 运行在共享的 \texttt{llama3.2}（3B）基座模型
 \centering
 \resizebox{\textwidth}{!}{%
 \begin{tikzpicture}[
-  node distance=0.4cm,
+  node distance=0.2cm,
   box/.style={draw, rounded corners=3pt, minimum height=0.9cm, minimum width=1.8cm, align=center, font=\small},
   arr/.style={->, thick, >=stealth},
   darr/.style={->, thick, >=stealth, dashed}
@@ -587,7 +587,7 @@ Q = XW_Q, \quad K = XW_K, \quad V = XW_V \quad (W_Q, W_K, W_V \in \mathbb{R}^{d 
 \centering
 % \caption{Attention cost scaling: why naive implementation is prohibitive for long sequences.}
 \caption{注意力代价的扩展：为何朴素实现对长序列不可行。}
-\begin{tabular}{@{}llll@{}}
+\begin{tabular}{@{}lllp{6cm}@{}}
 \toprule
 \textbf{序列长度} & \textbf{注意力操作数} & \textbf{矩阵大小} & \textbf{实际影响} \\
 \midrule
@@ -1366,7 +1366,7 @@ Soft-MTP 有意把 MTP 头训练趋向模型自身的下一 Token 分布，而�
 
 \begin{table}[ht!]
 \centering\small
-% \caption{Prediction heads used throughout this paper and their training contexts.}
+% \caption{Prediction heads used throughout this book and their training contexts.}
 \caption{本文使用的各类预测头及其训练场景。}
 \noindent\begin{tabularx}{\linewidth}{@{}l Z{0.48} Z{1.29} Z{0.61} Z{1.62}@{}}
 \toprule
@@ -1403,7 +1403,8 @@ from transformers import (
     AutoModelForSequenceClassification,  # 奖励头
     AutoTokenizer,
 )
-from trl import AutoModelForCausalLMWithValueHead  # 价值头（PPO）
+# 需要 trl<1.13：价值头封装已在 trl 1.13 中移除
+from trl.experimental.ppo import AutoModelForCausalLMWithValueHead  # 价值头（PPO）
 import torch
 
 model_name = "meta-llama/Llama-3.1-8B-Instruct"
@@ -1431,10 +1432,12 @@ messages = [
     {"role": "user", "content": "What is 2+2?"},
     {"role": "assistant", "content": "4"},
 ]
-formatted = tokenizer.apply_chat_template(messages, return_tensors="pt")
+formatted = tokenizer.apply_chat_template(
+    messages, return_tensors="pt", return_dict=False)
 labels = formatted.clone()
 # 掩码掉 prompt token（设为 -100，交叉熵会忽略它们）
-prompt_len = len(tokenizer.apply_chat_template(messages[:1]))
+prompt_len = len(tokenizer.apply_chat_template(
+    messages[:1], add_generation_prompt=True, return_dict=False))
 labels[:, :prompt_len] = -100
 loss = lm_model(input_ids=formatted, labels=labels).loss
 
@@ -1449,7 +1452,8 @@ value_model = AutoModelForCausalLMWithValueHead.from_pretrained(
 # 同时返回 LM logits 和每个 token 的价值估计
 
 inputs = tokenizer("Explain quantum computing", return_tensors="pt")
-lm_logits, loss, values = value_model(
+lm_logits, loss, values = value_model(**inputs)  # 返回元组
+# values 形状：(batch, seq_len)——每个 token 一个标量估计
     **inputs, return_dict=False
 )
 # values 形状：(batch, seq_len, 1)——每个 token 一个标量估计
@@ -1594,8 +1598,8 @@ v_t = \beta_2 v_{t-1} + (1 - \beta_2) g_t^2
 \theta_{t+1} = \theta_t - \eta \cdot \frac{\hat{m}_t}{\sqrt{\hat{v}_t} + \epsilon}
 \]
 
-% \textbf{Typical values:} $\beta_1 = 0.9$, $\beta_2 = 0.95$ or $0.999$, $\epsilon = 10^{-8}$, $\eta = 10^{-4}$ to $10^{-5}$.
-\textbf{典型取值：}$\beta_1 = 0.9$，$\beta_2 = 0.95$ 或 $0.999$，$\epsilon = 10^{-8}$，$\eta = 10^{-4}$ 至 $10^{-5}$。
+% \textbf{Typical values:} $\beta_1 = 0.9$, $\beta_2 = 0.95$ or $0.999$, $\epsilon = 10^{-8}$, $\eta = 10^{-5}$ to $3 \times 10^{-4}$.
+\textbf{典型取值：}$\beta_1 = 0.9$，$\beta_2 = 0.95$ 或 $0.999$，$\epsilon = 10^{-8}$，$\eta = 10^{-5}$ 至 $3 \times 10^{-4}$。
 \end{keybox}
 
 \newpage
@@ -1605,10 +1609,10 @@ v_t = \beta_2 v_{t-1} + (1 - \beta_2) g_t^2
   \item $m_t$（\textbf{动量}）：梯度的指数移动平均，可平滑噪声梯度估计。$\beta_1 = 0.9$ 意味着当前梯度贡献 10\%，历史贡献 90\%。
   % \item $v_t$ (\textbf{adaptive LR}): EMA of squared gradients. Parameters with consistently large gradients get a smaller effective learning rate ($\eta / \sqrt{v_t}$). Parameters with small gradients get a larger effective LR. This is the key to handling different gradient scales per layer.
   \item $v_t$（\textbf{自适应学习率}）：梯度平方的 EMA。梯度持续较大的参数获得较小的有效学习率（$\eta / \sqrt{v_t}$）；梯度较小的参数获得较大的有效学习率。这是应对各层梯度尺度差异的关键。
-  % \item $\hat{m}_t, \hat{v}_t$ (\textbf{bias correction}): At $t=1$, $m_1 = (1-\beta_1)g_1$ is much smaller than the true mean. Dividing by $(1-\beta_1^t)$ corrects this initialization bias. Without it, early steps are too small.
-  \item $\hat{m}_t, \hat{v}_t$（\textbf{偏差校正}）：在 $t=1$ 时，$m_1 = (1-\beta_1)g_1$ 远小于真实均值。除以 $(1-\beta_1^t)$ 可以校正这种初始化偏差。如果不做校正，早期更新步长会过小。
-  % \item $\epsilon$ (\textbf{numerical stability}): Prevents division by zero. Also acts as a floor on the effective learning rate.
-  \item $\epsilon$（\textbf{数值稳定性}）：防止除零；同时也作为有效学习率的下限。
+  % \item $\hat{m}_t, \hat{v}_t$ (\textbf{bias correction}): At $t=1$, $m_1 = (1-\beta_1)g_1$ is much smaller than the true mean. Dividing by $(1-\beta_1^t)$ corrects this initialization bias. The same correction of $v_t$ matters even more: without both corrections, early steps are much larger than intended when $\beta_2$ is close to 1~\cite{kingma2015adam}.
+  \item $\hat{m}_t, \hat{v}_t$（\textbf{偏差校正}）：在 $t=1$ 时，$m_1 = (1-\beta_1)g_1$ 远小于真实均值。除以 $(1-\beta_1^t)$ 可以校正这种初始化偏差。对 $v_t$ 的同样校正甚至更重要：如果两项校正都缺失，当 $\beta_2$ 接近 1 时，早期更新步长会远大于预期~\cite{kingma2015adam}。
+  % \item $\epsilon$ (\textbf{numerical stability}): Prevents division by zero. It also bounds the denominator from below, which caps the effective learning rate at $\eta/\epsilon$.
+  \item $\epsilon$（\textbf{数值稳定性}）：防止除零。它还从下方约束分母，从而将有效学习率限制在不超过 $\eta/\epsilon$。
 \end{itemize}
 \end{intuitionbox}
 
@@ -1629,8 +1633,8 @@ $v_t$ 较大（梯度方差大）的参数受到的正则化反而\emph{更弱}�
 \end{keybox}
 
 \begin{keybox}[AdamW -- 解耦权重衰减]
-% AdamW (Loshchilov \& Hutter, 2017) applies weight decay \emph{directly} to the parameters, outside the adaptive scaling:
-AdamW（Loshchilov \& Hutter, 2017）将权重衰减\emph{直接}作用于参数本身，置于自适应缩放之外：
+% AdamW~\cite{loshchilov2019adamw} applies weight decay \emph{directly} to the parameters, outside the adaptive scaling:
+AdamW~\cite{loshchilov2019adamw} 将权重衰减\emph{直接}作用于参数本身，置于自适应缩放之外：
 \[
 \theta_{t+1} = \theta_t - \eta \cdot \frac{\hat{m}_t}{\sqrt{\hat{v}_t} + \epsilon}
   - \eta \lambda \theta_t
@@ -1652,8 +1656,8 @@ Adam 与 AdamW 的差别虽细微但很重要。使用 Adam + L2 时，梯度方
 \label{sec:muon-optimizer}
 % -----------------------------------------------------------------------
 
-% For nearly a decade, AdamW was the unchallenged default optimizer for neural network training. Muon~\cite{liu2025muon} (Liu et al., 2025) is the first serious challenger to that dominance. Its core insight is that the momentum buffer accumulated by Adam carries directional information that is obscured by the adaptive scaling step---and that \emph{orthogonalizing} that momentum before applying it produces a fundamentally better update direction.
-近十年来，AdamW 一直是神经网络训练无可争议的默认优化器。Muon~\cite{liu2025muon}（Liu 等人，2025）是第一个严肃挑战这一统治地位的优化器。其核心洞见是：Adam 累积的动量缓冲区携带的方向信息会被自适应缩放步骤掩盖——而在应用动量之前先对其做\emph{正交化}，能产生根本更好的更新方向。
+% For years, AdamW was the standard default optimizer for neural network training. Muon~\cite{liu2025muon}, introduced by Jordan et al., is the most prominent recent challenger to that dominance. Its core observation is that the momentum updates of SGD and Adam for transformer weight matrices are close to low-rank: a few directions dominate them. Muon keeps an SGD-style (Nesterov) momentum buffer and \emph{orthogonalizes} it before applying it, which lifts the rare but useful directions to the same scale as the dominant ones.
+多年来，AdamW 一直是神经网络训练的标准默认优化器。由 Jordan 等人提出的 Muon~\cite{liu2025muon} 是近来对这一主导地位最突出的挑战者。其核心观察是：对 Transformer 权重矩阵而言，SGD 与 Adam 的动量更新接近低秩——少数方向主导了它们。Muon 保留 SGD 式的（Nesterov）动量缓冲区，并在应用前对其\emph{正交化}，从而把罕见但有用的方向提升到与主导方向相同的尺度。
 
 \begin{keybox}[Muon：正交化动量]
 % Muon replaces the standard Adam update for hidden-layer weight matrices with a two-step procedure:
@@ -1661,8 +1665,8 @@ Muon 用两步流程取代隐藏层权重矩阵上的标准 Adam 更新：
 \begin{enumerate}
   % \item \textbf{Orthogonalize the momentum}: Apply Newton-Schulz iteration to the momentum buffer $M_t$ to produce an approximately orthogonal matrix $\tilde{M}_t = \text{NS}(M_t)$.
   \item \textbf{正交化动量}：对动量缓冲区 $M_t$ 应用 Newton--Schulz 迭代，得到一个近似正交的矩阵 $\tilde{M}_t = \text{NS}(M_t)$。
-  % \item \textbf{Rescale to match AdamW RMS}: Scale $\tilde{M}_t$ so that its root-mean-square matches the RMS of the corresponding AdamW update, ensuring the effective step size is comparable.
-  \item \textbf{重新缩放以匹配 AdamW 的 RMS}：缩放 $\tilde{M}_t$，使其均方根与对应 AdamW 更新的 RMS 一致，确保有效步长具有可比性。
+  % \item \textbf{Rescale the update}: The original recipe applies a shape-dependent scale factor. The large-scale variant of Liu et al.~\cite{liu2025muonscalable} instead scales $\tilde{M}_t$ so that its root-mean-square matches that of a typical AdamW update, which lets AdamW learning rates and weight decay carry over.
+  \item \textbf{重新缩放更新}：原始配方会施加一个依赖形状的缩放因子。Liu 等人的大规模版本~\cite{liu2025muonscalable} 则改为缩放 $\tilde{M}_t$，使其均方根与典型 AdamW 更新的均方根相匹配，从而可以沿用 AdamW 的学习率和权重衰减。
 \end{enumerate}
 % The resulting update is applied to the weight matrix directly. Embedding layers, output projections, and scalar parameters continue to use AdamW.
 最终的更新直接作用于权重矩阵。Embedding 层、输出投影与标量参数仍继续使用 AdamW。
@@ -1673,13 +1677,13 @@ Newton--Schulz 迭代是一个矩阵多项式，收敛于 $M_t$ 极分解中的�
 \[
 X_{k+1} = \frac{3}{2} X_k - \frac{1}{2} X_k X_k^\top X_k
 \]
-% converges rapidly (typically 5--10 steps) to a matrix $\tilde{M}_t$ satisfying $\tilde{M}_t^\top \tilde{M}_t \approx I$. Orthogonality ensures that the update moves weight matrices in a direction that is maximally spread across all singular value directions---preventing the optimizer from collapsing updates onto a low-rank subspace, which is a known failure mode of Adam on weight matrices with highly skewed singular value spectra.
-会快速收敛（通常 5--10 步）到一个满足 $\tilde{M}_t^\top \tilde{M}_t \approx I$ 的矩阵 $\tilde{M}_t$。正交性保证了更新方向在所有奇异值方向上最大程度地展开——防止优化器把更新坍缩到低秩子空间上，而这是 Adam 在奇异值谱高度倾斜的权重矩阵上的一个已知失败模式。
+% (the classical cubic form) converges to a matrix $\tilde{M}_t$ satisfying $\tilde{M}_t^\top \tilde{M}_t \approx I$, but slowly when some singular values are small. Muon therefore uses a tuned quintic polynomial, $X_{k+1} = aX_k + b\,(X_k X_k^\top) X_k + c\,(X_k X_k^\top)^2 X_k$ with $(a,b,c) = (3.4445, -4.7750, 2.0315)$, and runs only 5 steps. The result is only roughly orthogonal (singular values end up between about 0.7 and 1.3), which Jordan et al. found does not hurt training. Orthogonality ensures that the update moves weight matrices in a direction that is maximally spread across all singular value directions---preventing the optimizer from collapsing updates onto a low-rank subspace, which Jordan et al. observed in the near-low-rank updates of SGD-momentum and Adam.
+（经典的立方形式）会收敛到一个满足 $\tilde{M}_t^\top \tilde{M}_t \approx I$ 的矩阵 $\tilde{M}_t$，但当某些奇异值很小时收敛较慢。因此，Muon 使用经过调优的五次多项式，$X_{k+1} = aX_k + b\,(X_k X_k^\top) X_k + c\,(X_k X_k^\top)^2 X_k$，其中 $(a,b,c) = (3.4445, -4.7750, 2.0315)$，并且只运行 5 步。结果只是近似正交（奇异值最终约在 0.7 到 1.3 之间），Jordan 等人发现这并不会损害训练。正交性确保更新沿着在所有奇异值方向上最大程度分散的方向移动权重矩阵——防止优化器把更新坍缩到低秩子空间上，而 Jordan 等人在 SGD 动量与 Adam 的近似低秩更新中观察到了这种现象。
 
 % \paragraph{Empirical efficiency.}
 \paragraph{实证效率。}
-% Muon claims approximately \textbf{2$\times$ compute efficiency} relative to AdamW: the same validation loss is reached in roughly half the gradient steps. This is not a marginal improvement---it represents a qualitative shift in the optimizer's sample efficiency on the loss landscape.
-Muon 声称相对 AdamW 约有 \textbf{2$\times$ 的算力效率}：以大约一半的梯度步数达到相同的验证损失。这不是边际改进——它代表着优化器在损失景观上样本效率的质变。
+% In the scaling-law experiments of Liu et al., Muon reaches approximately \textbf{2$\times$ compute efficiency} relative to AdamW: the same loss is reached with roughly half the training FLOPs under compute-optimal settings. Liu et al.~\cite{liu2025muonscalable} then used Muon to pretrain Moonlight, a mixture-of-experts model with 3B activated and 16B total parameters, on 5.7T tokens.
+在 Liu 等人的缩放律实验中，Muon 相对 AdamW 达到约 \textbf{2$\times$ 的算力效率}：在算力最优设置下，以约一半的训练 FLOPs 达到相同的损失。随后，Liu 等人~\cite{liu2025muonscalable} 使用 Muon 预训练 Moonlight——一个激活参数 3B、总参数 16B 的专家混合模型，训练 token 数为 5.7T。
 
 % \paragraph{Adoption in frontier models.}
 \paragraph{前沿模型中的采用。}
@@ -1688,15 +1692,15 @@ Muon 声称相对 AdamW 约有 \textbf{2$\times$ 的算力效率}：以大约一
 \begin{itemize}
   % \item \textbf{GLM-4.5 / GLM-5} (Zhipu AI)~\cite{glm45_2025, glm5_2026}: adopted Muon for pretraining
   \item \textbf{GLM-4.5 / GLM-5}（智谱 AI）~\cite{glm45_2025, glm5_2026}：预训练采用 Muon
-  % \item \textbf{Kimi K2} (Moonshot AI)~\cite{kimik2_2025}: uses \textbf{MuonClip}, a variant that adds \emph{QK-Clip}---rescaling query and key projections to cap attention logits and prevent loss spikes. Kimi K2 trained over 15.5T tokens with zero loss spikes, a stability record for models at that scale.
-  \item \textbf{Kimi K2}（月之暗面）~\cite{kimik2_2025}：使用 \textbf{MuonClip}——一个加入 \emph{QK-Clip} 的变体，通过重新缩放 query 与 key 投影来限制 attention logits 并防止损失尖峰。Kimi K2 在超过 15.5T token 上训练且零损失尖峰，是该规模模型的稳定性纪录。
-  % \item \textbf{DeepSeek-V4} (2026)~\cite{deepseekv4_2026}: adopted Muon for its pretraining run
-  \item \textbf{DeepSeek-V4}（2026）~\cite{deepseekv4_2026}：预训练采用 Muon
+  % \item \textbf{Kimi K2} (Moonshot AI)~\cite{kimik2_2025}: uses \textbf{MuonClip}, a variant that adds \emph{QK-Clip}---rescaling query and key projections to cap attention logits and prevent loss spikes. Kimi K2 trained over 15.5T tokens with zero loss spikes.
+  \item \textbf{Kimi K2}（月之暗面）~\cite{kimik2_2025}：使用 \textbf{MuonClip}——一个加入 \emph{QK-Clip} 的变体，通过重新缩放 query 与 key 投影来限制 attention logits 并防止损失尖峰。Kimi K2 在超过 15.5T token 上训练且零损失尖峰。
+  % \item \textbf{DeepSeek-V4}~\cite{deepseekv4_2026}: adopted Muon for its pretraining run
+  \item \textbf{DeepSeek-V4}~\cite{deepseekv4_2026}：在预训练运行中采用了 Muon
 \end{itemize}
 
 \begin{warningbox}[AdamW 仍是安全默认]
-% AdamW remains the optimizer of choice for MAI-Thinking-1, Qwen, Llama, and most production fine-tuning pipelines. Muon's advantages are most pronounced in large-scale pretraining of weight matrices; its behavior on LoRA adapters, small fine-tuning runs, and RL training (PPO/GRPO) is less well characterized. Use AdamW unless you are running a pretraining run at scale and have the infrastructure to validate Muon's behavior on your specific architecture.
-AdamW 仍是 MAI-Thinking-1、Qwen、Llama 以及大多数生产微调流水线的首选优化器。Muon 的优势在权重矩阵的大规模预训练中最为显著；它在 LoRA 适配器、小型微调与 RL 训练（PPO/GRPO）上的行为则尚未被充分刻画。除非你正在进行大规模预训练，且有基础设施在具体架构上验证 Muon 的行为，否则请使用 AdamW。
+% AdamW remains the optimizer of choice for MAI-Thinking-1~\cite{microsoft2026maithinking}, Llama~3~\cite{grattafiori2024llama3}, and most production fine-tuning pipelines. Muon's advantages are most pronounced in large-scale pretraining of weight matrices; its behavior on LoRA adapters, small fine-tuning runs, and RL training (PPO/GRPO) is less well characterized. Use AdamW unless you are running a pretraining run at scale and have the infrastructure to validate Muon's behavior on your specific architecture.
+AdamW 仍是 MAI-Thinking-1~\cite{microsoft2026maithinking}、Llama~3~\cite{grattafiori2024llama3} 以及大多数生产微调流水线的首选优化器。Muon 的优势在权重矩阵的大规模预训练中最为明显；它在 LoRA 适配器、小型微调与 RL 训练（PPO/GRPO）上的行为则尚未被充分刻画。除非你正在进行大规模预训练，并且具备在特定架构上验证 Muon 行为的设施，否则请使用 AdamW。
 \end{warningbox}
 
 \newpage
@@ -1731,10 +1735,10 @@ LoRA 微调 & $1\text{e-}4$ 至 $3\text{e-}4$ & 适配器权重需用更高学�
 \label{learning-rate-warmup}
 
 \begin{keybox}[为何需要预热]
-% At the start of training, $v_t$ (the second moment estimate) is initialized to zero. After bias correction: $\hat{v}_t = v_t / (1 - \beta_2^t)$. At $t=1$ with $\beta_2 = 0.999$: $\hat{v}_1 = v_1 / (1 - 0.999) = 1000 v_1$. This means the effective learning rate is $\eta / \sqrt{1000 v_1}$ -- much smaller than intended.
+% At the start of training, $v_t$ (the second moment estimate) is initialized to zero. After bias correction: $\hat{v}_t = v_t / (1 - \beta_2^t)$. At $t=1$ with $\beta_2 = 0.999$: $\hat{v}_1 = v_1 / (1 - 0.999) = 1000 v_1$${}= g_1^2$, since $v_1 = (1-\beta_2)\,g_1^2$. Bias correction thus removes the zero-initialization bias, but every coordinate's first step then has magnitude close to $\eta$ whatever the size of its gradient, and $\hat{v}_t$ rests on only a few samples, so the early adaptive scaling is noisy.
 训练开始时，$v_t$（二阶矩估计）被初始化为零。偏差校正后：$\hat{v}_t = v_t / (1 - \beta_2^t)$。在 $t=1$、$\beta_2 = 0.999$ 时：$\hat{v}_1 = v_1 / (1 - 0.999) = 1000 v_1$。这意味着有效学习率是 $\eta / \sqrt{1000 v_1}$，远小于预期。
 
-% However, if the first gradient is unusually large (common at initialization), the second moment estimate can be dominated by this outlier, causing erratic early steps. Warmup mitigates this by starting with a very small LR and gradually increasing it, giving $v_t$ time to accumulate a reliable estimate.
+% In addition, if the first gradient is unusually large (common at initialization), the second moment estimate can be dominated by this outlier, causing erratic early steps. Warmup mitigates this by starting with a very small LR and gradually increasing it, giving $v_t$ time to accumulate a reliable estimate.
 另一方面，如果第一步的梯度异常大（在初始化时常见），二阶矩估计会被这个离群值主导，导致早期更新极不稳定。预热（Warmup）通过从极小的学习率开始、逐步增大来缓解这一问题，让 $v_t$ 有时间积累一个可靠的估计。
 \end{keybox}
 
@@ -1753,15 +1757,15 @@ LoRA 微调 & $1\text{e-}4$ 至 $3\text{e-}4$ & 适配器权重需用更高学�
 \begin{figure}[ht!]
 \centering
 \includegraphics[width=0.85\textwidth]{figures/fig_010_fig10.png}
-% \caption{Common learning rate schedules. All include a linear warmup phase. WSD (Warmup-Stable-Decay) is the emerging standard for pretraining.}
-\caption{常见学习率调度。所有调度都包含一个线性预热阶段。WSD（Warmup-Stable-Decay）正成为预训练的事实标准。}
+% \caption{Common learning rate schedules. All include a linear warmup phase. WSD (Warmup-Stable-Decay) is an increasingly common choice for pretraining.}
+\caption{常见学习率调度。所有调度都包含一个线性预热阶段。WSD（Warmup-Stable-Decay）在预训练中越来越常见。}
 \end{figure}
 
 \paragraph{(a) 恒定调度（Constant）。}
 \label{a-constant.}
 
-% Simplest schedule. Good for short fine-tuning runs where you want to avoid over-decaying the LR. Risk: no annealing means the model may not converge to the sharpest minimum.
-最简单的调度。适合短期微调，以避免学习率过度衰减。风险在于：缺乏退火意味着模型可能无法收敛到最尖锐的最小值。
+% Simplest schedule. Good for short fine-tuning runs where you want to avoid over-decaying the LR. Risk: no annealing means the model may not settle into the bottom of the loss basin.
+最简单的调度。适合希望避免学习率过度衰减的短期微调。风险在于：没有退火意味着模型可能无法稳定落入损失盆地的底部。
 
 \paragraph{(b) 余弦衰减（Cosine Decay）。}
 \label{b-cosine-decay.}
@@ -1782,8 +1786,8 @@ LoRA 微调 & $1\text{e-}4$ 至 $3\text{e-}4$ & 适配器权重需用更高学�
 \paragraph{(d) WSD --- 预热-稳定-衰减（Warmup-Stable-Decay, WSD）。}
 \label{d-wsd-warmup-stable-decay.}
 
-% The new standard for large-scale pretraining~\cite{hu2024minicpm, grattafiori2024llama3}. Three phases:
-大规模预训练的新标准~\cite{hu2024minicpm, grattafiori2024llama3}。包含三个阶段：
+% Introduced with MiniCPM~\cite{hu2024minicpm} and increasingly common in large-scale pretraining. Three phases:
+随 MiniCPM~\cite{hu2024minicpm} 提出，并在大规模预训练中越来越常见。它包含三个阶段：
 
 \begin{enumerate}
   % \item \textbf{Warmup:} Linear ramp to $\eta_{\max}$ (1--5\% of steps)
@@ -1824,8 +1828,8 @@ g_t \leftarrow g_t \cdot \min\!\left(1,\; \frac{\tau}{\|g_t\|_2}\right)
 \subsubsection{综合实践：HuggingFace 优化器配置}
 \label{putting-it-together-huggingface-optimizer-configuration}
 
-% The following snippet shows how the concepts from this section---AdamW with decoupled weight decay (§1.6.6), cosine learning-rate scheduling with linear warmup (§1.6.7), and gradient clipping (§1.6.8)---come together in practice using the HuggingFace \texttt{transformers} library.
-下面的代码片段展示了本节中各概念——带解耦权重衰减的 AdamW（§1.6.6）、带线性预热的余弦学习率调度（§1.6.7）和梯度裁剪（§1.6.8）——如何借助 HuggingFace \texttt{transformers} 库在实践中结合起来。
+% The following snippet shows how the concepts from this section---AdamW with decoupled weight decay (§\ref{adamw-decoupled-weight-decay}), cosine learning-rate scheduling with linear warmup (§\ref{learning-rate-schedules}), and gradient clipping (§\ref{gradient-clipping})---come together in practice using the HuggingFace \texttt{transformers} library.
+下面的代码片段展示了本节中各概念——带解耦权重衰减的 AdamW（§\ref{adamw-decoupled-weight-decay}）、带线性预热的余弦学习率调度（§\ref{learning-rate-schedules}）和梯度裁剪（§\ref{gradient-clipping}）——如何借助 HuggingFace \texttt{transformers} 库在实践中结合起来。
 
 % \begin{lstlisting}[style=pythonstyle, caption={Complete optimizer configuration combining AdamW -- cosine schedule -- and gradient clipping.}]
 \begin{lstlisting}[style=pythonstyle, caption={将 AdamW、余弦调度与梯度裁剪整合在一起的完整优化器配置。}]
@@ -1837,7 +1841,7 @@ import torch
 training_args = TrainingArguments(
     output_dir="./checkpoints",
 
-    # AdamW 优化器（解耦权重衰减，§1.6.6）
+    # AdamW 优化器（解耦权重衰减，S1.5.4）
     optim="adamw_torch",
     learning_rate=2e-5,           # 预热后的峰值学习率
     adam_beta1=0.9,               # 一阶矩衰减
@@ -1845,14 +1849,14 @@ training_args = TrainingArguments(
     adam_epsilon=1e-8,            # 数值稳定项
     weight_decay=0.01,           # 解耦 L2 惩罚
 
-    # 学习率调度（§1.6.7）
+    # 学习率调度（S1.5.8）
     lr_scheduler_type="cosine",  # 余弦衰减至 0
-    warmup_ratio=0.1,            # 10% 步数用于线性预热
+    warmup_steps=0.1,            # 小于 1 的浮点数按总步数比例读取：10% 线性预热
 
-    # 梯度裁剪（§1.6.8）
+    # 梯度裁剪（S1.5.9）
     max_grad_norm=1.0,           # 按全局 L2 范数裁剪
 
-    # 混合精度（§1.6.9）
+    # 混合精度（S1.5.10）
     bf16=True,                   # 在 Ampere+ GPU 上使用 BFloat16
 
     # 训练时长
@@ -1872,7 +1876,7 @@ trainer.train()
 from torch.optim import AdamW
 
 # 权重衰减分组（不对 bias / norm 做正则化）
-no_decay = ["bias", "LayerNorm.weight", "layernorm.weight"]
+no_decay = ["bias", "LayerNorm.weight", "norm.weight"]
 param_groups = [
     {
         "params": [p for n, p in model.named_parameters()
@@ -1913,10 +1917,10 @@ for batch in train_dataloader:
 
 \begin{keybox}[实践要点]
 \begin{itemize}
-  % \item \textbf{Weight decay exclusion}: bias terms and layer-norm weights should not be regularized---they have few parameters and regularizing them hurts performance \cite{loshchilov2019adamw}.
-  \item \textbf{权重衰减排除}：bias 项和 LayerNorm 权重不应被正则化——它们参数很少，对其加正则反而损害性能 \cite{loshchilov2019adamw}。
-  % \item \textbf{Warmup ratio}: 5--10\% of total steps is standard; too little warmup with a high LR can destabilize early training.
-  \item \textbf{预热比例}：通常为总步数的 5--10\%；预热不足配合高学习率会使早期训练不稳定。
+  % \item \textbf{Weight decay exclusion}: bias terms and normalization weights are usually excluded from weight decay; they hold few parameters and decaying them brings little benefit.
+  \item \textbf{权重衰减排除}：bias 项和归一化权重通常被排除在权重衰减之外；它们只占很少的参数，衰减它们几乎没有好处。
+  % \item \textbf{Warmup ratio}: 3--10\% of total steps is typical for fine-tuning; too little warmup with a high LR can destabilize early training.
+  \item \textbf{预热比例}：微调时通常为总步数的 3--10\%；预热过少而学习率又高，可能使早期训练不稳定。
   % \item \textbf{Gradient accumulation}: simulates larger batches on limited GPU memory; clipping applies to the \emph{accumulated} gradient.
   \item \textbf{梯度累积}：在显存受限时模拟更大批量；裁剪作用于\emph{累积后}的梯度。
   % \item \textbf{BF16 vs.~FP16}: prefer \texttt{bf16=True} on Ampere+ GPUs (wider dynamic range avoids loss scaling); fall back to \texttt{fp16=True} on older hardware.
@@ -1944,8 +1948,8 @@ FP16 & 5 & 10 & $\sim 6 \times 10^{-5}$ to $65504$ \\
 \end{keybox}
 
 \begin{intuitionbox}[选 BF16 而不是 FP16：在 LLM 训练中范围比精度更重要]
-% BF16 has the same exponent range as FP32, so it can represent the same range of values (just with less precision in the mantissa). FP16 has a much smaller dynamic range -- gradients or activations that exceed 65504 cause overflow (NaN/Inf). This is why FP16 training requires \emph{loss scaling} (multiplying the loss by a large constant to keep gradients in FP16 range), while BF16 training typically does not. A100 and H100 support BF16 natively; use BF16 unless you have a specific reason for FP16.
-BF16 与 FP32 拥有相同的指数范围，能表示同样范围的数值（只是尾数精度更低）。FP16 的动态范围则小得多——超过 65504 的梯度或激活值会溢出（NaN/Inf）。这就是为什么 FP16 训练需要\emph{损失缩放（Loss Scaling）}（把损失乘以一个大常数以让梯度保持在 FP16 范围内），而 BF16 训练通常不需要。A100 与 H100 原生支持 BF16；除非有特殊理由，否则请使用 BF16。
+% BF16 has the same exponent range as FP32, so it can represent the same range of values (just with less precision in the mantissa). FP16 has a much smaller dynamic range -- gradients or activations that exceed 65504 cause overflow (NaN/Inf), and small gradients below about $6 \times 10^{-8}$ underflow to zero. This is why FP16 training requires \emph{loss scaling} (multiplying the loss by a large constant so that small gradients stay representable), while BF16 training typically does not. A100 and H100 support BF16 natively; use BF16 unless you have a specific reason for FP16.
+BF16 与 FP32 拥有相同的指数范围，因此可以表示相同范围内的数值（只是尾数精度更低）。FP16 的动态范围则小得多——超过 65504 的梯度或激活值会溢出（NaN/Inf），低于约 $6 \times 10^{-8}$ 的较小梯度会下溢为零。这就是为什么 FP16 训练需要\emph{损失缩放（Loss Scaling）}（把损失乘以一个大常数，使小梯度保持可表示），而 BF16 训练通常不需要。A100 与 H100 原生支持 BF16；除非有特定理由使用 FP16，否则请使用 BF16。
 \end{intuitionbox}
 
 \paragraph{损失缩放（Loss Scaling，仅 FP16）。}
@@ -1975,8 +1979,8 @@ BF16 与 FP32 拥有相同的指数范围，能表示同样范围的数值（只
   \item 很小的梯度更新（$\Delta\theta \ll \theta$）在 BF16 精度下会丢失（7 位尾数 $\approx$ 0.8\% 的相对精度）
   % \item FP32 master weights ensure accurate accumulation of small updates over many steps
   \item FP32 主权重可确保许多小更新在多步中的累积保持准确
-  % \item Memory cost: 2$\times$ weight storage (FP32 + BF16 copy)
-  \item 显存代价：权重存储翻倍（FP32 + BF16 副本）
+  % \item Memory cost: 6 bytes per parameter (FP32 + BF16 copy), 1.5$\times$ FP32 alone
+  \item 显存代价：每个参数 6 字节（FP32 + BF16 副本），是仅用 FP32 时的 1.5$\times$
 \end{itemize}
 
 \begin{warningbox}[何时 FP32 主权重至关重要]
@@ -2059,27 +2063,33 @@ for batch in train_dataloader:
   \item \textbf{FP16}：需要 \texttt{GradScaler} 以防止梯度下溢。scaler 会动态调节乘子；若检测到溢出（NaN）就会跳过该 optimizer step 并降低缩放因子。
   % \item \textbf{Gradient clipping + FP16}: you \emph{must} call \texttt{scaler.unscale\_(optimizer)} before \texttt{clip\_grad\_norm\_}, otherwise you’re clipping scaled gradients (wrong threshold).
   \item \textbf{梯度裁剪 + FP16}：\emph{必须}在 \texttt{clip\_grad\_norm\_} 之前调用 \texttt{scaler.unscale\_(optimizer)}，否则你裁剪的是被缩放后的梯度（阈值错误）。
-  % \item \textbf{Memory savings}: \% reduction in activation memory (activations stored in 16-bit); weight memory depends on whether you keep FP32 master copies.
-  \item \textbf{显存节省}：激活显存减半（激活值以 16-bit 存储）；权重显存取决于是否保留 FP32 主副本。
+  % \item \textbf{Memory savings}: roughly a 50\% reduction in activation memory (activations stored in 16-bit); weight memory depends on whether you keep FP32 master copies.
+  \item \textbf{显存节省}：激活显存大致减少 50\%（激活值以 16-bit 存储）；权重显存则取决于是否保留 FP32 主副本。
 \end{itemize}
 \end{intuitionbox}
 
 % \paragraph{FP8 and FP4: Next-Generation Training Precision.}
 \paragraph{FP8 与 FP4：下一代训练精度。}
-% DeepSeek-V3~\cite{deepseekv3} demonstrated that 671B-parameter training in FP8 (E4M3 for forward pass, E5M2 for backward) with fine-grained tile-wise scaling achieves less than 0.25\% relative loss degradation versus BF16---at a total training cost of approximately \$5.6M. Key techniques include stochastic rounding to reduce quantization bias, per-tile scaling factors that adapt to local activation magnitudes, and keeping the first and last layers in higher precision where quantization sensitivity is greatest. NVIDIA's Nemotron~3 pushes further to NVFP4 (4-bit), demonstrating stability over 25T training tokens by maintaining approximately 15\% of layers in BF16. The economic implication is profound: careful precision engineering reduces frontier training costs by 3--5$\times$, making billion-parameter training accessible beyond the largest labs.
-DeepSeek-V3~\cite{deepseekv3} 证明：以 FP8（前向传播用 E4M3，反向传播用 E5M2）配合细粒度逐 tile 缩放训练 671B 参数模型，相对 BF16 仅损失不到 0.25\%——而总训练成本约为 \$5.6M。关键技术包括：用随机舍入（stochastic rounding）降低量化偏差、让缩放因子逐 tile 适应局部激活幅度，以及在量化敏感度最高的首尾层保持更高精度。NVIDIA 的 Nemotron~3 更进一步，采用 NVFP4（4-bit），通过在大约 15\% 的层上维持 BF16，在超过 25T 训练 token 上证明了稳定性。其经济含义极为深远：精心的精度工程能把前沿训练成本降低 3--5$\times$，让数十亿参数的训练不再只是最大实验室的专利。
+% DeepSeek-V3~\cite{deepseekv3} trained a 671B-parameter mixture-of-experts model with most matrix multiplications in FP8. Unlike earlier hybrid recipes (E4M3 forward, E5M2 backward), it uses E4M3 for all tensors, made possible by fine-grained scaling (1$\times$128 tiles for activations, 128$\times$128 blocks for weights). In validation runs at roughly 16B and 230B parameters, the relative loss error against BF16 stayed below 0.25\%, and the authors put the cost of the final training run at about \$5.6M (assuming \$2 per H800 GPU-hour). Key techniques include these per-tile and per-block scaling factors, promoting partial sums to FP32 at fixed intervals for accurate accumulation, and keeping sensitive components (embedding, output head, MoE gating, normalization and attention) in BF16 or FP32. NVIDIA's Nemotron~3 Super~\cite{nvidia2026nemotron3super} goes further and pretrains in NVFP4 (4-bit) over 25T tokens, keeping the final 15\% of the network, along with attention, MTP and embedding layers, in BF16. Careful precision engineering of this kind cuts the compute and memory cost of frontier training and makes large runs affordable beyond the largest labs.
+DeepSeek-V3~\cite{deepseekv3} 训练了一个 671B 参数的专家混合模型，其中大部分矩阵乘法以 FP8 执行。与此前混合配方（前向 E4M3、反向 E5M2）不同，它对所有张量都使用 E4M3，这要归功于细粒度缩放（激活采用 $1\times128$ 的 tile，权重采用 $128\times128$ 的块）。在约 16B 与 230B 参数的验证运行中，相对 BF16 的损失误差保持在 0.25\% 以下，作者估计最终训练运行的成本约为 \$5.6M（假设每 H800 GPU 小时 \$2）。关键技术包括这些逐 tile 与逐块的缩放因子、以固定间隔将部分和提升到 FP32 以保证累加精度，以及将敏感组件（embedding、输出头、MoE 门控、归一化与注意力）保持在 BF16 或 FP32。NVIDIA 的 Nemotron~3 Super~\cite{nvidia2026nemotron3super} 更进一步，在超过 25T token 上以 NVFP4（4-bit）预训练，同时把网络最后 15\% 以及注意力、MTP 和 embedding 层保持在 BF16。这类精心的精度工程降低了前沿训练的计算与显存成本，使大规模训练运行不再只有最大的实验室才负担得起。
 
+% \paragraph{Numerical Failure Modes in Softmax and Cross-Entropy.}
 \paragraph{Softmax 与交叉熵的数值失效模式。}
 \label{par:softmax-ce-fix}
 
+% Lower precision also exposes two bugs in the standard softmax and cross-entropy, even with the usual max-logit subtraction. Barron et al.~\cite{barron2026softmaxfix} describe both through the \emph{logit margin} $m = z_t - \log\sum_{j \neq t} e^{z_j}$, the gap between the target logit $z_t$ and the log-sum of the others. Hard-target cross-entropy equals $\log(1 + e^{-m})$, and once $m$ passes a precision cliff the term $1 + e^{-m}$ rounds to exactly 1. Loss and target gradient both become zero while the non-target gradients stay positive, so the gradients no longer sum to zero. This is \textbf{softmax collapse}. The cliff sits at a margin of about 5.5 in bf16, 16.6 in fp32 and 36.7 in fp64, so a confident bf16 model reaches it early. The second bug, \textbf{softmax cancellation}, affects soft-target distillation: the gradient is a difference of two nearly equal probabilities, $q - p$, which loses precision and leaves a nonzero gradient even when student and teacher logits are identical.
 较低精度还暴露了标准 softmax 与交叉熵中的两类缺陷，即使已经采用常见的减去最大 logit 的做法。Barron 等人~\cite{barron2026softmaxfix} 通过\emph{logit 间隔} $m = z_t - \log\sum_{j \neq t} e^{z_j}$ 统一解释它们：即目标 logit $z_t$ 与其他 logit 的对数和之间的差距。硬目标交叉熵等于 $\log(1 + e^{-m})$；一旦 $m$ 越过精度的悬崖，$1 + e^{-m}$ 会舍入为恰好 1。损失与目标梯度都变为零，而非目标梯度仍为正，于是梯度之和不再为零。这就是\textbf{softmax 坍缩}。悬崖位于 bf16 约 5.5、fp32 约 16.6、fp64 约 36.7 的间隔处，因此一个自信的 bf16 模型很早就会碰到它。第二个缺陷\textbf{softmax 抵消}影响软目标蒸馏：梯度是两个几乎相等概率之差 $q - p$，会损失精度，并且即使在学生与教师 logit 完全相同时仍留下非零梯度。
 
+% The fix for collapse is to never form $1 + e^{-m}$. Shift the logits so the target is exactly 0, compute the margin by a log-sum-exp over the other logits only, and evaluate the loss as $\operatorname{softplus}(-m)$. Automatic differentiation then returns a target gradient equal to minus the sum of the non-target gradients. For distillation, pass the teacher logits into the loss and compute $q - p$ from the logit differences with \texttt{expm1} and \texttt{log1p}. Neither fix changes the forward loss or upcasts to a wider type.
 坍缩的修复方法是永远不要形成 $1 + e^{-m}$。平移 logits 使目标恰为 0，仅在其他 logits 上用 log-sum-exp 计算间隔，并将损失写为 $\operatorname{softplus}(-m)$。自动微分便会给出等于非目标梯度之和相反数的目标梯度。对于蒸馏，把教师 logits 传入损失，用 \texttt{expm1} 与 \texttt{log1p} 从 logit 差计算 $q - p$。两种修复都不改变前向损失，也不需要升到更宽的数据类型。
 
+% The same analysis explains an interaction with Adam. Once the target gradient is zeroed, the second-moment estimate decays; when gradients come back they are divided by a tiny denominator, which produces a large step and a loss spike (the ``slingshot''). At equilibrium, AdamW pushes the margin toward $m^\star \approx \log(1/\epsilon)$, about 18.4 for the default $\epsilon = 10^{-8}$, which is already past the fp32 cliff.
 同一分析还解释了与 Adam 的相互作用。一旦目标梯度归零，二阶矩估计会衰减；当梯度回归时会被很小的分母相除，产生大步长与损失尖峰（“弹弓效应”）。在平衡点，AdamW 把间隔推向 $m^\star \approx \log(1/\epsilon)$，对默认 $\epsilon = 10^{-8}$ 约为 18.4，已经越过 fp32 的悬崖。
 
+% \textbf{Key results}~\cite{barron2026softmaxfix}: on a modular-addition grokking task with $\epsilon = 10^{-8}$, the fixed loss raises test accuracy from 94.3\% to 100\% in fp32 and from 93.3\% to 100\% in bf16. On four algorithmic benchmarks, fixed cross-entropy in fp32 matches standard cross-entropy in fp64. In distillation, the fixed loss keeps the student exactly on the teacher in every precision, while the standard loss drifts in bf16.
 \textbf{主要结果}~\cite{barron2026softmaxfix}：在 $\epsilon = 10^{-8}$ 的模加法 grokking 任务上，修复后的损失在 fp32 中把测试准确率从 94.3\% 提升到 100\%，在 bf16 中从 93.3\% 提升到 100\%。在四个算法基准上，fp32 的修复交叉熵与 fp64 的标准交叉熵持平。在蒸馏中，修复后的损失在所有精度下都使学生精确跟随教师，而标准损失在 bf16 中发生漂移。
 
+% \begin{warningbox}[Scope of the Evidence]These results come from small algorithmic and distillation setups, where margins grow very large or student and teacher nearly coincide. The authors note that such extremes are less common in standard large-scale training, and while they say the fixes add no meaningful slowdown, they report no timing numbers. The practical lessons still carry over: watch for loss spikes in confident low-precision runs, pick Adam's $\epsilon$ with $\log(1/\epsilon)$ in mind, and compute distillation gradients (Section~\ref{knowledge-distillation}) from logit differences rather than by subtracting two softmax outputs.
 \begin{warningbox}[证据的适用范围]
 这些结果来自小型算法与蒸馏设定，其中间隔会变得极大，或学生与教师几乎重合。作者指出这类极端情形在大规模标准训练中不太常见，并称修复不会带来明显减速，但没有报告计时数字。实践教训仍然适用：在自信的低精度训练中留意损失尖峰，依据 $\log(1/\epsilon)$ 选择 Adam 的 $\epsilon$，并从 logit 差而不是两个 softmax 输出相减来计算蒸馏梯度（第~\ref{knowledge-distillation}~节）。
 \end{warningbox}
@@ -2100,8 +2110,8 @@ LoRA SFT & AdamW & $2\text{e-}4$ & 0.01 & 100 步 & Cosine \\
 \bottomrule
 \end{tabularx}
 
-% \emph{All use: $\beta_1{=}0.9$, $\beta_2{=}0.95$, $\epsilon{=}10^{-8}$, \texttt{max\_grad\_norm}=1.0, BF16. For RL settings see §\ref{sec:rl-optimizer-config}.}
-\emph{以上均使用：$\beta_1{=}0.9$、$\beta_2{=}0.95$、$\epsilon{=}10^{-8}$、\texttt{max\_grad\_norm}=1.0、BF16。RL 相关设置参见 §\ref{sec:rl-optimizer-config}。}
+% \emph{All use: $\beta_1{=}0.9$, $\beta_2{=}0.95$ (0.999, the PyTorch default, is also common for SFT, as in the listing above), $\epsilon{=}10^{-8}$, \texttt{max\_grad\_norm}=1.0, BF16. For RL settings see §\ref{sec:rl-optimizer-config}.}
+\emph{以上均使用：$\beta_1{=}0.9$、$\beta_2{=}0.95$（PyTorch 默认的 0.999 也常用于 SFT，如上所示）、$\epsilon{=}10^{-8}$、\texttt{max\_grad\_norm}=1.0、BF16。RL 相关设置参见 §\ref{sec:rl-optimizer-config}。}
 \end{keybox}
 
 \begin{examplebox}[诊断训练不稳定]
@@ -2129,8 +2139,9 @@ def log_optimizer_stats(model, optimizer, step):
             if 'exp_avg_sq' in state:
                 v_norms.append(state['exp_avg_sq'].mean().item())
 
+    mean_v = sum(v_norms) / len(v_norms) if v_norms else float("nan")
     print(f"Step {step}: grad_norm={total_norm:.3f}, "
-          f"mean_v={sum(v_norms)/len(v_norms):.6f}")
+          f"mean_v={mean_v:.3e}")
 
 # 红色警报：
 # grad_norm 反复 >> 1.0 —— 降低学习率或加长预热
@@ -2162,8 +2173,8 @@ def log_optimizer_stats(model, optimizer, step):
 \section{FlashAttention——算法与硬件感知}
 \label{flash-attention-algorithm-and-hardware-awareness}
 
-% FlashAttention~\cite{dao2022flashattention, dao2023flashattention2} is one of the most impactful algorithmic innovations in deep learning since the transformer itself. It does not change the mathematical result of attention -- it computes \emph{exactly} the same output -- but it restructures the memory access pattern so that the GPU's limited fast SRAM does all the heavy lifting, cutting HBM footprint from $O(n^2)$ to $O(n)$ and delivering 2--4$\times$ end-to-end wall-clock gains on typical workloads.
-FlashAttention~\cite{dao2022flashattention, dao2023flashattention2}是自 Transformer 本身以来深度学习领域最具影响力的算法创新之一。它不改变 Attention 的数学结果——计算出的输出与原始 Attention \emph{完全相同}——但它重构了内存访问模式，让 GPU 上容量有限的高速 SRAM 承担所有重活，从而将高带宽内存（HBM）占用从 $O(n^2)$ 降至 $O(n)$，并在典型工作负载上带来 2--4$\times$ 的端到端实际墙钟时间加速。
+% Flash Attention~\cite{dao2022flashattention,dao2023flashattention2} is one of the most impactful algorithmic innovations in deep learning since the transformer itself. It does not change the mathematical result of attention -- it computes \emph{exactly} the same output -- but it restructures the memory access pattern so that the GPU’s limited fast SRAM does all the heavy lifting, cutting HBM footprint from $O(n^2)$ to $O(n)$ and delivering 2--4$\times$ wall-clock speedups for the attention computation over optimized baselines.
+FlashAttention~\cite{dao2022flashattention,dao2023flashattention2} 是自 Transformer 本身以来深度学习领域最具影响力的算法创新之一。它不改变 Attention 的数学结果——计算出的输出与原始 Attention \emph{完全相同}——但它重构了内存访问模式，让 GPU 上容量有限的高速 SRAM 承担主要工作，从而将高带宽内存（HBM）占用从 $O(n^2)$ 降至 $O(n)$，相比经过优化的基线，为注意力计算带来 2--4$\times$ 的实际墙钟时间加速。
 
 \subsection{标准 Attention 的内存问题}
 \label{the-standard-attention-memory-problem}
@@ -2240,9 +2251,9 @@ Attention 矩阵必须写入 HBM（对长序列而言它放不进 SRAM），随�
 \label{the-flash-attention-algorithm}
 
 % \begin{examplebox}[FlashAttention Forward Pass – Block Tiling]
-% \textbf{Setup:} SRAM size $M$. Block sizes $B_r = \lceil M / (4d) \rceil$, $B_c = \min(\lceil M / (4d) \rceil, d)$.
+% \textbf{Setup:} SRAM size $M$. Block sizes $B_c = \lceil M / (4d) \rceil$, $B_r = \min(\lceil M / (4d) \rceil, d)$.
 \begin{examplebox}[FlashAttention 前向传播——分块（Block Tiling）]
-\textbf{设定：} SRAM 大小 $M$。块大小 $B_r = \lceil M / (4d) \rceil$，$B_c = \min(\lceil M / (4d) \rceil, d)$。
+\textbf{设定：} SRAM 大小 $M$。块大小 $B_c = \lceil M / (4d) \rceil$，$B_r = \min(\lceil M / (4d) \rceil, d)$。
 
 \begin{enumerate}
   % \item Divide $Q$ into $T_r = \lceil n / B_r \rceil$ blocks $Q_1, \ldots, Q_{T_r}$
@@ -2288,8 +2299,8 @@ Attention 矩阵必须写入 HBM（对长序列而言它放不进 SRAM），随�
 \midrule
 % Memory (HBM) & $O(n^2)$ & $O(n)$ \\
 内存（HBM） & $O(n^2)$ & $O(n)$ \\
-% HBM reads/writes & $O(n^2 d)$ & $O(n^2 d / M)$ \\
-HBM 读写量 & $O(n^2 d)$ & $O(n^2 d / M)$ \\
+% HBM reads/writes & $O(nd + n^2)$ & $O(n^2 d^2 / M)$ \\
+HBM 读写量 & $O(nd + n^2)$ & $O(n^2 d^2 / M)$ \\
 % FLOPs & $O(n^2 d)$ & $O(n^2 d)$ (same) \\
 FLOPs & $O(n^2 d)$ & $O(n^2 d)$（相同） \\
 % Speedup & 1$\times$ & 2--4$\times$ \\
@@ -2313,8 +2324,8 @@ FlashAttention 2~\cite{dao2023flashattention2} 做出了三项关键改进：
   \item \textbf{减少非矩阵乘法 FLOPs：} 原版 FA 在内循环中存在不必要的重缩放操作。FA2 重构循环以最小化这些操作。在 A100 上，Tensor Core 矩阵乘法比标量运算快约 16$\times$，因此即便内循环中只有少量非矩阵乘法工作，也会成为延迟瓶颈。
   % \item \textbf{Better parallelism across sequence dimension:} FA1 parallelized over batch and heads only. FA2 also parallelizes over the query sequence dimension, enabling better GPU utilization for long sequences with small batch sizes.
   \item \textbf{序列维度上更好的并行性：} FA1 仅在 batch 和 head 上并行。FA2 还在 query 序列维度上并行，使长序列、小批量场景下的 GPU 利用率显著提升。
-  % \item \textbf{Causal masking optimization:} For autoregressive (causal) attention, roughly half the blocks are fully masked. FA2 skips these blocks entirely, giving $\sim$2$\times$ speedup for causal attention vs.~bidirectional.
-  \item \textbf{因果掩码优化：} 对于自回归（因果）Attention，大约一半的块是完全被掩码的。FA2 完全跳过这些块，相对于双向 Attention 带来约 2$\times$ 的加速。
+  % \item \textbf{Causal masking optimization:} For autoregressive (causal) attention, roughly half the blocks are fully masked. FA2 skips these blocks entirely, giving about 1.7--1.8$\times$ speedup for causal attention vs.~bidirectional.
+  \item \textbf{因果掩码优化：} 对于自回归（因果）Attention，大约一半的块是完全被掩码的。FA2 完全跳过这些块，相对于双向 Attention 带来约 1.7--1.8$\times$ 的加速。
 \end{enumerate}
 
 \subsection{FlashAttention 3——Hopper 架构}
@@ -2328,8 +2339,8 @@ FlashAttention 3~\cite{shah2024flashattention3} 专为 H100 设计，并利用�
   \item \textbf{TMA（Tensor Memory Accelerator，张量内存加速器）：} H100 有一个专用硬件单元用于在 HBM 和 SRAM 之间进行异步批量数据搬移。FA3 利用 TMA 让数据加载与计算重叠，从而隐藏内存延迟。
   % \item \textbf{Warp-specialization:} FA3 assigns different warps to different roles (producer warps load data via TMA; consumer warps compute MMA). This is a software pipelining technique that keeps both the memory system and Tensor Cores busy simultaneously.
   \item \textbf{Warp 专用化（Warp-specialization）：} FA3 给不同的 warp 分配不同角色（生产者 warp 通过 TMA 加载数据；消费者 warp 计算 MMA）。这是一种软件流水线技术，使内存系统和 Tensor Core 同时保持繁忙。
-  % \item \textbf{FP8 support:} H100 supports FP8 (E4M3/E5M2) Tensor Core operations at 2$\times$ the throughput of BF16. FA3 supports FP8 attention with per-block quantization to maintain accuracy.
-  \item \textbf{FP8 支持：} H100 以 BF16 两倍的吞吐量支持 FP8（E4M3/E5M2）Tensor Core 运算。FA3 支持 FP8 Attention，并通过逐块量化来保持精度。
+  % \item \textbf{FP8 support:} H100 supports FP8 (E4M3/E5M2) Tensor Core operations at 2$\times$ the throughput of BF16. FA3 supports FP8 attention with block quantization and incoherent processing (a random orthogonal rotation that spreads out outlier values) to maintain accuracy.
+  \item \textbf{FP8 支持：} H100 以 BF16 两倍的吞吐量支持 FP8（E4M3/E5M2）Tensor Core 运算。FA3 支持 FP8 Attention，采用块量化与不相干处理（incoherent processing，一种分散离群值的随机正交旋转）来保持精度。
 \end{itemize}
 
 % FA3 achieves up to \textbf{75\% of H100 theoretical peak} for FP16 attention, compared to $\sim$35\% for FA2.
@@ -2345,14 +2356,14 @@ FlashAttention 4~\cite{zadouri2026flashattention4} 面向 NVIDIA 的 Blackwell G
 FA4 通过四项关键技术来应对这一问题：
 
 \begin{itemize}
-  % \item \textbf{Fully asynchronous MMA pipelines:} Blackwell's MMA instructions are fully asynchronous (unlike Hopper's wgmma which still blocked on completion). FA4 redesigns the pipeline to overlap MMA, TMA loads, and softmax rescaling across larger tile sizes, keeping all hardware units saturated.
-  \item \textbf{完全异步的 MMA 流水线：} Blackwell 的 MMA 指令是完全异步的（不像 Hopper 的 wgmma 仍会阻塞等待完成）。FA4 重新设计了流水线，在更大的分块尺寸上让 MMA、TMA 加载和 Softmax 重缩放相互重叠，使所有硬件单元保持饱和。
-  % \item \textbf{Software-emulated exponential:} Instead of calling the hardware \texttt{ex2} unit (which is the throughput bottleneck), FA4 emulates $e^x$ using polynomial approximations executed on the much faster Tensor Cores themselves. This trades extra matmul instructions for exponential-unit stalls.
-  \item \textbf{软件模拟指数运算：} FA4 不调用硬件的 \texttt{ex2} 单元（吞吐量瓶颈），而是用多项式近似在快得多的 Tensor Core 上模拟 $e^x$。这相当于用额外的矩阵乘法指令换取消除指数单元的停顿。
-  % \item \textbf{Conditional softmax rescaling:} Standard FlashAttention rescales the running $\max$ every tile. FA4 skips the rescaling when the new tile's max does not exceed the running max (common in practice), saving both register shuffles and synchronization barriers.
-  \item \textbf{条件式 Softmax 重缩放：} 标准 FlashAttention 每个分块都会重缩放运行 $\max$。FA4 在新分块的最大值不超过当前运行最大值时（实际中很常见）跳过重缩放，从而节省寄存器搬移和同步屏障。
-  % \item \textbf{Tensor Memory + 2-CTA MMA mode (backward pass):} The backward pass uses Blackwell's \emph{Tensor Memory} (a per-SM scratchpad larger than shared memory) and a 2-CTA cooperative mode that fuses $dQ$ accumulation across two thread-block clusters, halving shared memory round-trips.
-  \item \textbf{Tensor Memory + 2-CTA MMA 模式（反向传播）：} 反向传播使用 Blackwell 的\emph{张量内存（Tensor Memory）}（一种比共享内存更大的、每 SM 私有的暂存区）以及 2-CTA 协作模式，在两个线程块簇之间融合 $dQ$ 累加，使共享内存往返次数减半。
+  % \item \textbf{Fully asynchronous MMA pipelines:} Blackwell’s MMA instructions are fully asynchronous and use larger 128$\times$N tiles (64$\times$N on Hopper), writing accumulators to tensor memory instead of registers. FA4 redesigns the pipeline to overlap MMA, TMA loads, and softmax rescaling across larger tile sizes, keeping all hardware units saturated.
+  \item \textbf{完全异步的 MMA 流水线：} Blackwell 的 MMA 指令完全异步，并使用更大的 128$\times$N 分块（Hopper 上为 64$\times$N），把累加器写入张量内存而非寄存器。FA4 重新设计流水线，在更大的分块尺寸上让 MMA、TMA 加载与 Softmax 重缩放相互重叠，使所有硬件单元保持饱和。
+  % \item \textbf{Software-emulated exponential:} Instead of calling the hardware \texttt{ex2} unit (which is the throughput bottleneck), FA4 emulates $e^x$ using polynomial approximations executed on the FMA (fused multiply-add) units for a share of the entries, in parallel with the hardware exponential unit. This trades extra FMA instructions for exponential-unit stalls.
+  \item \textbf{软件模拟指数运算：} FA4 不调用硬件的 \texttt{ex2} 单元（吞吐量瓶颈），而是对一部分条目用运行在 FMA（融合乘加）单元上的多项式近似计算 $e^x$，并与硬件指数单元并行。这用额外的 FMA 指令换取指数单元的停顿。
+  % \item \textbf{Conditional softmax rescaling:} Standard FlashAttention rescales the running $\max$ every tile. FA4 skips the rescaling unless the running max grows by more than a threshold (typically $\log_2 256 = 8$); smaller increases are common in practice and harmless, because the final normalization uses the same stale max, saving both register shuffles and synchronization barriers.
+  \item \textbf{条件式 Softmax 重缩放：} 标准 FlashAttention 每个分块都会重缩放运行 $\max$。FA4 仅在运行最大值增长超过某个阈值（通常为 $\log_2 256 = 8$）时才重缩放；实际中较小的增长很常见且无害，因为最终归一化仍使用同一个旧最大值，这样便节省了寄存器搬移与同步屏障。
+  % \item \textbf{Tensor Memory + 2-CTA MMA mode (backward pass):} The backward pass uses Blackwell’s \emph{Tensor Memory} (a 256 KB per-SM scratchpad) and a 2-CTA cooperative mode in which two thread blocks (CTAs) of the same cluster each stage half of an operand, which cuts shared-memory traffic and halves the global atomic additions for $dQ$.
+  \item \textbf{张量内存 + 2-CTA MMA 模式（反向传播）：} 反向传播使用 Blackwell 的\emph{张量内存（Tensor Memory）}（每 SM 256 KB 的暂存区）以及 2-CTA 协作模式：同一集群中的两个线程块（CTA）各暂存操作数的一半，从而减少共享内存流量，并将 $dQ$ 的全局原子加法减半。
 \end{itemize}
 
 % \begin{keybox}[FA4 Implementation: CuTe-DSL]
@@ -2365,8 +2376,8 @@ FA4 是首个用 \textbf{CuTe-DSL} 编写的 FlashAttention 版本，CuTe-DSL �
 \paragraph{结果。}
 \label{results.}
 
-% On B200 with BF16 head-dim 128 (causal, seq-len 8K):
-在 B200 上，BF16、head 维度 128（因果，序列长度 8K）：
+% On B200 with BF16, best case across the benchmarked settings:
+在 B200 上使用 BF16，在基准测试的各设置中取得的最佳情况：
 
 \begin{itemize}
   % \item \textbf{1613 TFLOP/s} -- 71\% of Blackwell peak utilization
@@ -2378,9 +2389,9 @@ FA4 是首个用 \textbf{CuTe-DSL} 编写的 FlashAttention 版本，CuTe-DSL �
 \end{itemize}
 
 % \begin{intuitionbox}[Hardware–Software Co-evolution]
-% The FlashAttention series illustrates a key principle: each GPU generation shifts the bottleneck, demanding new algorithmic ideas rather than just re-compilation. A80 $\to$ memory bandwidth limited (FA1/FA2: tiling + recomputation). H100 $\to$ data movement limited (FA3: TMA + warp-specialization). B200 $\to$ non-matmul compute limited (FA4: software-emulated exp + conditional rescaling). Understanding \emph{where the hardware bottleneck lies} is the prerequisite for writing efficient kernels.
+% The FlashAttention series illustrates a key principle: each GPU generation shifts the bottleneck, demanding new algorithmic ideas rather than just re-compilation. A100 $\to$ memory bandwidth limited (FA1/FA2: tiling + recomputation). H100 $\to$ data movement limited (FA3: TMA + warp-specialization). B200 $\to$ non-matmul compute limited (FA4: software-emulated exp + conditional rescaling). Understanding \emph{where the hardware bottleneck lies} is the prerequisite for writing efficient kernels.
 \begin{intuitionbox}[软硬件协同演化]
-FlashAttention 系列体现了一条关键原则：每一代 GPU 都会让瓶颈发生转移，因此需要新的算法思想而不仅是重新编译。A80 $\to$ 内存带宽受限（FA1/FA2：分块 + 重计算）。H100 $\to$ 数据搬移受限（FA3：TMA + warp 专用化）。B200 $\to$ 非矩阵乘法计算受限（FA4：软件模拟 exp + 条件式重缩放）。理解\emph{硬件瓶颈究竟在哪}是编写高效内核的前提。
+FlashAttention 系列体现了一条关键原则：每一代 GPU 都会让瓶颈发生转移，因此需要新的算法思想而不仅是重新编译。A100 $\to$ 内存带宽受限（FA1/FA2：分块 + 重计算）。H100 $\to$ 数据搬移受限（FA3：TMA + warp 专用化）。B200 $\to$ 非矩阵乘法计算受限（FA4：软件模拟 exp + 条件式重缩放）。理解\emph{硬件瓶颈究竟在哪}是编写高效内核的前提。
 \end{intuitionbox}
 
 \section{预训练：最佳实践}
@@ -2406,10 +2417,10 @@ FlashAttention 系列体现了一条关键原则：每一代 GPU 都会让瓶颈
 % \begin{keybox}[Pretraining Data Recipe]
 \begin{keybox}[预训练数据配方]
 \begin{itemize}
-  % \item \textbf{Scale}: 1--15 trillion tokens for frontier models (Llama-3: 15T tokens)
-  \item \textbf{规模}：前沿模型为 1--15 万亿 Token（Llama-3：15T Token）
-  % \item \textbf{Sources}: Web crawl (80\%), code (10\%), books/papers (5\%), curated (5\%)
-  \item \textbf{来源}：网页抓取（80\%）、代码（10\%）、书籍/论文（5\%）、精选数据（5\%）
+  % \item \textbf{Scale}: 1--15 trillion tokens for frontier models (Llama-3: 15.6T tokens)
+  \item \textbf{规模}：前沿模型为 1--15 万亿 token（Llama-3：15.6T token）
+  % \item \textbf{Sources}: Llama-3's final mix is roughly 50\% general knowledge, 25\% math and reasoning, 17\% code and 8\% multilingual tokens~\cite{grattafiori2024llama3}
+  \item \textbf{来源}：Llama-3 的最终混合约为 50\% 通用知识、25\% 数学与推理、17\% 代码以及 8\% 多语言 token~\cite{grattafiori2024llama3}
   % \item \textbf{Deduplication}: MinHash + exact substring dedup reduces memorization~\cite{lee2022deduplicating}
   \item \textbf{去重}：MinHash + 精确子串去重可降低记忆化~\cite{lee2022deduplicating}
   % \item \textbf{Quality filtering}: Perplexity-based classifier, heuristic filters (length, language ID, toxicity)
@@ -2430,24 +2441,24 @@ Hoffmann 等~\cite{hoffmann2022chinchilla}表明，算力最优的训练需要�
 
 \begin{table}[ht!]
 \centering\small
-% \caption{Pretraining hyperparameters from published models.}
-\caption{已发表模型的预训练超参数。}
+% \caption{Pretraining hyperparameters from published models. n/r = not reported in the cited technical report.}
+\caption{已发表模型的预训练超参数。n/r = 所引技术报告未报告。}
 \begin{tabular}{@{}l l l l l@{}}
 \toprule
-\textbf{设置} & \textbf{Llama-3 405B} & \textbf{Llama-3 8B} & \textbf{Qwen-2.5 72B} & \textbf{Mistral 7B} \\
+\textbf{设置} & \textbf{Llama-3 405B}~\cite{grattafiori2024llama3} & \textbf{Llama-3 8B} & \textbf{Qwen-2.5 72B}~\cite{qwen2024qwen25} & \textbf{Mistral 7B}~\cite{jiang2023mistral} \\
 \midrule
-% Tokens & 15T & 15T & 18T & 8T \\
-Token 数 & 15T & 15T & 18T & 8T \\
-% Batch size (tokens) & 16M & 4M & 4M & 4M \\
-批大小（Token） & 16M & 4M & 4M & 4M \\
-% Peak LR & $8\text{e-}5$ & $3\text{e-}4$ & $3\text{e-}4$ & $3\text{e-}4$ \\
-峰值学习率 & $8\text{e-}5$ & $3\text{e-}4$ & $3\text{e-}4$ & $3\text{e-}4$ \\
-% Schedule & WSD & WSD & Cosine & Cosine \\
-调度策略 & WSD & WSD & Cosine & Cosine \\
-% Weight decay & 0.1 & 0.1 & 0.1 & 0.1 \\
-权重衰减 & 0.1 & 0.1 & 0.1 & 0.1 \\
-% Context length & 8192 & 8192 & 4096$\to$32K & 8192 \\
-上下文长度 & 8192 & 8192 & 4096$\to$32K & 8192 \\
+% Tokens & 15.6T & 15T & 18T & n/r \\
+Token 数 & 15.6T & 15T & 18T & n/r \\
+% Batch size (tokens) & 4M$\to$16M & n/r & n/r & n/r \\
+批大小（Token） & 4M$\to$16M & n/r & n/r & n/r \\
+% Peak LR & $8\text{e-}5$ & $3\text{e-}4$ & n/r & n/r \\
+峰值学习率 & $8\text{e-}5$ & $3\text{e-}4$ & n/r & n/r \\
+% Schedule & Cosine & Cosine & n/r & n/r \\
+调度策略 & Cosine & Cosine & n/r & n/r \\
+% Weight decay & n/r & n/r & n/r & n/r \\
+权重衰减 & n/r & n/r & n/r & n/r \\
+% Context length & 4096$\to$8192 & 8192 & 4096$\to$32K & 8192 \\
+上下文长度 & 4096$\to$8192 & 8192 & 4096$\to$32K & 8192 \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -2458,8 +2469,8 @@ Token 数 & 15T & 15T & 18T & 8T \\
 % \begin{warningbox}[Pretraining Pitfalls]
 \begin{warningbox}[预训练陷阱]
 \begin{itemize}
-  % \item \textbf{Loss spikes}: Sudden loss increases from bad data batches or numerical instability. Llama-3 reports rolling back to checkpoints and skipping offending batches.
-  \item \textbf{损失尖峰}：由坏数据批次或数值不稳定引发的损失突增。Llama-3 报告通过回滚检查点并跳过问题批次来处理。
+  % \item \textbf{Loss spikes}: Sudden loss increases from bad data batches or numerical instability. PaLM's authors report restarting from an earlier checkpoint and skipping the offending batches~\cite{chowdhery2022palm}, whereas Llama-3 reports only a few spikes and no need for such interventions~\cite{grattafiori2024llama3}.
+  \item \textbf{损失尖峰}：由坏数据批次或数值不稳定引发的损失突增。PaLM 的作者报告从较早的检查点重启并跳过问题批次~\cite{chowdhery2022palm}，而 Llama-3 报告只有少数尖峰，无需此类干预~\cite{grattafiori2024llama3}。
   % \item \textbf{Memorization}: Model regurgitates training data verbatim. Fix: deduplicate aggressively; monitor extraction attacks.
   \item \textbf{记忆化}：模型逐字复述训练数据。修复：激进去重；监控抽取攻击。
   % \item \textbf{Context length}: Training on short sequences then deploying at long context fails. Use continued pretraining on long documents + RoPE scaling.
@@ -2475,12 +2486,12 @@ Token 数 & 15T & 15T & 18T & 8T \\
 在原始预训练与后训练之间，一个新的流水线阶段已经浮现。\emph{中期训练（Mid-training）}（有时也叫“继续预训练（continued pretraining）”或“退火（annealing）”）在高质量精选数据上提高 STEM、数学与代码的权重，同时把上下文长度扩展到 128K--256K token。它的目的不是传授新知识，而是\emph{让模型为 RL 做好准备}：植入验证、回溯、子目标分解这些认知行为，供之后的强化学习放大。
 
 \begin{warningbox}[中期训练决定 RL 就绪度]
-% OctoThinker~\cite{octothinker2025} demonstrated that mid-training composition determines whether a base model responds to RL at all. The same GRPO recipe produced strong reasoning improvements on Qwen (which has reasoning-dense mid-training) but failed entirely on Llama (which lacks it). The difference was not model size or architecture---it was whether the base model already exhibited self-correction behaviors that RL could reinforce.
-OctoThinker~\cite{octothinker2025} 证明：中期训练的数据构成决定了 base 模型是否会对 RL 产生响应。同一套 GRPO 配方在 Qwen（其中期训练富含推理内容）上带来了显著的推理提升，在 Llama（缺少此类内容）上却完全失败。差异不在模型大小或架构——而在于 base 模型是否已经展现出 RL 可以强化的自我纠正行为。
+% OctoThinker~\cite{octothinker2025} found that the same RL recipe behaves very differently across model families of similar size: Qwen base models improve steadily, while Llama base models tend to stall or drift toward degenerate, overly long outputs. Mid-training Llama on high-quality math web data, then on question-answer and long chain-of-thought data, with a constant learning rate followed by a decay phase, largely closes this gap. The mid-training mix, rather than model size, decided how far RL could take the base model.
+OctoThinker~\cite{octothinker2025} 发现，同一套 RL 配方在规模相近的不同模型家族上表现差异很大：Qwen base 模型稳步提升，而 Llama base 模型往往停滞，或漂移向退化、过度冗长的输出。先用高质量数学网页数据、再用问答与长思维链数据对 Llama 做中期训练，并采用恒定学习率随后进入衰减阶段，可大幅弥合这一差距。决定 RL 能将 base 模型推进多远的，是中期训练的数据配方，而非模型规模。
 \end{warningbox}
 
-% Typical mid-training uses 100B--500B tokens of curated high-quality data with a cosine-decayed learning rate. Llama~3's ``annealing tail,'' MiMo's 3-stage mixture (ramping math+code to 70\%), and MAI-Thinking-1's explicit STEM up-weight are all instances of this pattern.
-典型的中期训练使用 100B--500B token 的精选高质量数据，搭配余弦衰减的学习率。Llama~3 的“退火尾巴（annealing tail）”、MiMo 的三阶段混合（把数学+代码提高到 70\%），以及 MAI-Thinking-1 对 STEM 的显式加权，都是这一模式的实例。
+% Mid-training budgets range from tens to hundreds of billions of curated high-quality tokens and usually end with a learning-rate decay; OctoThinker, for example, trains on 200B tokens at a constant rate and then 20B more while decaying it. Llama~3's ``annealing tail''~\cite{grattafiori2024llama3}, MiMo's 3-stage mixture (ramping math+code to 70\%)~\cite{xiaomi2025mimo}, and MAI-Thinking-1's explicit STEM up-weight~\cite{microsoft2026maithinking} are all instances of this pattern.
+中期训练的预算从数百亿到数千亿条精选高质量 token 不等，并且通常以学习率衰减收尾；例如，OctoThinker 先以恒定学习率训练 200B token，再以衰减学习率多训练 20B。Llama~3 的“退火尾巴”~\cite{grattafiori2024llama3}、MiMo 的三阶段混合（把数学与代码提升到 70\%）~\cite{xiaomi2025mimo}，以及 MAI-Thinking-1 对 STEM 的显式加权~\cite{microsoft2026maithinking}，都是这一模式的实例。
 
 \section{监督微调（Supervised Fine-Tuning，SFT）}
 \label{sec:sft}
@@ -2524,11 +2535,11 @@ from trl import SFTTrainer, SFTConfig
 
 sft_config = SFTConfig(
     output_dir="./sft_output",
-    max_seq_length=4096,
+    max_length=4096,
     packing=True,              # 将多个短样例打包进完整序列
     learning_rate=2e-5,
     lr_scheduler_type="cosine",
-    warmup_ratio=0.1,
+    warmup_steps=0.1,          # 小于 1 的浮点数按总步数比例读取
     weight_decay=0.01,
     max_grad_norm=1.0,
     num_train_epochs=3,
@@ -2583,8 +2594,8 @@ LinkedIn 开源的一组 \textbf{Triton 融合内核}，在训练时替换标准
   \item 针对每种架构（Llama、Mistral、Qwen、Gemma）的智能 RoPE 与 Attention 内核融合。
 \end{itemize}
 
-% \textbf{Result}: 2--5$\times$ faster than vanilla HuggingFace + PEFT, with 60--70\% less VRAM. Particularly impactful for single-GPU and consumer-hardware workflows.
-\textbf{效果}：比原版 HuggingFace + PEFT 快 2--5$\times$，显存占用降低 60--70\%。对单 GPU 与消费级硬件工作流尤为重要。
+% \textbf{Result}: about 2$\times$ faster than vanilla HuggingFace + PEFT, with up to 70\% less VRAM. Particularly impactful for single-GPU and consumer-hardware workflows.
+\textbf{效果}：比原版 HuggingFace + PEFT 快约 2$\times$，显存占用最多降低 70\%。对单 GPU 与消费级硬件工作流尤其有帮助。
 
 % \paragraph{torchtune~\cite{torchtune2024}.}
 \paragraph{torchtune~\cite{torchtune2024}。}
@@ -2635,8 +2646,8 @@ Meta 的原生 PyTorch 微调库（2025 年开发逐步收尾），其设计围�
 \midrule
 % Packing & Concatenate multiple short examples into one sequence (separated by EOS). Avoids padding waste. \\
 打包（Packing） & 将多个短样例拼接为一个序列（用 EOS 分隔）。避免填充浪费。 \\
-% NEFTune~\cite{jain2024neftune} & Add uniform noise to embeddings ($\alpha=5$). Improves MT-Bench by 5--15\% at zero cost. \\
-NEFTune~\cite{jain2024neftune} & 在 Embedding 上添加均匀噪声（$\alpha=5$）。零代价提升 MT-Bench 5--15\%。 \\
+% NEFTune~\cite{jain2024neftune} & Add uniform noise to embeddings ($\alpha=5$). On AlpacaEval~\cite{li2023alpacaeval}, it lifts LLaMA-2-7B tuned on Alpaca from a 29.8\% to a 64.7\% win rate, at almost no extra cost. \\
+NEFTune~\cite{jain2024neftune} & 在 Embedding 上添加均匀噪声（$\alpha=5$）。在 AlpacaEval~\cite{li2023alpacaeval} 上，它把在 Alpaca 上微调的 LLaMA-2-7B 的胜率从 29.8\% 提升到 64.7\%，且几乎没有额外成本。 \\
 % Chat template & Always use the model's native template. Mismatched templates degrade quality. \\
 对话模板 & 始终使用模型原生模板。模板不匹配会降低质量。 \\
 % Epochs & 2--3 for large datasets; up to 5 for small ($<$10K) curated sets. Over-training causes format memorization. \\
@@ -2673,8 +2684,8 @@ W' = W + \frac{\alpha}{r} \cdot BA, \quad B \in \mathbb{R}^{d \times r}, \; A \i
   \item $W$ 被\textbf{冻结}（无梯度，无优化器状态）
   % \item Only $B$ and $A$ are trained: $2 \times d \times r$ parameters instead of $d^2$
   \item 只训练 $B$ 和 $A$：$2 \times d \times r$ 参数而非 $d^2$
-  % \item At rank $r=16$, $d=4096$: LoRA adds $2 \times 4096 \times 16 = 131K$ params per layer vs.~$16.8M$ for full matrix
-  \item 在秩 $r=16$、$d=4096$ 时：LoRA 每层新增 $2 \times 4096 \times 16 = 131K$ 参数，而完整矩阵为 $16.8M$
+  % \item At rank $r=16$, $d=4096$: LoRA adds $2 \times 4096 \times 16 = 131K$ params per adapted weight matrix vs.~$16.8M$ for full matrix
+  \item 在秩 $r=16$、$d=4096$ 时：LoRA 每个被适配的权重矩阵新增 $2 \times 4096 \times 16 = 131K$ 参数，而完整矩阵为 $16.8M$
   % \item $\alpha/r$ scaling controls the magnitude of the update
   \item $\alpha/r$ 缩放因子控制更新的幅度
 \end{itemize}
@@ -2706,14 +2717,14 @@ W' = W + \frac{\alpha}{r} \cdot BA
 \]
 
 \begin{itemize}
-  % \item \textbf{Fix $\alpha$, sweep $r$}: The effective update magnitude stays $\sim\alpha$ regardless of rank. You can try $r \in \{8, 16, 32, 64\}$ without re-tuning LR.
-  \item \textbf{固定 $\alpha$，扫描 $r$}：有效更新幅度无论秩为何都保持在 $\sim\alpha$ 附近。可以尝试 $r \in \{8, 16, 32, 64\}$ 而无需重新调学习率。
+  % \item \textbf{Fix $\alpha$, sweep $r$}: The intent is that the update magnitude stays roughly fixed as rank changes, so you can try $r \in \{8, 16, 32, 64\}$ without re-tuning LR (but see the rsLoRA caveat below).
+  \item \textbf{固定 $\alpha$，扫描 $r$}：其意图是让更新幅度随秩变化时大致保持固定，因此你可以尝试 $r \in \{8, 16, 32, 64\}$ 而无需重新调学习率（但请注意下面的 rsLoRA 说明）。
   % \item \textbf{Common practice}: Set $\alpha = r$ (so $\alpha/r = 1$) or $\alpha = 2r$ (so $\alpha/r = 2$). This is a convenient default where the scaling factor is a small integer.
   \item \textbf{常见做法}：设 $\alpha = r$（即 $\alpha/r = 1$）或 $\alpha = 2r$（即 $\alpha/r = 2$）。这是缩放因子为小整数的便捷默认。
   % \item \textbf{Why not just tune LR?} You could, but $\alpha/r$ provides a \emph{rank-independent} knob. Teams can share LR recipes across experiments with different ranks.
   \item \textbf{为什么不直接调 LR？} 可以，但 $\alpha/r$ 提供了一个\emph{与秩无关}的旋钮。团队可以在不同秩的实验间共享 LR 配方。
-  % \item \textbf{rsLoRA insight}~\cite{kalajdzievski2023rslora}: At high ranks ($r \geq 64$), empirical evidence shows $\alpha/\sqrt{r}$ is more stable than $\alpha/r$, because the variance of $BA$ scales with $\sqrt{r}$, not $r$.
-  \item \textbf{rsLoRA 洞察}~\cite{kalajdzievski2023rslora}：在高秩（$r \geq 64$）下，经验证据表明 $\alpha/\sqrt{r}$ 比 $\alpha/r$ 更稳定，因为 $BA$ 的方差按 $\sqrt{r}$ 而非 $r$ 缩放。
+  % \item \textbf{rsLoRA insight}~\cite{kalajdzievski2023rslora}: dividing by $r$ over-damps the update as rank grows, so high-rank adapters learn slowly and gain little. Scaling by $\alpha/\sqrt{r}$ keeps learning stable at every rank; the authors support this with a proof and with experiments.
+  \item \textbf{rsLoRA 洞察}~\cite{kalajdzievski2023rslora}：除以 $r$ 会随着秩增大而过度抑制更新，使高秩适配器学得慢且收益甚微。改用 $\alpha/\sqrt{r}$ 缩放可在各秩下保持学习稳定；作者以证明和实验支持这一点。
 \end{itemize}
 \end{intuitionbox}
 
@@ -2774,20 +2785,20 @@ W' = W + \frac{\alpha}{r} \cdot BA
 \toprule
 \textbf{方法} & \textbf{关键创新} & \textbf{适用场景} \\
 \midrule
-% \textbf{QLoRA}~\cite{dettmers2023qlora} & 4-bit quantized base + LoRA in BF16. NF4 data type + double quantization. & Fine-tune 70B on single 48GB GPU. \\
-\textbf{QLoRA}~\cite{dettmers2023qlora} & 4-bit 量化基座 + BF16 的 LoRA。NF4 数据类型 + 双重量化。 & 在单张 48GB GPU 上微调 70B。 \\
+% \textbf{QLoRA}~\cite{dettmers2023qlora} & 4-bit quantized base + LoRA in BF16. NF4 data type + double quantization. & Fine-tune 65B on single 48GB GPU. \\
+\textbf{QLoRA}~\cite{dettmers2023qlora} & 4-bit 量化基座 + BF16 的 LoRA。NF4 数据类型 + 双重量化。 & 在单张 48GB GPU 上微调 65B。 \\
 % \textbf{DoRA}~\cite{liu2024dora} & Decomposes $W$ into magnitude and direction; LoRA updates direction only. & Better generalization for reasoning. \\
 \textbf{DoRA}~\cite{liu2024dora} & 将 $W$ 分解为幅度与方向；LoRA 只更新方向。 & 推理任务的泛化更好。 \\
-% \textbf{LoRA+}~\cite{hayou2024loraplus} & Different LRs for $A$/$B$ ($\eta_B = \lambda \eta_A$, $\lambda \approx 16$). & Free 2\% gain; no extra cost. \\
-\textbf{LoRA+}~\cite{hayou2024loraplus} & 为 $A$/$B$ 使用不同的 LR。 & 免费的 2\% 提升；无额外成本。 \\
+% \textbf{LoRA+}~\cite{hayou2024loraplus} & Different LRs for $A$/$B$ ($\eta_B = \lambda \eta_A$, $\lambda \approx 16$). & 1--2\% better and up to about 2$\times$ faster; no extra cost. \\
+\textbf{LoRA+}~\cite{hayou2024loraplus} & 为 $A$/$B$ 使用不同的学习率（$\eta_B = \lambda \eta_A$，$\lambda \approx 16$）。 & 质量提高 1--2\%，速度最高提升约 2$\times$；无额外成本。 \\
 % \textbf{AdaLoRA}~\cite{zhang2023adalora} & Dynamic rank budget across layers (SVD-based importance). & Very tight compute budget. \\
 \textbf{AdaLoRA}~\cite{zhang2023adalora} & 跨层动态秩预算（基于 SVD 的重要性）。 & 算力预算非常紧张时。 \\
 % \textbf{rsLoRA}~\cite{kalajdzievski2023rslora} & Scales by $\alpha/\sqrt{r}$ instead of $\alpha/r$. Stable at high ranks. & When using $r \geq 64$. \\
 \textbf{rsLoRA}~\cite{kalajdzievski2023rslora} & 用 $\alpha/\sqrt{r}$ 而非 $\alpha/r$ 缩放。在高秩下稳定。 & 使用 $r \geq 64$ 时。 \\
 % \textbf{VeRA}~\cite{kopiczko2024vera} & Shared frozen random $A, B$; trains diagonal scaling only. & Extreme param efficiency. \\
 \textbf{VeRA}~\cite{kopiczko2024vera} & 共享冻结的随机 $A, B$；只训练对角缩放。 & 极致的参数效率。 \\
-% \textbf{LoRA-FA} & Freezes $A$ after init; only trains $B$. Halves LoRA memory. & Memory-constrained scenarios. \\
-\textbf{LoRA-FA} & 初始化后冻结 $A$；只训练 $B$。将 LoRA 内存减半。 & 内存受限场景。 \\
+% \textbf{LoRA-FA}~\cite{zhang2023lorafa} & Freezes $A$ after init; only trains $B$. Cuts activation memory, since the full-rank inputs to $A$ need not be stored. & Memory-constrained scenarios. \\
+\textbf{LoRA-FA}~\cite{zhang2023lorafa} & 初始化后冻结 $A$；只训练 $B$。由于无需存储 $A$ 的满秩输入，它削减了激活显存。 & 内存受限场景。 \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -2799,21 +2810,21 @@ W' = W + \frac{\alpha}{r} \cdot BA
 \paragraph{DoRA——权重分解低秩适配（Weight-Decomposed Low-Rank Adaptation，DoRA）。}
 \label{dora-weight-decomposed-low-rank-adaptation.}
 
-% DoRA~\cite{liu2024dora} observes that full fine-tuning tends to change the \emph{direction} of weight vectors more than their magnitude. Standard LoRA conflates both. DoRA decomposes each weight column into magnitude $m = \|W\|_\text{col}$ and direction $\hat{V} = W / \|W\|_\text{col}$, then applies LoRA only to the direction:
-DoRA~\cite{liu2024dora}观察到，全量微调倾向于改变权重向量的\emph{方向}多于幅度。标准 LoRA 把二者混在一起。DoRA 将每个权重列分解为幅度 $m = \|W\|_\text{col}$ 和方向 $\hat{V} = W / \|W\|_\text{col}$，然后只对方向应用 LoRA：
+% DoRA~\cite{liu2024dora} tracks how magnitude and direction change during training and finds different patterns: under full fine-tuning the two changes are negatively correlated, while under LoRA they rise together. Standard LoRA conflates both. DoRA decomposes each weight column into magnitude $m = \|W\|_\text{col}$ and direction $\hat{V} = W / \|W\|_\text{col}$, then applies LoRA only to the direction:
+DoRA~\cite{liu2024dora} 追踪训练期间幅度与方向如何变化，并发现不同模式：在全量微调下，两种变化呈负相关，而在 LoRA 下它们一同上升。标准 LoRA 把二者混为一谈。DoRA 将每个权重列分解为幅度 $m = \|W\|_\text{col}$ 与方向 $\hat{V} = W / \|W\|_\text{col}$，然后只对方向应用 LoRA：
 \[
 W' = m \odot \hat{V}', \quad \hat{V}' = \frac{W + BA}{\|W + BA\|_\text{col}}
 \]
-% Magnitude $m$ is a separate learnable vector (one scalar per column). This consistently outperforms LoRA by 1--3\% on reasoning and instruction-following benchmarks with no additional inference cost (merged at deployment).
-幅度 $m$ 是单独的可学习向量（每列一个标量）。它在推理与指令遵循基准上始终比 LoRA 高 1--3\%，且无额外推理成本（部署时合并）。
+% Magnitude $m$ is a separate learnable vector (one scalar per column). This consistently outperforms LoRA (about 1 to 4.4 points of average accuracy on commonsense reasoning across LLaMA-family models, plus gains on instruction tuning) with no additional inference cost (merged at deployment).
+幅度 $m$ 是单独的可学习向量（每列一个标量）。在 LLaMA 系列模型的常识推理上，它比 LoRA 稳定高出约 1 到 4.4 个平均准确率点，并在指令微调上也有增益，且不增加推理成本（部署时合并）。
 
 \newpage
 % \paragraph{LoRA+ -- Asymmetric Learning Rates.}
 \paragraph{LoRA+——非对称学习率。}
 \label{lora-asymmetric-learning-rates.}
 
-% Hayou et al.~\cite{hayou2024loraplus} show that matrices $A$ and $B$ in LoRA have different optimal learning rates. Since $B$ is initialized to zero, it starts in a very different regime than $A$ (initialized from $\mathcal{N}(0, \sigma^2)$). Setting $\eta_B \approx 16 \times \eta_A$ improves convergence speed and final quality by $\sim$2\% --- a free gain requiring only a one-line config change:
-Hayou 等~\cite{hayou2024loraplus}表明，LoRA 中的矩阵 $A$ 和 $B$ 拥有不同的最优学习率。由于 $B$ 初始化为零，它与从 $\mathcal{N}(0, \sigma^2)$ 初始化的 $A$ 处于截然不同的状态。设置 $\eta_B \approx 16 \times \eta_A$ 可提升收敛速度并将最终质量提高约 2\%——一个仅需一行配置改动的免费收益：
+% Hayou et al.~\cite{hayou2024loraplus} show that matrices $A$ and $B$ in LoRA have different optimal learning rates. Their analysis of wide models shows that a single shared learning rate is inefficient once width is large, because $A$ and $B$ need to move at different speeds. Setting $\eta_B \approx 16 \times \eta_A$ improves final quality by 1--2\% and speeds up fine-tuning by up to about 2$\times$ --- a free gain requiring only a one-line config change:
+Hayou 等人~\cite{hayou2024loraplus} 表明，LoRA 中的矩阵 $A$ 和 $B$ 具有不同的最优学习率。他们对宽模型的分析显示，一旦宽度很大，单一共享学习率就变得低效，因为 $A$ 与 $B$ 需要以不同速度移动。设置 $\eta_B \approx 16 \times \eta_A$ 可将最终质量提高 1--2\%，并把微调速度提升最多约 2$\times$——只需一行配置改动即可获得的免费收益：
 
 \begin{lstlisting}[style=pythonstyle]
 # PEFT 中的 LoRA+：为每个矩阵设置不同的学习率
@@ -2829,13 +2840,13 @@ optimizer_grouped_parameters = [
 \paragraph{VeRA——基于向量的随机矩阵适配（Vector-based Random Matrix Adaptation，VeRA）。}
 \label{vera-vector-based-random-matrix-adaptation.}
 
-% VeRA~\cite{kopiczko2024vera} takes parameter efficiency to the extreme: instead of learning $A$ and $B$, it \emph{freezes} them as shared random matrices across all layers and only trains two diagonal scaling vectors $d_b \in \mathbb{R}^r$ and $d_a \in \mathbb{R}^d$:
-VeRA~\cite{kopiczko2024vera}把参数效率推向极致：它不学习 $A$ 和 $B$，而是将它们\emph{冻结}为所有层之间共享的随机矩阵，仅训练两个对角缩放向量 $d_b \in \mathbb{R}^r$ 和 $d_a \in \mathbb{R}^d$：
+% VeRA~\cite{kopiczko2024vera} takes parameter efficiency to the extreme: instead of learning $A$ and $B$, it \emph{freezes} them as shared random matrices across all layers and only trains two scaling vectors $d \in \mathbb{R}^r$ and $b \in \mathbb{R}^{d}$:
+VeRA~\cite{kopiczko2024vera} 把参数效率推向极致：它不学习 $A$ 与 $B$，而是将它们\emph{冻结}为所有层共享的随机矩阵，只训练两个缩放向量 $d \in \mathbb{R}^r$ 和 $b \in \mathbb{R}^{d}$：
 \[
-\Delta W = B \cdot \text{diag}(d_b) \cdot A \cdot \text{diag}(d_a)
+\Delta W = \Lambda_b B \Lambda_d A, \quad \Lambda_b = \text{diag}(b), \; \Lambda_d = \text{diag}(d)
 \]
-% This reduces trainable parameters by $\sim$10$\times$ vs.~LoRA (only $r + d$ params per layer) while achieving 90--95\% of LoRA quality. Best for scenarios where you need hundreds of task-specific adapters with minimal storage.
-这相比 LoRA 将可训练参数减少约 10$\times$（每层只有 $r + d$ 个参数），同时达到 LoRA 90--95\% 的质量。最适合需要数百个任务专用适配器、且存储极小化的场景。
+% This reduces trainable parameters by an order of magnitude or more vs.~LoRA (only $r + d$ params per layer) while the authors report quality close to LoRA's on their benchmarks. Best for scenarios where you need hundreds of task-specific adapters with minimal storage.
+与 LoRA 相比，这将可训练参数减少一个数量级甚至更多（每层仅有 $r + d$ 个参数），而作者报告在其基准上质量接近 LoRA。它最适合需要数百个任务专用适配器、同时要求极低存储的场景。
 
 % \begin{examplebox}[QLoRA Memory Savings]
 % \textbf{70B model full fine-tune}: 140 GB (weights) + 280 GB (optimizer) + 140 GB (gradients) = 560 GB (7$\times$ A100-80GB).
@@ -2848,14 +2859,14 @@ VeRA~\cite{kopiczko2024vera}把参数效率推向极致：它不学习 $A$ 和 $
 \begin{itemize}
   % \item Base model in NF4: $70\text{B} \times 0.5 = 35$ GB
   \item NF4 格式的基座模型：$70\text{B} \times 0.5 = 35$ GB
-  % \item LoRA adapters in BF16: $\sim$160 MB
-  \item BF16 格式的 LoRA 适配器：$\sim$160 MB
-  % \item Optimizer states (only for adapters): $\sim$320 MB
-  \item 优化器状态（仅适配器）：$\sim$320 MB
+  % \item LoRA adapters in BF16: $\sim$0.4 GB (about 207M parameters)
+  \item BF16 格式的 LoRA 适配器：$\sim$0.4 GB（约 2.07 亿参数）
+  % \item Optimizer states (only for adapters): $\sim$1.7 GB (two FP32 Adam moments)
+  \item 优化器状态（仅适配器）：$\sim$1.7 GB（两个 FP32 Adam 矩）
   % \item Activations (gradient checkpointing): $\sim$8 GB
   \item 激活值（梯度检查点）：$\sim$8 GB
-  % \item \textbf{Total: $\sim$44 GB} --- fits in a single 48GB GPU!
-  \item \textbf{总计：$\sim$44 GB}——可装入单张 48GB GPU！
+  % \item \textbf{Total: $\sim$45 GB} --- fits in a single 48GB GPU!
+  \item \textbf{总计：$\sim$45 GB}——可装入单张 48GB GPU！
 \end{itemize}
 \end{examplebox}
 
@@ -2887,7 +2898,7 @@ lora_config = LoraConfig(
 model = prepare_model_for_kbit_training(model)  # 为 QLoRA 做准备
 model = get_peft_model(model, lora_config)       # 添加 LoRA 适配器
 model.print_trainable_parameters()
-# 输出：trainable params: 83,886,080 || all params: 70,553,706,496 || 0.12%
+# 输出：trainable params: 207,093,760 || all params: 70,760,800,256 || trainable%: 0.2927
 \end{lstlisting}
 
 \subsection{其他 PEFT 方法}
@@ -2912,11 +2923,12 @@ LoRA 主导了现代实践，但并非唯一的参数高效方法。为完整起
 \textbf{前缀微调}~\cite{li2021prefix} & 在每层 K/V 前拼接可学习的「虚拟 Token」 & 不修改权重；对生成任务有效；占用上下文长度 & 小众 \\
 % \textbf{Prompt Tuning}~\cite{lester2021prompt} & Learnable soft prompt embeddings prepended to input & Extremely few params ($<$0.01\%); weaker than LoRA for complex tasks & Niche \\
 \textbf{提示微调}~\cite{lester2021prompt} & 在输入前拼接可学习的软提示 Embedding & 参数极少（$<$0.01\%）；复杂任务上弱于 LoRA & 小众 \\
-% \textbf{IA3}~\cite{liu2022ia3} & Learned vectors that rescale keys, values, and FFN activations & Even fewer params than LoRA; mergeable; limited capacity & Deprecated \\
-\textbf{IA3}~\cite{liu2022ia3} & 用学到的向量对 K、V 和 FFN 激活进行重缩放 & 参数比 LoRA 更少；可合并；容量有限 & 已弃用 \\
+% \textbf{IA3}~\cite{liu2022ia3} & Learned vectors that rescale keys, values, and FFN activations & Even fewer params than LoRA; mergeable; limited capacity & Niche \\
+\textbf{IA3}~\cite{liu2022ia3} & 用学到的向量对 K、V 和 FFN 激活进行重缩放 & 参数比 LoRA 更少；可合并；容量有限 & 小众 \\
 % \textbf{BitFit}~\cite{zaken2022bitfit} & Train only bias terms & Near-zero params; surprisingly effective for simple tasks; limited expressiveness & Historical \\
 \textbf{BitFit}~\cite{zaken2022bitfit} & 只训练偏置项 & 参数接近于零；在简单任务上意外有效；表达力有限 & 历史方法 \\
-\bottomrule
+% \textbf{Deletion Tuning}~\cite{lu2026deletion} & Learn a binary mask that zeroes selected frozen weights; no new values are written & 1-bit-per-weight adapter (a few MB); very little forgetting; one trainable logit per masked weight during training & Emerging \\
+\textbf{删除微调（Deletion Tuning）}~\cite{lu2026deletion} & 学习二值掩码，将选定的冻结权重置零；不写入任何新值 & 每权重 1-bit 的适配器（仅几 MB）；遗忘极少；训练时每个被掩码权重对应一个可训练 logit & 新兴 \\
 \end{tabularx}
 \end{table}
 
@@ -2949,8 +2961,8 @@ LoRA 成为标准是因为它独特地兼具：(1)~\textbf{零推理开销}—�
 \section{专家混合模型（Mixture of Experts，MoE）}
 \label{mixture-of-experts-moe}
 
-% Mixture of Experts models~\cite{shazeer2017outrageously, jiang2024mixtral} scale model capacity without proportionally scaling compute cost by activating only a subset of parameters for each token.
-专家混合模型~\cite{shazeer2017outrageously, jiang2024mixtral} 通过对每个 Token 只激活参数的一个子集，从而在不按比例增加计算成本的情况下扩展模型容量。
+% Mixture of Experts models~\cite{shazeer2017outrageously,jiang2024mixtral} scale model capacity without proportionally scaling compute cost by activating only a subset of parameters for each token.
+专家混合模型~\cite{shazeer2017outrageously, jiang2024mixtral} 对每个 token 只激活一部分参数，从而扩展模型容量，而不必按比例增加计算成本。
 
 \subsection{架构}
 \label{architecture}
@@ -3079,10 +3091,12 @@ MoE 的核心挑战在于 \textbf{top-$k$ 选择是不可微的}——你无法�
 
 \begin{keybox}[实际中使用的是哪种方法？]
 \begin{itemize}
-  % \item \textbf{Sparsely-Gated MoE~\cite{shazeer2017outrageously}, Mixtral~\cite{jiang2024mixtral}, DeepSeek-V2~\cite{deepseekv2}}: Use Noisy Top-K with Gaussian noise. Simple, effective, well-proven at scale.
-  \item \textbf{Sparsely-Gated MoE~\cite{shazeer2017outrageously}、Mixtral~\cite{jiang2024mixtral}、DeepSeek-V2~\cite{deepseekv2}}：使用带高斯噪声的噪声 Top-K。简单、有效，在大规模上得到了充分验证。
-  % \item \textbf{Switch Transformer~\cite{fedus2022switch}}: Simplified to Top-1 with no noise (relies on load-balancing loss alone).
-  \item \textbf{Switch Transformer~\cite{fedus2022switch}}：简化为不带噪声的 Top-1（仅依赖负载均衡损失）。
+  % \item \textbf{Sparsely-Gated MoE~\cite{shazeer2017outrageously}}: Uses Noisy Top-K with Gaussian noise. Simple, effective.
+  \item \textbf{Sparsely-Gated MoE~\cite{shazeer2017outrageously}}：使用带高斯噪声的噪声 Top-K。简单、有效。
+  % \item \textbf{Mixtral~\cite{jiang2024mixtral}, DeepSeek-V2~\cite{deepseekv2}}: Plain top-$K$ selection over the router scores with no added noise; balance comes from auxiliary losses (plus device-limited routing in DeepSeek-V2).
+  \item \textbf{Mixtral~\cite{jiang2024mixtral}、DeepSeek-V2~\cite{deepseekv2}}：直接按路由分数做普通 top-$K$ 选择，不添加噪声；均衡来自辅助损失（DeepSeek-V2 另加设备受限路由）。
+  % \item \textbf{Switch Transformer~\cite{fedus2022switch}}: Simplified to Top-1 routing with an auxiliary load-balancing loss, plus multiplicative jitter noise on the router input during training to help exploration.
+  \item \textbf{Switch Transformer~\cite{fedus2022switch}}：简化为 Top-1 路由并辅以负载均衡损失，训练时还对路由器输入施加乘性抖动噪声以帮助探索。
   % \item \textbf{Research / smaller-scale MoE}: Some use Gumbel-Softmax for fully differentiable routing, especially when learning the routing itself is the research objective.
   \item \textbf{研究型 / 小规模 MoE}：一些工作使用 Gumbel-Softmax 实现完全可微的路由，尤其是当学习路由本身就是研究目标时。
   % \item \textbf{Key insight}: Both approaches solve the same problem (making discrete selection trainable) via noise injection. Gaussian noise is simpler; Gumbel noise has stronger theoretical guarantees for categorical sampling.
@@ -3091,8 +3105,8 @@ MoE 的核心挑战在于 \textbf{top-$k$ 选择是不可微的}——你无法�
 
 % \paragraph{Auxiliary-Loss-Free Load Balancing.}
 \paragraph{无辅助损失负载均衡。}
-% The standard approach adds a balance penalty to the training loss, but DeepSeek~\cite{wang2024auxfree} demonstrated that this fights the routing signal: the loss pushes toward uniform utilization while the router tries to specialize. Their solution moves balancing entirely out of the gradient into a per-expert routing \emph{bias} updated based on observed utilization---achieving both better quality \emph{and} more expert specialization. A subsequent insight from Qwen revealed that the \emph{aggregation scope} matters more than the mechanism: computing balance statistics per micro-batch (the common default) silently destroys specialization because micro-batches are too homogeneous. Aggregating over the full global batch---as MAI-Thinking-1 confirms---restores the diversity signal that experts need to differentiate.
-标准做法是在训练损失上加一个均衡惩罚项，但 DeepSeek~\cite{wang2024auxfree} 证明这会与路由信号相互对抗：损失把利用率推向均匀，而路由器想要专业化。他们的解决方案把均衡完全移出梯度，改为一个基于观测利用率更新的逐专家路由\emph{偏置（bias）}——同时实现了更好的质量\emph{和}更高的专家专业化。Qwen 的后续洞见进一步揭示：\emph{聚合范围}比机制本身更重要——按微批次（常见默认）计算均衡统计会悄无声息地摧毁专业化，因为微批次过于同质。像 MAI-Thinking-1 所证实的那样，在整个全局批次上聚合，才能恢复专家分化所需的多样性信号。
+% The standard approach adds a balance penalty to the training loss, but DeepSeek~\cite{wang2024auxfree} demonstrated that this fights the routing signal: the loss pushes toward uniform utilization while the router tries to specialize. Their solution moves balancing entirely out of the gradient into a per-expert routing \emph{bias} updated based on observed utilization---achieving both better quality \emph{and} more expert specialization. A subsequent insight from Qwen~\cite{qiu2025demons} revealed that the \emph{aggregation scope} matters more than the mechanism: computing balance statistics per micro-batch (the common default) silently destroys specialization because micro-batches are too homogeneous. Aggregating over the full global batch---as MAI-Thinking-1~\cite{microsoft2026maithinking} confirms---restores the diversity signal that experts need to differentiate.
+标准做法是在训练损失上加一个均衡惩罚项，但 DeepSeek~\cite{wang2024auxfree} 证明这会与路由信号相互对抗：损失把利用率推向均匀，而路由器想要专业化。他们的解决方案把均衡完全移出梯度，改为一个基于观测利用率更新的逐专家路由\emph{偏置（bias）}——同时实现了更好的质量\emph{和}更高的专家专业化。Qwen 的后续洞见~\cite{qiu2025demons} 进一步揭示：\emph{聚合范围}比机制本身更重要——按微批次（常见默认）计算均衡统计会悄无声息地摧毁专业化，因为微批次过于同质。正如 MAI-Thinking-1~\cite{microsoft2026maithinking} 所证实的那样，在整个全局批次上聚合，才能恢复专家分化所需的多样性信号。
 \end{keybox}
 
 \subsection{值得关注的 MoE 模型}
@@ -3102,11 +3116,11 @@ MoE 的核心挑战在于 \textbf{top-$k$ 选择是不可微的}——你无法�
 \toprule
 \textbf{模型} & \textbf{总参数量} & \textbf{激活参数量} & \textbf{专家} & \textbf{创新点} \\
 \midrule
-Switch Transformer~\cite{fedus2022switch} & 1.6T & 100B & 128, Top-1 & 首个大规模 MoE；简化的路由 \\
+Switch Transformer~\cite{fedus2022switch} & 1.6T & 未报告 & 2048，Top-1 & 万亿参数稀疏模型；简化路由 \\
 Mixtral 8x7B~\cite{jiang2024mixtral} & 47B & 13B & 8, Top-2 & 开放权重；质量媲美 Llama-2 70B \\
-DeepSeek-V2~\cite{deepseekv2} & 236B & 21B & 160, Top-6 & 带共享 + 路由专家的 DeepSeekMoE \\
-Qwen-MoE~\cite{qwen2024qwen25} & 14.3B & 2.7B & 60, Top-4 & 为提升效率而设计的细粒度专家 \\
-DBRX~\cite{databricks2024dbrx} & 132B & 36B & 16, Top-4 & 每块 4 个专家的细粒度结构 \\
+DeepSeek-V2~\cite{deepseekv2} & 236B & 21B & 160 路由 + 2 共享，Top-6 & 带共享与路由专家的 DeepSeekMoE \\
+Qwen1.5-MoE-A2.7B~\cite{qwen2024qwen15moe} & 14.3B & 2.7B & 60 路由（Top-4）+ 4 共享 & 为效率而设计的细粒度专家 \\
+DBRX~\cite{databricks2024dbrx} & 132B & 36B & 16，Top-4 & 细粒度：每个 token 激活 16 个专家中的 4 个 \\
 \bottomrule
 \end{tabularx}
 
@@ -3214,7 +3228,7 @@ Top-$p$ / Min-$p$ & 自适应阈值允许模型在不确定时进行更广的采
 \section{文本生成：解码方法}
 \label{text-generation-decoding-methods}
 
-% A trained language model outputs a probability distribution over the vocabulary at each step: $P(x_t | x_{<t})$. The \textbf{decoding strategy} determines how we select the next token from this distribution. This choice profoundly affects output quality, diversity, and coherence.
+% At every step, a trained language model assigns a probability to each token in its vocabulary, $P(x_t | x_{<t})$. The \textbf{decoding strategy} determines how we select the next token from this distribution. This choice profoundly affects output quality, diversity, and coherence.
 一个训练好的语言模型在每一步都会输出一个在词表上的概率分布：$P(x_t | x_{<t})$。\textbf{解码策略} 决定了我们如何从该分布中选择下一个 Token。这个选择深刻地影响输出质量、多样性和连贯性。
 
 \subsection{贪心解码（Greedy Decoding）}
@@ -3238,8 +3252,8 @@ x_t = \arg\max_{v \in \mathcal{V}} P(v | x_{<t})
 \subsection{束搜索（Beam Search）}
 \label{beam-search}
 
-% Maintain $B$ (beam width) partial hypotheses in parallel, expanding each by the top-$k$ tokens and keeping the $B$ highest-scoring complete sequences:
-并行维护 $B$ 个（束宽）部分假设，每一步用 top-$k$ 个 Token 扩展每个假设，并保留得分最高的 $B$ 个完整序列：
+% Maintain $B$ (beam width) partial hypotheses in parallel, expanding each by the top-$k$ tokens and keeping the $B$ highest-scoring partial sequences at each step:
+并行维护 $B$ 条（束宽）部分假设，每一步用 top-$k$ 个 token 扩展每条假设，并保留得分最高的 $B$ 条部分序列：
 \[
 \text{score}(y_{1:t}) = \sum_{i=1}^{t} \log P(y_i | y_{<i})
 \]
@@ -3260,9 +3274,32 @@ x_t = \arg\max_{v \in \mathcal{V}} P(v | x_{<t})
 
 \begin{figure}[ht!]
 \centering
-\includegraphics[width=0.7\textwidth]{figures/fig_013_fig13.png}
-% \caption{Beam search with $B=2$. At each step, only the 2 highest-scoring partial sequences survive (blue). Lower-scoring alternatives are pruned (gray).}
-\caption{束宽为 $B=2$ 的束搜索。在每一步，只有得分最高的 2 个部分序列会被保留（蓝色）。得分较低的候选会被剪枝（灰色）。}
+\begin{tikzpicture}[
+  bnode/.style={draw=blue!70!black, fill=blue!8, rounded corners=2pt, minimum width=1.5cm, minimum height=0.6cm, font=\small},
+  pnode/.style={draw=gray!60, fill=gray!8, text=gray, rounded corners=2pt, minimum width=1.5cm, minimum height=0.6cm, font=\small},
+  lp/.style={font=\scriptsize\itshape, fill=white, inner sep=1pt},
+  >={Stealth[length=2mm]}]
+\node[bnode] (the) at (0,0) {The};
+\node[bnode] (cat) at (-2.6,-1.6) {cat};
+\node[bnode] (dog) at (2.6,-1.6) {dog};
+\node[bnode] (cs) at (-3.9,-3.4) {sat};
+\node[pnode] (cb) at (-1.3,-3.4) {barked};
+\node[bnode] (dr) at (1.3,-3.4) {ran};
+\node[pnode] (ds) at (3.9,-3.4) {sat};
+\draw[->] (the) -- node[lp] {$-0.5$} (cat);
+\draw[->] (the) -- node[lp] {$-1.2$} (dog);
+\draw[->] (cat) -- node[lp] {$-0.3$} (cs);
+\draw[->, gray] (cat) -- node[lp] {$-1.8$} (cb);
+\draw[->] (dog) -- node[lp] {$-0.6$} (dr);
+\draw[->, gray] (dog) -- node[lp] {$-1.5$} (ds);
+\node[font=\scriptsize, blue!70!black, below=1pt of cs] {$-0.8$};
+\node[font=\scriptsize, gray, below=1pt of cb] {$-2.3$};
+\node[font=\scriptsize, blue!70!black, below=1pt of dr] {$-1.8$};
+\node[font=\scriptsize, gray, below=1pt of ds] {$-2.7$};
+\node[font=\scriptsize, anchor=west, align=left] at (5.0,-0.6) {$B=2$：保留得分最高的 2\\条部分序列\\[2pt]{\color{blue!70!black}蓝 = 保留}\\{\color{gray}灰 = 剪枝}};
+\end{tikzpicture}
+% \caption{Beam search with $B=2$. At each step, only the 2 highest-scoring partial sequences survive (blue). Lower-scoring alternatives are pruned (gray). Edge labels are token log-probabilities; the numbers under the leaves are sequence scores. Both first-step tokens survive, and at step 2 ``The dog ran'' ($-1.8$) beats ``The cat barked'' ($-2.3$), so a beam can survive even when it does not descend from the best first token.}
+\caption{束搜索（$B=2$）。每一步只保留得分最高的 2 条部分序列（蓝色），得分较低的候选被剪枝（灰色）。边上的标签是 token 的对数概率；叶节点下方的数字是序列得分。第一步的两个 token 都被保留，到第二步时，“The dog ran”（$-1.8$）胜过“The cat barked”（$-2.3$），因此一条束即使并非源自第一步最优的 token 也可能存活。}
 \end{figure}
 
 \subsection{多样化束搜索（Diverse Beam Search）}
@@ -3328,9 +3365,45 @@ P'(v | x_{<t}) = \begin{cases}
 
 \begin{figure}[ht!]
 \centering
-\includegraphics[width=0.85\textwidth]{figures/fig_014_fig14.png}
-% \caption{Top-$p$ (nucleus) sampling: tokens are sorted by probability and included until cumulative mass reaches $p=0.9$. The nucleus (dark blue) adapts its size to the distribution shape --- here 5 tokens suffice.}
-\caption{Top-$p$（核）采样：Token 按概率排序并依次加入，直到累计质量达到 $p=0.9$。核（深蓝）会根据分布形状自适应其大小——这里 5 个 Token 就足够了。}
+\begin{tikzpicture}[x=1.05cm,y=9cm]
+\draw[->] (-0.2,0) -- (10.4,0);
+\draw[->] (-0.2,0) -- (-0.2,0.42) node[above, font=\small] {概率};
+\foreach \v in {0,0.1,0.2,0.3,0.4} \draw (-0.25,\v) -- (-0.15,\v) node[left=3pt, font=\scriptsize] {\v};
+\filldraw[draw=blue!70!black, fill=blue!55] (0.10,0) rectangle (0.90,0.35);
+\node[font=\scriptsize, anchor=north] at (0.5,0) {mat};
+\node[font=\tiny, anchor=south] at (0.5,0.35) {0.35};
+\filldraw[draw=blue!70!black, fill=blue!55] (1.10,0) rectangle (1.90,0.22);
+\node[font=\scriptsize, anchor=north] at (1.5,0) {floor};
+\node[font=\tiny, anchor=south] at (1.5,0.22) {0.57};
+\filldraw[draw=blue!70!black, fill=blue!55] (2.10,0) rectangle (2.90,0.15);
+\node[font=\scriptsize, anchor=north] at (2.5,0) {couch};
+\node[font=\tiny, anchor=south] at (2.5,0.15) {0.72};
+\filldraw[draw=blue!70!black, fill=blue!55] (3.10,0) rectangle (3.90,0.10);
+\node[font=\scriptsize, anchor=north] at (3.5,0) {bed};
+\node[font=\tiny, anchor=south] at (3.5,0.10) {0.82};
+\filldraw[draw=blue!70!black, fill=blue!55] (4.10,0) rectangle (4.90,0.07);
+\node[font=\scriptsize, anchor=north] at (4.5,0) {rug};
+\node[font=\tiny, anchor=south] at (4.5,0.07) {0.89};
+\filldraw[draw=blue!70!black, fill=blue!55] (5.10,0) rectangle (5.90,0.04);
+\node[font=\scriptsize, anchor=north] at (5.5,0) {table};
+\node[font=\tiny, anchor=south] at (5.5,0.04) {0.93};
+\filldraw[draw=blue!40, fill=blue!12] (6.10,0) rectangle (6.90,0.03);
+\node[font=\scriptsize, anchor=north] at (6.5,0) {chair};
+\node[font=\tiny, anchor=south] at (6.5,0.03) {0.96};
+\filldraw[draw=blue!40, fill=blue!12] (7.10,0) rectangle (7.90,0.02);
+\node[font=\scriptsize, anchor=north] at (7.5,0) {roof};
+\node[font=\tiny, anchor=south] at (7.5,0.02) {0.98};
+\filldraw[draw=blue!40, fill=blue!12] (8.10,0) rectangle (8.90,0.01);
+\node[font=\scriptsize, anchor=north] at (8.5,0) {car};
+\node[font=\tiny, anchor=south] at (8.5,0.01) {0.99};
+\filldraw[draw=blue!40, fill=blue!12] (9.10,0) rectangle (9.90,0.01);
+\node[font=\scriptsize, anchor=north] at (9.5,0) {moon};
+\node[font=\tiny, anchor=south] at (9.5,0.01) {1.00};
+\draw[black, dashed, thick] (6,0) -- (6,0.30) node[above, font=\scriptsize, align=center] {累计 $0.93 \geq 0.9$};
+\node[font=\scriptsize, anchor=west, align=left] at (6.6,0.22) {{\color{blue!70!black}深色 = 核（$p=0.9$，6 个 token）}\\{\color{blue!50}浅色 = 排除}\\柱上数字：累计概率质量};
+\end{tikzpicture}
+% \caption{Top-$p$ (nucleus) sampling: tokens are sorted by probability and included until cumulative mass reaches $p=0.9$. The nucleus (dark blue) adapts its size to the distribution shape: here the first five tokens reach only 0.89, so the sixth (``table'') is needed and the nucleus holds 6 of the 10 tokens.}
+\caption{Top-$p$（核）采样：token 按概率从高到低排序并依次纳入，直到累计质量达到 $p=0.9$。核（深蓝）会根据分布形状调整大小：这里前五个 token 的累计质量仅为 0.89，因此还需要第六个（“table”），核包含 10 个 token 中的 6 个。}
 \end{figure}
 
 \begin{intuitionbox}[Top-$k$ 与 Top-$p$]
@@ -3422,8 +3495,8 @@ z_v' = \begin{cases}
     z_v \cdot \theta & \text{if } v \in \text{generated tokens and } z_v < 0
   \end{cases}
 \]
-% where $\theta > 1$ is the penalty factor (typically 1.1--1.3). In both cases, the effect is to push the logit toward zero---reducing the probability of previously generated tokens. Frequency and presence penalties are simpler additive variants used by OpenAI APIs:
-其中 $\theta > 1$ 是惩罚因子（通常为 1.1--1.3）。在两种情况下，其效果都是把 logit 推向零——从而降低先前生成 Token 的概率。频率惩罚和出现惩罚是 OpenAI API 使用的更简单的加性变体：
+% where $\theta > 1$ is the penalty factor (typically 1.1--1.3). In both cases, the effect is to lower the logit (a positive logit shrinks toward zero, a negative one moves further below zero), reducing the probability of previously generated tokens. Frequency and presence penalties are simpler additive variants used by OpenAI APIs:
+其中 $\theta > 1$ 是惩罚因子（通常为 1.1--1.3）。在两种情况下，其效果都是降低该 logit（正 logit 向零收缩，负 logit 则进一步低于零），从而降低先前已生成 token 的概率。频率惩罚和出现惩罚是 OpenAI API 使用的更简单的加性变体：
 \[
 z_v' = z_v - \alpha \cdot \text{count}(v) - \beta \cdot \mathbf{1}[v \in \text{generated}]
 \]
@@ -3508,14 +3581,14 @@ P'(v | x_{<t}) = \begin{cases}
 \label{key-libraries.}
 
 \begin{itemize}
-  % \item \textbf{Outlines}~\cite{willard2023outlines}: Compiles JSON schemas and regexes into interleaved FSM-guided generation. Supports any model with a logits interface.
-  \item \textbf{Outlines}~\cite{willard2023outlines}：将 JSON 模式和正则表达式编译为交织的、由 FSM 引导的生成。支持任何提供 logits 接口的模型。
-  % \item \textbf{lm-format-enforcer}\footnote{\url{https://github.com/noamgat/lm-format-enforcer}}: Similar FSM approach with a focus on integration with serving frameworks (vLLM, TGI).
-  \item \textbf{lm-format-enforcer}\footnote{\url{https://github.com/noamgat/lm-format-enforcer}}：类似的 FSM 方法，重点放在与服务框架（vLLM、TGI）的集成上。
+  % \item \textbf{Outlines}~\cite{willard2023outlines}: Compiles JSON schemas and regexes into a finite-state machine and precomputes an index of the vocabulary tokens allowed in each state. Supports any model with a logits interface.
+  \item \textbf{Outlines}~\cite{willard2023outlines}：将 JSON 模式与正则表达式编译为有限状态机，并预先计算每个状态所允许的词表 token 索引。支持任何具有 logits 接口的模型。
+  % \item \textbf{lm-format-enforcer}\footnote{\url{https://github.com/noamgat/lm-format-enforcer}}: Similar token-masking approach, built on a character-level parser walked together with a prefix tree of the tokenizer vocabulary, with a focus on integration with serving frameworks (vLLM, TensorRT-LLM).
+  \item \textbf{lm-format-enforcer}\footnote{\url{https://github.com/noamgat/lm-format-enforcer}}：类似的 token 掩码方法，建立在字符级解析器之上，并与分词器词表的前缀树一同遍历，重点是与服务框架（vLLM、TensorRT-LLM）集成。
   % \item \textbf{Guidance}\footnote{\url{https://github.com/guidance-ai/guidance}} (Microsoft): Interleaves constrained generation with control flow (loops, conditions), enabling complex structured outputs beyond flat schemas.
   \item \textbf{Guidance}\footnote{\url{https://github.com/guidance-ai/guidance}}（Microsoft）：将受限生成与控制流（循环、条件）交织在一起，可实现超越扁平模式的复杂结构化输出。
-  % \item \textbf{XGrammar}~\cite{dong2024xgrammar}: Pushdown-automaton-based engine supporting full context-free grammars (not just regular languages), used in MLC-LLM and vLLM for grammar-mode decoding.
-  \item \textbf{XGrammar}~\cite{dong2024xgrammar}：基于下推自动机的引擎，支持完整的上下文无关文法（不仅限于正则语言），被 MLC-LLM 和 vLLM 用于语法模式的解码。
+  % \item \textbf{XGrammar}~\cite{dong2024xgrammar}: Pushdown-automaton-based engine supporting full context-free grammars (not just regular languages), used in vLLM, SGLang and MLC-LLM for grammar-mode decoding.
+  \item \textbf{XGrammar}~\cite{dong2024xgrammar}：基于下推自动机的引擎，支持完整的上下文无关文法（不仅限于正则语言），被 vLLM、SGLang 与 MLC-LLM 用于语法模式的解码。
 \end{itemize}
 
 \paragraph{权衡。}
@@ -3556,8 +3629,8 @@ P'(v | x_{<t}) = \begin{cases}
 \begin{itemize}
   % \item \textbf{Implicit Bayesian inference}: The model has seen millions of tasks during pretraining. The prompt examples \emph{locate} the relevant task in the model's learned distribution~\cite{xie2022explanation}.
   \item \textbf{隐式贝叶斯推断}：模型在预训练时见过数百万种任务。Prompt 示例在模型学到的分布中\emph{定位}到相关任务~\cite{xie2022explanation}。
-  % \item \textbf{Induction heads}: Specific attention heads learn to copy patterns (``A is to B as C is to ''), enabling in-context generalization~\cite{olsson2022context}.
-  \item \textbf{归纳头（Induction heads）}：特定的 attention 头学会复制模式（``A 之于 B，如 C 之于 ''），从而实现上下文泛化~\cite{olsson2022context}。
+  % \item \textbf{Induction heads}: Specific attention heads learn to complete repeated patterns (having seen token A followed by B, they predict B when A appears again), enabling in-context generalization~\cite{olsson2022context}.
+  \item \textbf{归纳头（Induction heads）}：特定的注意力头学会补全重复模式（见过 token A 后跟 B，当 A 再次出现时便预测 B），从而实现上下文泛化~\cite{olsson2022context}。
   % \item \textbf{Task vectors}: ICL creates implicit task representations in the residual stream that steer generation toward the demonstrated format and content~\cite{todd2024function}.
   \item \textbf{任务向量（Task vectors）}：ICL 在残差流中创建隐式的任务表示，引导生成朝向所演示的格式与内容~\cite{todd2024function}。
 \end{itemize}
@@ -3567,8 +3640,8 @@ P'(v | x_{<t}) = \begin{cases}
 \paragraph{扩展行为。}
 \label{scaling-behaviour.}
 
-% ICL emerges primarily in models above $\sim$1B parameters and improves log-linearly with model scale~\cite{brown2020language}. Smaller models can memorize examples but struggle to generalize to novel inputs within the same context window.
-ICL 主要在参数量约 1B 以上的模型中涌现，并随模型规模呈对数线性提升~\cite{brown2020language}。较小的模型可以记住示例，但难以在同一上下文窗口内泛化到新的输入。
+% ICL grows markedly stronger with model size: across the GPT-3 family (125M to 175B parameters), the benefit of in-context examples increases with scale, with few-shot accuracy climbing faster than zero-shot accuracy as models grow~\cite{brown2020language}. Smaller models can memorize examples but struggle to generalize to novel inputs within the same context window.
+ICL 的能力随模型规模显著增强：在 GPT-3 家族（1.25 亿到 1750 亿参数）中，上下文示例带来的收益随规模增长，且随着模型变大，few-shot 准确率的上升快于 zero-shot~\cite{brown2020language}。较小的模型可以记住示例，却难以在同一上下文窗口内泛化到新的输入。
 
 % \subsection{Zero-Shot Prompting}
 \subsection{零样本提示（Zero-Shot Prompting）}
@@ -3637,8 +3710,8 @@ Entities:
 \begin{enumerate}
   % \item \textbf{Diversity}: Cover the range of expected inputs (different lengths, edge cases, categories).
   \item \textbf{多样性}：覆盖预期输入的范围（不同长度、边界情况、类别）。
-  % \item \textbf{Ordering}: Place harder or more representative examples last (recency bias)~\cite{lu2022fantastically}.
-  \item \textbf{顺序}：将较难或更具代表性的示例放在最后（近因偏差，recency bias）~\cite{lu2022fantastically}。
+  % \item \textbf{Ordering}: The order of the same examples can swing accuracy from near state of the art to near chance~\cite{lu2022fantastically}; models also tend to favour labels seen in the last examples (recency bias)~\cite{zhao2021calibrate}, so try a few orders and keep the final examples representative.
+  \item \textbf{顺序}：相同示例的不同排列可使准确率从接近最先进水平大幅波动到接近随机~\cite{lu2022fantastically}；模型还倾向于偏爱最后几个示例中出现的标签（近因偏差）~\cite{zhao2021calibrate}，因此可以尝试几种顺序，并让最后几个示例具有代表性。
   % \item \textbf{Label balance}: If classifying, include examples from all classes to avoid majority-class bias.
   \item \textbf{标签平衡}：分类任务中要包含所有类别的示例，以避免多数类偏差。
   % \item \textbf{Format consistency}: Every example must follow the \emph{exact} same structure. The model mimics the pattern.
@@ -3651,8 +3724,8 @@ Entities:
 \paragraph{需要多少个示例？}
 \label{how-many-shots}
 
-% Performance typically improves from 0 to 4--8 examples, then plateaus. Beyond $\sim$20 examples, gains are marginal and you risk filling the context window. Min et al.~\cite{min2022rethinking} showed that the \emph{format} and \emph{label space} of examples matter more than label correctness---even random labels help (though correct labels help more).
-性能通常会从 0 个示例提升到 4--8 个示例，然后趋于平稳。超过约 20 个示例后收益微乎其微，反而有占满上下文窗口的风险。Min 等人~\cite{min2022rethinking} 表明，示例的\emph{格式}与\emph{标签空间}比标签正确性更重要——即使随机标签也有帮助（不过正确标签帮助更大）。
+% Performance typically improves from 0 to 4--8 examples, then plateaus; Min et al.\ see little further gain once eight or more examples are given~\cite{min2022rethinking}. Beyond $\sim$20 examples, gains are marginal and you risk filling the context window. Min et al.~\cite{min2022rethinking} showed that the \emph{format} and \emph{label space} of examples matter more than label correctness---even random labels help (though correct labels help more).
+性能通常从 0 个示例提升到 4--8 个示例，然后趋于平稳；Min 等人发现，一旦给出八个或更多示例，进一步收益就很小~\cite{min2022rethinking}。超过约 20 个示例后收益微乎其微，反而有占满上下文窗口的风险。Min 等人~\cite{min2022rethinking} 表明，示例的\emph{格式}与\emph{标签空间}比标签正确性更重要——即使随机标签也有帮助（不过正确标签帮助更大）。
 
 % \subsection{Instruction-Following Prompts}
 \subsection{指令跟随类 Prompt}
@@ -3699,8 +3772,8 @@ Abstract: [...]
 \paragraph{System Prompt 与 User Prompt 的对比。}
 \label{system-prompts-vs.-user-prompts.}
 
-% Modern chat APIs separate the \emph{system} prompt (persistent instructions, role definition) from the \emph{user} message (per-turn input). System prompts are processed with higher attention priority in most models and provide a natural place for role definitions, constraints, and output format specifications~\cite{openai2023gpt4}.
-现代聊天 API 将 \emph{System Prompt}（持久指令、角色定义）与\emph{用户}消息（每轮输入）分离。多数模型对 System Prompt 赋予更高的 attention 优先级，是放置角色定义、约束和输出格式说明的天然位置~\cite{openai2023gpt4}。
+% Modern chat APIs separate the \emph{system} prompt (persistent instructions, role definition) from the \emph{user} message (per-turn input). System messages are intended to set the model's overall behaviour~\cite{openai2023gpt4}, and many chat models are trained to give them precedence over conflicting user instructions; they provide a natural place for role definitions, constraints, and output format specifications.
+现代聊天 API 将 \emph{System Prompt}（持久指令、角色定义）与\emph{用户}消息（每轮输入）分离。System 消息旨在设定模型的整体行为~\cite{openai2023gpt4}，许多聊天模型被训练为在发生冲突时优先遵循它而非用户指令；它们为角色定义、约束与输出格式规范提供了天然的放置位置。
 
 % \subsection{Structured Output Prompts (JSON/XML)}
 \subsection{结构化输出 Prompt（JSON/XML）}
@@ -3743,7 +3816,7 @@ Email: [...]
 
 \begin{warningbox}[Prompt 中的 JSON —— 常见陷阱]
 \begin{itemize}
-  % \item Models may add markdown fences (\texttt{‘‘‘json ... ‘‘‘}) --- instruct explicitly to output raw JSON.
+  % \item Models may add markdown fences (\texttt{\textasciigrave\textasciigrave\textasciigrave json ... \textasciigrave\textasciigrave\textasciigrave}) --- instruct explicitly to output raw JSON.
   \item 模型可能加上 markdown 代码围栏（\texttt{‘‘‘json ... ‘‘‘}）——需明确要求输出原始 JSON。
   % \item Nested objects and arrays increase hallucination risk --- flatten schemas where possible.
   \item 嵌套对象和数组会增加幻觉风险——尽量将 schema 扁平化。
@@ -3806,8 +3879,8 @@ in the JSON schema provided.
 \subsection{思维链（Chain-of-Thought，CoT）Prompting}
 \label{chain-of-thought-cot-prompting}
 
-% Chain-of-thought prompting~\cite{wei2022chain} asks the model to produce intermediate reasoning steps before giving a final answer. This simple technique dramatically improves performance on tasks requiring multi-step reasoning: arithmetic, logic, commonsense inference, and code generation.
-思维链 Prompting~\cite{wei2022chain} 要求模型在给出最终答案之前先生成中间推理步骤。这一简单技术在需要多步推理的任务上（算术、逻辑、常识推断与代码生成）能带来显著的性能提升。
+% Chain-of-thought prompting~\cite{wei2022chain} asks the model to produce intermediate reasoning steps before giving a final answer. This simple technique dramatically improves performance on tasks requiring multi-step reasoning: arithmetic, commonsense, and symbolic reasoning.
+思维链 Prompting~\cite{wei2022chain} 要求模型在给出最终答案前先生成中间推理步骤。这一简单技术在需要多步推理的任务——算术、常识与符号推理——上显著提升性能。
 
 % \paragraph{Why CoT works:}
 \paragraph{CoT 为何奏效：}
@@ -3941,19 +4014,19 @@ Revision: Rewrite the response addressing the critique.
 \label{attentive-reasoning-queries-arq.}
 
 % ARQ~\cite{yang2025arq} addresses a fundamental weakness of standard prompting: as context length grows, models increasingly ``lose'' critical information in the middle of the prompt (the \emph{lost-in-the-middle} effect). ARQ mitigates this by decomposing a complex query into multiple focused sub-queries, each designed to direct the model's attention to a specific part of the context:
-ARQ~\cite{yang2025arq} 解决了标准 Prompting 的一个根本弱点：随着上下文变长，模型越来越容易 ``丢失'' Prompt 中段的关键信息（即 \emph{lost-in-the-middle} 效应）。ARQ 通过将复杂查询分解为若干聚焦的子查询来缓解这一问题，每个子查询都旨在将模型的 attention 引向上下文的特定部分：
+ARQ~\cite{yang2025arq} 针对一种随 Prompt 长度与会话深度增长而加剧的失效：模型会偏离位于上下文较远处的指令（\emph{lost-in-the-middle} 效应~\cite{liu2024lost}）。Karov 等人让模型在回答前先填写一个预定义的 JSON schema。每个键都是系统设计者编写的针对性问题（例如，这里适用哪条指南，或者它是否已被应用），模型对这些问题的回答就位于其最终回复之前：
 
 \begin{enumerate}
-  % \item \textbf{Query decomposition}: Break the user question into atomic sub-questions that each target a narrow aspect.
-  \item \textbf{查询分解}：将用户问题拆解为原子级的子问题，每个聚焦一个狭窄方面。
-  % \item \textbf{Attentive retrieval}: For each sub-query, retrieve or highlight only the relevant context slice---forcing the model to attend to it.
-  \item \textbf{专注检索}：对每个子查询，仅检索或高亮与之相关的上下文片段——迫使模型聚焦于它。
-  % \item \textbf{Aggregation}: Combine sub-answers into a coherent final response.
-  \item \textbf{聚合}：将子答案合并为连贯的最终回答。
+  % \item \textbf{Query design}: For each component of the agent, write leading questions aimed at its known failure modes and key decisions.
+  \item \textbf{查询设计}：针对 Agent 的每个组件，围绕其已知失效模式与关键决策编写引导性问题。
+  % \item \textbf{Reinstatement and intermediate reasoning}: Answering the queries makes the model restate the relevant instructions and context near the end of its context window, where recall is strongest, and work through the decision one step at a time.
+  \item \textbf{重述与中间推理}：回答这些查询使模型在其上下文窗口接近末尾、召回最强的位置重述相关指令与上下文，并逐步完成决策。
+  % \item \textbf{Response generation}: The final answer is produced after the queries and read from a designated field of the same structured output.
+  \item \textbf{回复生成}：最终答案在查询之后产生，并从同一结构化输出的指定字段中读取。
 \end{enumerate}
 
-% This is particularly effective for long-document QA, multi-hop reasoning over large retrieval sets, and agentic tasks where the context window contains many tool outputs. ARQ can be seen as a structured form of chain-of-thought that explicitly manages \emph{where} the model looks, not just \emph{how} it reasons.
-这在长文档问答、对大规模检索集合的多跳推理以及上下文窗口中包含大量工具输出的智能体任务中尤为有效。ARQ 可被视为一种结构化的思维链，它显式地管理模型\emph{看哪里}，而不仅仅是\emph{怎么推理}。
+% Inside Parlant, the authors' framework for customer-facing agents, ARQ reached a 90.2\% success rate on 87 test scenarios, ahead of free-form chain-of-thought (86.1\%) and direct answers (81.5\%). ARQ can be seen as a structured form of chain-of-thought that explicitly manages \emph{where} the model looks, not just \emph{how} it reasons.
+在 Parlant——作者面向客户服务 Agent 的框架——中，ARQ 在 87 个测试场景上达到 90.2\% 的成功率，高于自由形式的思维链（86.1\%）与直接回答（81.5\%）。ARQ 可被视为一种结构化的思维链，它显式管理模型\emph{看哪里}，而不仅仅是\emph{怎么推理}。
 
 % \subsection{Best Practices: Crafting Effective Prompts}
 \subsection{最佳实践：打造高效 Prompt}
@@ -3970,12 +4043,12 @@ ARQ~\cite{yang2025arq} 解决了标准 Prompting 的一个根本弱点：随着�
   \item \textbf{展示而非陈述}：一个好示例胜过 100 字的说明。拿不准时就加一个少样本示例。
   % \item \textbf{Define the output format explicitly}: Specify JSON schema, bullet points, table format, or exact delimiters. Never leave format to interpretation.
   \item \textbf{显式定义输出格式}：指定 JSON schema、要点列表、表格格式或精确分隔符。绝不把格式留给模型自行解读。
-  % \item \textbf{Use delimiters for input data}: Wrap user inputs in clear delimiters (\texttt{"""}, \texttt{<input>...</input>}, \texttt{---}) to separate instructions from data.
-  \item \textbf{为输入数据使用分隔符}：用明确的分隔符（\texttt{"""}、\texttt{<input>...</input>}、\texttt{---}）包裹用户输入，将指令与数据分开。
+  % \item \textbf{Use delimiters for input data}: Wrap user inputs in clear delimiters (\texttt{"""}, \texttt{<input>...</input>}, \texttt{-{}-{}-}) to separate instructions from data.
+  \item \textbf{为输入数据使用分隔符}：用明确的分隔符（\texttt{"""}、\texttt{<input>...</input>}、\texttt{-{}-{}-}）包裹用户输入，将指令与数据分开。
   % \item \textbf{Assign a role}: ``You are a [domain expert] who [specific behaviour]'' primes relevant knowledge and tone.
   \item \textbf{指定角色}：``你是一名 [领域专家]，[具体行为]'' 可以激发相关知识与语气。
   % \item \textbf{Specify what NOT to do}: Negative constraints (``do not explain your reasoning'', ``never output more than 5 items'') are often more effective than positive ones.
-  \item \textbf{指明不要做什么}：负向约束（``不要解释你的推理''、``绝不输出超过 5 项''）通常比正向约束更有效。
+  \item \textbf{指明不要做什么}：负向约束（``不要解释你的推理、``绝不输出超过 5 项）标出硬性边界，但官方提示指南建议为每条负向约束配上模型应改做什么，模型会更可靠地遵循。
   % \item \textbf{Add chain-of-thought for reasoning tasks}: Append ``Think step by step'' or provide worked examples for math, logic, or multi-hop questions.
   \item \textbf{为推理任务加入思维链}：对数学、逻辑或多跳问题，追加 ``Think step by step'' 或提供解题示例。
   % \item \textbf{Control temperature appropriately}: Use $T \approx 0$ for factual/deterministic tasks; $T \approx 0.7$--$1.0$ for creative/diverse outputs.
@@ -4058,9 +4131,9 @@ x_q = \text{round}\!\left(\frac{x - z}{s}\right), \quad x_{\text{dequant}} = s \
 \textbf{方法} & \textbf{位宽} & \textbf{类型} & \textbf{核心思想} \\
 \midrule
 \textbf{GPTQ}~\cite{frantar2023gptq} & 4-bit & PTQ，仅权重 & 基于 optimal brain surgeon 进行逐层量化，最小化 $\|WX - \hat{W}X\|^2$。 \\[4pt]
-\textbf{AWQ}~\cite{lin2024awq} & 4-bit & PTQ，仅权重 & 保护显著权重（与大激活相对应）。1\% 的权重承担 99\% 的重要性。 \\[4pt]
+\textbf{AWQ}~\cite{lin2024awq} & 4-bit & PTQ，仅权重 & 保护显著权重（与大激活相对应的那些）。由激活幅度找出仅 0.1--1\% 的通道是显著的；AWQ 在量化前将它们放大，而不是让它们保持更高精度，因此所有权重仍为 4-bit。 \\[4pt]
 \textbf{GGUF}~\cite{gerganov2023gguf} & 2--8 bit & PTQ，仅权重 & 面向 CPU 优化的格式（llama.cpp）。按 block 量化，支持多种类型。 \\[4pt]
-\textbf{FP8} (E4M3) & 8-bit & 训练 + 推理 & H100 原生支持。相比 BF16 提供 2$\times$ 吞吐。 \\[4pt]
+\textbf{FP8} (E4M3) & 8-bit & 训练 + 推理 & H100 原生支持。峰值 Tensor Core 吞吐量为 BF16 的 2$\times$。 \\[4pt]
 \textbf{SmoothQuant}~\cite{xiao2023smoothquant} & W8A8 & PTQ，权重+激活 & 在量化前将激活离群值平滑迁移到权重。使 INT8 GEMM 可行。 \\[4pt]
 \textbf{QAT}~\cite{liu2023llmqat} & 4-bit & QAT & 使用模拟量化进行训练。质量最高但成本昂贵。 \\[4pt]
 \textbf{AQLM}~\cite{egiazarian2024aqlm} & 2-bit & PTQ，加性码字 & 通过学习到的加性量化码本实现极端压缩。 \\
@@ -4070,10 +4143,10 @@ x_q = \text{round}\!\left(\frac{x - z}{s}\right), \quad x_{\text{dequant}} = s \
 
 \begin{intuitionbox}[何时进行量化]
 \begin{itemize}
-  % \item \textbf{Inference serving}: Always quantize. W4A16 (4-bit weights, BF16 activations) is the sweet spot --- 2$\times$ memory savings, $<$1\% quality loss for 70B+ models.
-  \item \textbf{推理服务}：始终量化。W4A16（4-bit 权重，BF16 激活）是甜点——节省 2$\times$ 内存，对 70B 以上模型质量损失 $<$1\%。
-  % \item \textbf{Training}: FP8 on H100 gives 2$\times$ throughput with minimal quality loss. BF16 is still the default for smaller models.
-  \item \textbf{训练}：H100 上的 FP8 在质量损失极小的情况下提供 2$\times$ 吞吐。BF16 仍是较小模型的默认选项。
+  % \item \textbf{Inference serving}: Always quantize. W4A16 (4-bit weights, BF16 activations) is the sweet spot --- about 4$\times$ smaller weights than BF16, usually with only a small quality loss for 70B+ models.
+  \item \textbf{推理服务}：始终量化。W4A16（4-bit 权重，BF16 激活）是甜点——权重比 BF16 小约 4$\times$，对 70B 以上模型通常只有很小质量损失。
+  % \item \textbf{Training}: FP8 on H100 gives up to 2$\times$ peak math throughput with minimal quality loss. BF16 is still the default for smaller models.
+  \item \textbf{训练}：H100 上的 FP8 在质量损失极小时可提供最高 2$\times$ 的峰值数学吞吐。BF16 仍是较小模型的默认选项。
   % \item \textbf{Edge deployment}: GGUF Q4\_K\_M for local inference on consumer hardware.
   \item \textbf{边缘部署}：在消费级硬件上做本地推理时使用 GGUF Q4\_K\_M。
   % \item \textbf{RLHF}: Quantize the frozen models (reference, reward model) to INT8/FP8. Keep the policy in BF16 for training precision.
@@ -4089,25 +4162,25 @@ x_q = \text{round}\!\left(\frac{x - z}{s}\right), \quad x_{\text{dequant}} = s \
 \paragraph{为何要剪枝？}
 \label{why-prune}
 
-% Modern LLMs contain billions of parameters, yet empirical studies consistently show that a large fraction of these weights contribute minimally to model outputs. Pruning exploits this over-parameterization: by removing redundant weights, we reduce \textbf{memory footprint} (enabling deployment on smaller GPUs or edge devices), \textbf{inference latency} (fewer multiply-accumulate operations per forward pass), and \textbf{serving cost} (higher throughput per dollar). Unlike quantization, which reduces the precision of all weights uniformly, pruning selectively eliminates weights---enabling multiplicative savings when combined with quantization (e.g., a 50\% sparse, 4-bit model uses $4\times$ less memory than the dense BF16 baseline). The challenge is achieving high sparsity without degrading generation quality, which has driven the development of principled one-shot methods that require no retraining.
-现代 LLM 包含数十亿参数，而实证研究一致表明其中相当大一部分权重对模型输出贡献甚微。剪枝正是利用这种过参数化：通过移除冗余权重，可以降低\textbf{内存占用}（使其能部署于较小的 GPU 或边缘设备）、\textbf{推理延迟}（每次前向传递的乘加操作更少），以及\textbf{服务成本}（每美元的吞吐更高）。与对所有权重统一降低精度的量化不同，剪枝有选择地消除权重——与量化结合时能带来乘性的节省（例如 50\% 稀疏、4-bit 的模型相比密集 BF16 基线节省 $4\times$ 内存）。挑战在于既要实现高稀疏度又不损害生成质量，这推动了无需重新训练的一次性（one-shot）原则性方法的发展。
+% Modern LLMs contain billions of parameters, yet empirical studies consistently show that a large fraction of these weights contribute minimally to model outputs. Pruning exploits this over-parameterization: by removing redundant weights, we reduce \textbf{memory footprint} (enabling deployment on smaller GPUs or edge devices), \textbf{inference latency} (fewer multiply-accumulate operations per forward pass), and \textbf{serving cost} (higher throughput per dollar). Unlike quantization, which reduces the precision of all weights uniformly, pruning selectively eliminates weights---enabling multiplicative savings when combined with quantization (e.g., 4-bit weights alone are $4\times$ smaller than BF16, and 50\% sparsity can roughly halve that again, minus the cost of storing sparsity indices). The challenge is achieving high sparsity without degrading generation quality, which has driven the development of principled one-shot methods that require no retraining.
+现代 LLM 包含数十亿参数，而实证研究一致表明其中很大一部分权重对模型输出贡献甚微。剪枝正是利用这种过参数化：通过移除冗余权重，可以降低\textbf{内存占用}（使其能部署于较小的 GPU 或边缘设备）、\textbf{推理延迟}（每次前向传递的乘加操作更少），以及\textbf{服务成本}（每美元的吞吐更高）。与统一降低所有权重精度的量化不同，剪枝有选择地删除权重——与量化结合时可带来乘性节省（例如，仅 4-bit 权重就比 BF16 小 4$\times$，在此基础上 50\% 稀疏度还能大致再减半，但需减去存储稀疏索引的开销）。挑战在于既要实现高稀疏度又不损害生成质量，这推动了无需重新训练的一次性（one-shot）原则性方法的发展。
 
 \begin{keybox}[剪枝方法]
 \begin{itemize}
-  % \item \textbf{Unstructured pruning}: Zero out individual weights below a threshold. High sparsity (50--90\%) possible. Requires sparse GEMM kernels (2:4 on A100/H100).
-  \item \textbf{非结构化剪枝}：将低于阈值的单个权重置零。可实现高稀疏度（50--90\%）。需要稀疏 GEMM 内核（A100/H100 上的 2:4）。
+  % \item \textbf{Unstructured pruning}: Zero out individual weights below a threshold. High sparsity possible; one-shot LLM methods hold quality at about 50--60\%~\cite{frantar2023sparsegpt}. Speedups need sparse kernels, and A100/H100 hardware support covers only the semi-structured 2:4 pattern.
+  \item \textbf{非结构化剪枝}：把低于阈值的单个权重置零。可实现高稀疏度；一次性 LLM 方法在约 50--60\% 稀疏度下仍能保持质量~\cite{frantar2023sparsegpt}。加速需要稀疏内核，而 A100/H100 的硬件支持仅覆盖半结构化的 2:4 模式。
   % \item \textbf{Structured pruning}: Remove entire attention heads, layers, or FFN neurons. Directly reduces FLOPS without specialized kernels.
   \item \textbf{结构化剪枝}：移除整个 attention 头、层或 FFN 神经元。无需专门内核即可直接降低 FLOPS。
   % \item \textbf{SparseGPT}~\cite{frantar2023sparsegpt}: One-shot pruning using approximate inverse Hessian. 50\% unstructured sparsity with minimal quality loss on 175B models.
   \item \textbf{SparseGPT}~\cite{frantar2023sparsegpt}：使用近似逆 Hessian 进行一次性剪枝。在 175B 模型上以极小的质量损失实现 50\% 非结构化稀疏。
-  % \item \textbf{Wanda}~\cite{sun2024wanda}: Prune by $|w| \times \|x\|$ (weight magnitude times input activation norm). No calibration data needed. Competitive with SparseGPT.
-  \item \textbf{Wanda}~\cite{sun2024wanda}：按 $|w| \times \|x\|$（权重幅值乘以输入激活范数）剪枝。无需校准数据，效果可与 SparseGPT 竞争。
+  % \item \textbf{Wanda}~\cite{sun2024wanda}: Prune by $|w| \times \|x\|$ (weight magnitude times input activation norm). Needs only a small calibration set to estimate activation norms, with no retraining or weight update. Competitive with SparseGPT.
+  \item \textbf{Wanda}~\cite{sun2024wanda}：按 $|w| \times \|x\|$（权重幅值乘以输入激活范数）剪枝。只需一个小的校准集来估计激活范数，无需重新训练或更新权重。效果可与 SparseGPT 竞争。
 \end{itemize}
 \end{keybox}
 
 \begin{warningbox}[NVIDIA 2:4 结构化稀疏]
-% A100/H100 Tensor Cores natively support 2:4 sparsity: out of every 4 elements, at most 2 are non-zero. This gives exactly 2$\times$ speedup on supported operations with hardware acceleration. The constraint: you must achieve \emph{exactly} 50\% sparsity in this specific pattern, which limits flexibility compared to arbitrary sparsity.
-A100/H100 Tensor Core 原生支持 2:4 稀疏：每 4 个元素中至多 2 个非零。在硬件加速支持的操作上恰好带来 2$\times$ 加速。其约束是：必须\emph{恰好}在这一特定模式下达到 50\% 稀疏，相比任意稀疏度灵活性较低。
+% A100/H100 Tensor Cores natively support 2:4 sparsity: out of every 4 elements, at most 2 are non-zero. This gives up to 2$\times$ math throughput on supported operations with hardware acceleration; end-to-end gains are usually smaller. The constraint: you must achieve \emph{exactly} 50\% sparsity in this specific pattern, which limits flexibility compared to arbitrary sparsity.
+A100/H100 Tensor Core 原生支持 2:4 稀疏：每 4 个元素中至多 2 个非零。在硬件加速所支持的操作上，这最多可带来 2$\times$ 的数学吞吐量；端到端收益通常更小。其约束是：你必须在这种特定模式下达到\emph{恰好} 50\% 的稀疏度，这限制了相比任意稀疏度的灵活性。
 \end{warningbox}
 
 % \subsection{Knowledge Distillation}
@@ -4207,8 +4280,8 @@ $T^2$ 因子补偿了软化分布造成的梯度幅度下降。典型取值：$T
 \paragraph{自蒸馏。}
 \label{self-distillation.}
 
-% A model distils from a larger version within the same architecture family (e.g.~Llama-3 70B $\to$ 8B) or from its own checkpoints during training.
-模型从同一架构家族中的较大版本（例如 Llama-3 70B $\to$ 8B）或训练过程中的自身 checkpoint 蒸馏。
+% A model distils from a larger version within the same architecture family (e.g.~Meta used logits from Llama~3.1 8B and 70B as token-level targets when pretraining Llama~3.2 1B and 3B~\cite{meta2024llama32}) or from its own checkpoints during training.
+模型从同一架构家族中更大的版本蒸馏（例如 Meta 在预训练 Llama~3.2 1B 与 3B 时，使用 Llama~3.1 8B 与 70B 的 logits 作为 token 级目标~\cite{meta2024llama32}），或在训练期间从自身的检查点蒸馏。
 
 % \textbf{Motivation:} Avoid training a separate teacher; leverage the model's own capacity at different scales.
 \textbf{动机：}避免训练单独的教师；在不同规模上利用模型自身的能力。
@@ -4235,13 +4308,14 @@ $T^2$ 因子补偿了软化分布造成的梯度幅度下降。典型取值：$T
   \item \textbf{逐层提示：}匹配中间表示（attention 图、隐藏状态）能提供额外的学习信号——尤其在学生架构不同的情况下有用。
   % \item \textbf{Data selection:} Distillation data quality matters; curating diverse, hard examples yields better students than random sampling.
   \item \textbf{数据选择：}蒸馏数据质量很重要；精挑多样化的困难样本比随机采样能产出更好的学生。
-  % \item \textbf{Student capacity:} Diminishing returns below $\sim$10\% of teacher parameters; at extreme compression, architecture changes (e.g.~MoE $\to$ dense) may be needed.
-  \item \textbf{学生容量：}当学生参数量低于教师参数量的约 10\% 时，收益递减；在极端压缩下可能需要架构变更（例如 MoE $\to$ dense）。
-  % \item \textbf{Combining with quantization:} Distillation + 4-bit quantization (e.g.~QLoRA-distilled models) achieves near-teacher quality at $20\times$ compression.
-  \item \textbf{与量化结合：}蒸馏 + 4-bit 量化（例如 QLoRA 蒸馏模型）能在 $20\times$ 压缩下达到接近教师的质量。
+  % \item \textbf{Student capacity:} Very small students (in practice, often around a tenth of the teacher's size or less) tend to lose more quality per step of compression; at extreme compression, architecture changes (e.g.~MoE $\to$ dense) may be needed.
+  \item \textbf{学生容量：}非常小的学生（实践中通常约为教师规模的十分之一或更小）在每步压缩中往往损失更多质量；在极端压缩下可能需要改变架构（例如 MoE $\to$ dense）。
+  % \item \textbf{Combining with quantization:} Distillation + 4-bit quantization can give large memory savings while staying close to teacher quality; the exact trade-off depends on the task.
+  \item \textbf{与量化结合：}蒸馏 + 4-bit 量化可在接近教师质量的同时大幅节省显存；具体权衡取决于任务。
 \end{itemize}
 
 \begin{examplebox}[压缩方法对比 —— 70B 模型]
+{示意数字；实际速度与质量取决于硬件、内核和任务。}\par\smallskip
 \noindent\begin{tabularx}{\linewidth}{@{}l Z{0.92} Z{0.92} Z{0.95} Z{1.21}@{}}
 \toprule
 \textbf{方法} & \textbf{大小} & \textbf{速度} & \textbf{质量} & \textbf{使用场景} \\
@@ -4251,7 +4325,7 @@ FP8 (E4M3) & 70 GB & 2$\times$ & 99.5\% & H100 推理 \\
 INT8 (SmoothQuant) & 70 GB & 1.8$\times$ & 99\% & A100 推理 \\
 4-bit (AWQ) & 35 GB & 2.5$\times$ & 97--98\% & 大规模服务 \\
 2-bit (AQLM) & 17.5 GB & 3$\times$ & 90--93\% & 边缘、实验 \\
-Pruned 50\% (2:4) & 70 GB & 1.8$\times$ & 97\% & 结构化加速 \\
+Pruned 50\% (2:4) & $\approx$79 GB & 1.8$\times$ & 97\% & 结构化加速 \\
 Distilled 8B & 16 GB & 10$\times$ & 80--85\% & 移动、边缘 \\
 \bottomrule
 \end{tabularx}
@@ -4283,7 +4357,7 @@ Distilled 8B & 16 GB & 10$\times$ & 80--85\% & 移动、边缘 \\
 % \textbf{Key property}: This acceptance/rejection scheme guarantees the final distribution equals $P_{\text{target}}$ exactly.
 \textbf{关键性质}：这一接受/拒绝方案保证最终分布与 $P_{\text{target}}$ 完全一致。
 
-% \textbf{Speedup}: If acceptance rate is $\alpha$, expected tokens per step = $\frac{1 - \alpha^{k+1}}{1 - \alpha}$. At $\alpha=0.8$, $k=5$: expected 3.4 tokens/step vs.~1 for standard decoding.
+% \textbf{Speedup}: If acceptance rate is $\alpha$, expected tokens per step = $\frac{1 - \alpha^{k+1}}{1 - \alpha}$. At $\alpha=0.8$, $k=5$: expected 3.7 tokens/step vs.~1 for standard decoding.
 % 勘误（英文 v1.4 有误）：α=0.8、k=5 时 (1-0.8^6)/0.2≈3.69，应为约 3.7。
 \textbf{加速比}：若接受率为 $\alpha$，每步期望 token 数 $= \frac{1 - \alpha^{k+1}}{1 - \alpha}$。在 $\alpha=0.8$、$k=5$ 时：每步期望约 3.7 个 token，相较标准解码的 1 个。
 \end{keybox}
@@ -4303,12 +4377,12 @@ Distilled 8B & 16 GB & 10$\times$ & 80--85\% & 移动、边缘 \\
 \textbf{方法} & \textbf{草稿来源} & \textbf{加速比} & \textbf{核心思想} \\
 \midrule
 \textbf{标准方案}~\cite{leviathan2023fast} & 小模型（1--7B） & 2--3$\times$ & 独立的草稿模型生成候选。简单但需要同时加载 2 个模型。 \\
-\textbf{Medusa}~\cite{cai2024medusa} & 并行 LM 头 & 2--3$\times$ & 在目标模型上增加 $k$ 个额外的预测头。每个分别预测 $+1, +2, \ldots, +k$ 位置的 token。 \\
-\textbf{Eagle}~\cite{li2024eagle} & 特征层级 & 2.5--3.5$\times$ & 轻量解码器根据目标模型的隐藏状态生成草稿 token。接受率高于 Medusa。 \\
-\textbf{Eagle-2}~\cite{li2024eagle} & 上下文感知 & 3--4$\times$ & 基于置信度扩展的动态草稿树。当前最先进的接受率。 \\
-\textbf{N-gram Lookup} & N-gram 缓存 & 1.5--2$\times$ & 将 Prompt 的 n-gram 与已生成文本进行匹配。零成本；对重复输出极佳。 \\
-\textbf{Lookahead}~\cite{fu2024lookahead} & Jacobi 迭代 & 2--2.5$\times$ & 并行 Jacobi 解码配合 n-gram 验证。无需草稿模型；使用目标模型自身。 \\
-\textbf{多 token 预测}~\cite{gloeckle2024multi} & 修改架构 & 2--3$\times$ & 训练模型原生地在每步预测多个 token（Meta 在 Llama 中的方案）。 \\
+\textbf{Medusa}~\cite{cai2024medusa} & 并行 LM 头 & 2--3$\times$ & 在目标模型上增加 $k$ 个额外的预测头。每个头预测更靠后的一个位置（$+2, \ldots, +k+1$），而原头预测 $+1$。 \\
+\textbf{Eagle}~\cite{li2024eagle} & 特征层级 & 2.7--3.5$\times$ & 轻量解码器根据目标模型的隐藏状态生成草稿 token。接受率高于 Medusa。 \\
+\textbf{Eagle-2}~\cite{li2024eagle2} & 上下文感知 & 3--4$\times$ & 基于置信度扩展的动态草稿树。最先进的接受率。 \\
+\textbf{N-gram Lookup} & N-gram 缓存 & 1.5--2$\times$ & 将最近的 token 与 Prompt 及已生成输出中较早的 n-gram 匹配，提议其后出现的 token。零成本；非常适合重复性输出。 \\
+\textbf{Lookahead}~\cite{fu2024lookahead} & Jacobi 迭代 & 1.5--1.8$\times$ & 并行 Jacobi 解码配合 n-gram 验证。无需草稿模型；使用目标模型自身。 \\
+\textbf{多 token 预测}~\cite{gloeckle2024multi} & 修改架构 & 2--3$\times$ & 训练模型原生地在每步预测多个 token（Meta FAIR 研究；使用 4-token 头时推理最高快 3$\times$）。 \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -4334,11 +4408,11 @@ Medusa 在 LLM 上额外增加 $k$ 个 ``预测头''（共享同一主干）：
   \item 一种\textbf{树状结构}的验证同时校验多条候选序列
 \end{itemize}
 
-% \textbf{Training}: Fine-tune only the Medusa heads (backbone frozen). Cost: $\sim$1 epoch on representative data.
-\textbf{训练}：只微调 Medusa 头（主干冻结）。成本：在代表性数据上约 1 个 epoch。
+% \textbf{Training}: Fine-tune only the Medusa heads (backbone frozen). Cai et al. train the heads for about two epochs on a chat dataset (ShareGPT); a joint variant (Medusa-2) also fine-tunes the backbone.
+\textbf{训练}：只微调 Medusa 头（主干冻结）。Cai 等人在聊天数据集（ShareGPT）上训练这些头约两个 epoch；联合变体（Medusa-2）还会微调主干。
 
-% \textbf{Advantage}: No separate draft model; heads are tiny (one linear layer each). Memory overhead: $<$1\%.
-\textbf{优势}：无需独立的草稿模型；每个头都很小（一层线性层）。内存开销：$<$1\%。
+% \textbf{Advantage}: No separate draft model; heads are small (one feed-forward layer with a residual connection each), adding little memory.
+\textbf{优势}：无需独立的草稿模型；每个头都很小（各含一层带残差连接的前馈网络），只会增加很少的显存。
 \end{keybox}
 
 % \subsection{Eagle: Feature-Level Drafting}
@@ -4350,16 +4424,16 @@ Medusa 在 LLM 上额外增加 $k$ 个 ``预测头''（共享同一主干）：
 Medusa 的各个头在不同位置独立预测——它们无法以自己先前的预测为条件（$t+2$ 位置的 token 不知道 $t+1$ 预测了什么）。Eagle 通过一个作用在目标模型隐藏状态上的轻量自回归解码器修正了这一点：
 
 \begin{enumerate}
-  % \item Extract hidden states from the target model's last layer
-  \item 从目标模型最后一层提取隐藏状态
+  % \item Extract features from the target model's second-to-top layer (the hidden states just before the LM head)
+  \item 从目标模型的倒数第二层（紧邻 LM 头之前的隐藏状态）提取特征
   % \item Feed into a small (1-layer) decoder that autoregressively generates draft tokens conditioned on previous hidden states
   \item 输入一个小型（1 层）解码器，以先前隐藏状态为条件自回归地生成草稿 token
   % \item This captures inter-token dependencies that Medusa misses
   \item 这捕捉到了 Medusa 所缺失的 token 间依赖
 \end{enumerate}
 
-% Result: Eagle achieves 85--95\% acceptance rate vs.~Medusa's 60--80\%.
-结果：Eagle 实现 85--95\% 的接受率，而 Medusa 为 60--80\%。
+% Result: Li et al. report a draft accuracy of about 0.8 for Eagle vs.~about 0.6 for Medusa~\cite{li2024eagle}.
+结果：Li 等人报告 Eagle 的草稿准确率约为 0.8，而 Medusa 约为 0.6~\cite{li2024eagle}。
 \end{intuitionbox}
 
 % \subsection{N-gram Speculative Decoding}
@@ -4395,17 +4469,19 @@ from vllm import LLM, SamplingParams
 
 # 标准投机解码（独立的草稿模型）
 llm = LLM(
-    model="meta-llama/Llama-3-70B",
+    model="meta-llama/Meta-Llama-3-70B",
     tensor_parallel_size=4,
     speculative_config={
-        "model": "meta-llama/Llama-3-8B",
+        "model": "meta-llama/Meta-Llama-3-8B",
         "num_speculative_tokens": 5,
-    },
+        "num_speculative_tokens": 5,
+        "method": "draft_model",
 )
 
 # N-gram 投机（零成本，无需草稿模型）
 llm = LLM(
-    model="meta-llama/Llama-3-70B",
+    model="meta-llama/Meta-Llama-3-70B",
+    tensor_parallel_size=4,
     speculative_config={
         "method": "ngram",
         "num_speculative_tokens": 5,
@@ -4426,6 +4502,7 @@ llm = LLM(
 )
 
 # MLP 推测器（IBM 风格，轻量预测头）
+# （近期 vLLM 版本已移除；需要使用较旧的 vLLM 版本）
 llm = LLM(
     model="meta-llama/Meta-Llama-3.1-70B-Instruct",
     tensor_parallel_size=4,
@@ -4440,7 +4517,7 @@ llm = LLM(
 \begin{itemize}
   % \item \textbf{High batch sizes}: At batch $\geq 64$, generation is already compute-efficient. Speculation adds overhead (draft generation + verification) that doesn't pay off.
   \item \textbf{高批量}：当 batch $\geq 64$ 时，生成本身已经具有很高的计算效率（算力已被充分利用）。投机解码引入的开销（草稿生成 + 验证）得不偿失。
-  % \item \textbf{Very different distributions}: If draft model is too dissimilar to target, acceptance rate drops below 50\% and speculation is slower than standard decoding.
+  % \item \textbf{Very different distributions}: If draft model is too dissimilar to target, acceptance rate drops (for example below 50\%) and speculation can end up slower than standard decoding.
   \item \textbf{分布差异过大}：若草稿模型与目标模型差异过大，接受率会跌至 50\% 以下，反而比标准解码更慢。
   % \item \textbf{Short outputs}: For $<$20 token outputs, the setup cost of speculation exceeds savings.
   \item \textbf{短输出}：对少于 20 个 token 的输出，投机解码的启动开销超过收益。
@@ -4465,10 +4542,10 @@ LLM 会生成流畅但可能事实错误的文本——这种现象称为\textbf
 \begin{itemize}
   % \item \textbf{Intrinsic}: Contradicts the provided input/context (e.g., summary says the opposite of the source)
   \item \textbf{内在型（Intrinsic）}：与所提供的输入/上下文矛盾（例如摘要与原文相反）
-  % \item \textbf{Extrinsic}: Generates claims that cannot be verified from the input and are factually wrong
-  \item \textbf{外在型（Extrinsic）}：生成无法从输入验证的陈述，且事实上错误
-  % \item \textbf{Faithfulness}: Output diverges from the instruction or specified constraints
-  \item \textbf{忠实性（Faithfulness）}：输出偏离指令或所指定的约束
+  % \item \textbf{Extrinsic}: Generates claims that cannot be verified from the input (they may be true or false)
+  \item \textbf{外在型（Extrinsic）}：生成无法从输入验证的陈述（它们可能为真，也可能为假）
+  % \item \textbf{Instruction inconsistency}: Output diverges from the instruction or specified constraints
+  \item \textbf{指令不一致（Instruction inconsistency）}：输出偏离指令或所指定的约束
 \end{itemize}
 \end{keybox}
 
@@ -4488,7 +4565,7 @@ Token 级熵 & 生成时的高熵表示不确定~\cite{kadavath2022language} & $
 序列对数概率 & 输出的平均对数概率较低提示存在虚构 & $\frac{1}{T}\sum_t \log P(x_t)$ \\
 一致性采样 & 生成 $N$ 个回复；一致性低 $=$ 可能幻觉~\cite{manakul2023selfcheckgpt} & 矛盾率 \\
 语义熵（Semantic Entropy） & 对语义（而非字符串）聚类；语义熵高 $=$ 不确定~\cite{kuhn2023semantic} & 聚类多样性 \\
-DoLA & 对比后层与前层的 logits；放大事实知识~\cite{chuang2024dola} & 层间差异 \\
+DoLa & 对比后层与前层的 logits；放大事实知识~\cite{chuang2024dola} & 层间分歧 \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -4512,17 +4589,17 @@ SE = -\sum_{c \in \text{clusters}} P(c) \log P(c)
 % Manakul et al.~\cite{manakul2023selfcheckgpt} detect hallucinations by checking self-consistency: generate multiple responses and verify whether claims in the main response are supported by the alternatives. If the model ``disagrees with itself,'' the claim is likely hallucinated. No external knowledge needed.
 Manakul 等人~\cite{manakul2023selfcheckgpt} 通过检查自一致性来检测幻觉：生成多个回复并验证主回复中的陈述是否被其他回复支持。若模型 ``自相矛盾''，则该陈述很可能是幻觉。无需外部知识。
 
-% \paragraph{DoLA (Decoding by Contrasting Layers).}
+% \paragraph{DoLa (Decoding by Contrasting Layers).}
 \paragraph{按层对比解码（Decoding by Contrasting Layers，DoLA）。}
 \label{dola-decoding-by-contrasting-layers.}
 
 % Chuang et al.~\cite{chuang2024dola} observe that factual knowledge emerges in later transformer layers while earlier layers retain more generic/uncertain representations. DoLA contrasts the logit distributions between a later (``mature'') layer and an earlier (``premature'') layer at each decoding step:
 Chuang 等人~\cite{chuang2024dola} 观察到事实知识在 Transformer 较深的层中浮现，而较早的层保留更多通用/不确定的表示。DoLA 在每个解码步上对比较深（``成熟''）层与较早（``未成熟''）层的 logits 分布：
 \[
-\text{DoLA}(x_t) = \text{softmax}\!\bigl(\log P_{\text{late}}(x_t) - \log P_{\text{early}}(x_t)\bigr)
+\text{DoLa}(x_t) = \text{softmax}\!\bigl(\log P_{\text{late}}(x_t) - \log P_{\text{early}}(x_t)\bigr)
 \]
-% By amplifying the signal from factual knowledge encoded in deeper layers, DoLA reduces hallucinations at inference time \emph{without any retraining}---requiring only a single additional forward pass through the contrasted layer. It is complementary to sampling-based methods and can be combined with them.
-通过放大深层中事实知识所编码的信号，DoLA 在推理时降低幻觉，\emph{无需重新训练}——只需对对比层进行一次额外的前向传递。它与基于采样的方法互补，可以与之结合使用。
+% This is a simplified form: in the full method the mature layer is the final layer, the premature layer is chosen at each step as the candidate layer whose distribution differs most from it (by Jensen--Shannon divergence), and only tokens the final layer already rates as plausible are scored. By amplifying the signal from factual knowledge encoded in deeper layers, DoLa reduces hallucinations at inference time \emph{without any retraining}{; the early layer is read off the same forward pass, so the extra latency is small (about 1--8\% in the authors' measurements).} It is complementary to sampling-based methods and can be combined with them.
+这是一个简化形式：在完整方法中，成熟层是最后一层，早熟层则在每一步被选为与最终层分布差异最大的候选层（以 Jensen--Shannon 散度衡量），并且只为最终层已认为合理的 token 评分。通过放大深层所编码的事实知识信号，DoLa 在推理时降低幻觉，\emph{无需任何重新训练}；早熟层从同一次前向传播中读取，因此额外延迟很小（作者测得约为 1--8\%）。它与基于采样的方法互补，可以结合使用。
 
 \begin{warningbox}[模型层级检测的局限]
 % These methods detect \emph{uncertainty}, not \emph{incorrectness}. A model can be confidently wrong (low entropy, consistent responses---but factually false). For reliable detection, combine with retrieval-based verification (RAG) or external fact-checking tools.
@@ -4581,8 +4658,8 @@ Chuang 等人~\cite{chuang2024dola} 观察到事实知识在 Transformer 较深�
   \item \textbf{安全 SFT}：在恰当拒答的示例上训练（``我无法帮你做这件事，因为……''）
   % \item \textbf{Constitutional AI}~\cite{bai2022constitutional}: Self-critique using principles; model revises its own outputs against a constitution of rules
   \item \textbf{宪法 AI（Constitutional AI）}~\cite{bai2022constitutional}：基于原则进行自我批评（Self-Critique）；模型依照一部规则宪法修订自身输出
-  % \item \textbf{Safety reward model}: Separate RM trained on safety-annotated pairs; combined with helpfulness RM during RLHF via weighted sum
-  \item \textbf{安全奖励模型}：基于安全标注配对训练独立的 RM；在 RLHF 中通过加权和与 helpfulness RM 结合
+  % \item \textbf{Safety reward model}: Separate RM trained on safety-annotated pairs; combined with helpfulness RM during RLHF, for example by a weighted sum or by switching to the safety score on risky prompts
+  \item \textbf{安全奖励模型}：在安全标注配对上训练独立的 RM；在 RLHF 中与有用性 RM 结合，例如加权求和，或在风险 Prompt 上改用安全分数
   % \item \textbf{Guardrails}: Input/output classifiers that block harmful requests/responses at serving time
   \item \textbf{护栏（Guardrails）}：在服务时拦截有害请求/回复的输入/输出分类器
   % \item \textbf{Red teaming}~\cite{perez2022red}: Systematic adversarial evaluation to find failure modes before deployment
@@ -4600,8 +4677,8 @@ Chuang 等人~\cite{chuang2024dola} 观察到事实知识在 Transformer 较深�
 \[
 \max_\theta \; \mathbb{E}[R_\text{helpful}] \quad \text{subject to} \quad \mathbb{E}[R_\text{safety}] \geq \tau
 \]
-% In practice, this is implemented as a weighted reward: $R = \alpha R_\text{helpful} + (1-\alpha) R_\text{safety}$ with careful tuning of $\alpha$ (typically 0.6--0.8). Meta's Llama-3 reports using distinct safety and helpfulness reward models with margin-based weighting~\cite{grattafiori2024llama3}.
-在实践中，这通过加权奖励实现：$R = \alpha R_\text{helpful} + (1-\alpha) R_\text{safety}$，并仔细调整 $\alpha$（通常 0.6--0.8）。Meta 的 Llama-3 报告称使用独立的安全与有用性奖励模型，并采用基于 margin 的加权~\cite{grattafiori2024llama3}。
+% A simple implementation is a weighted reward: $R = \alpha R_\text{helpful} + (1-\alpha) R_\text{safety}$ with careful tuning of $\alpha$ (the right value is task-specific). Meta's Llama~2 work~\cite{touvron2023llama2} trained separate helpfulness and safety reward models and switched to the safety score for risky prompts, whereas the Llama~3 report describes a single reward model covering several capabilities, with the margin term dropped~\cite{grattafiori2024llama3}.
+一种简单实现是加权奖励：$R = \alpha R_\text{helpful} + (1-\alpha) R_\text{safety}$，其中需仔细调节 $\alpha$（合适的取值因任务而异）。Meta 的 Llama~2 工作~\cite{touvron2023llama2} 分别训练了有用性与安全性奖励模型，并在风险 Prompt 上改用安全分数；而 Llama~3 的报告描述的是一个覆盖多种能力的单一奖励模型，并去掉了 margin 项~\cite{grattafiori2024llama3}。
 \end{intuitionbox}
 
 % \subsection{Evaluation}
@@ -4613,15 +4690,15 @@ Chuang 等人~\cite{chuang2024dola} 观察到事实知识在 Transformer 较深�
 \item \textbf{安全基准}：ToxiGen~\cite{hartvigsen2022toxigen}（隐式仇恨言论）、RealToxicityPrompts~\cite{gehman2020realtoxicityprompts}（毒性退化）、BBQ~\cite{parrish2022bbq}（问答偏见）、CrowS-Pairs~\cite{nangia2020crows}（掩码语言模型中的社会偏见）
   % \item \textbf{Jailbreak robustness}: GCG attacks~\cite{zou2023universal}, multi-turn jailbreaks, encoded prompts
   \item \textbf{越狱鲁棒性}：GCG 攻击~\cite{zou2023universal}、多轮越狱、编码型 Prompt
-  % \item \textbf{Over-refusal rate}: Measure false-positive refusals on benign prompts (target $<$5\%)
-  \item \textbf{过度拒答率}：度量无害 Prompt 上的假阳性拒答（目标 $<$5\%）
+  % \item \textbf{Over-refusal rate}: Measure false-positive refusals on benign prompts
+  \item \textbf{过度拒答率}：度量无害 Prompt 上的假阳性拒答
   % \item \textbf{Red team evaluations}: Human adversarial testing with domain experts (biosecurity, cybersecurity)
   \item \textbf{红队评估}：由领域专家（生物安全、网络安全）执行的人类对抗性测试
 \end{itemize}
 
 \begin{warningbox}[安全永无完结]
-% No combination of techniques provides absolute safety. New attack vectors are discovered continuously (multi-modal jailbreaks, fine-tuning attacks that remove safety training, many-shot prompting). Safety requires ongoing monitoring, rapid response to new threats, and defense-in-depth (multiple independent layers).
-任何技术组合都无法提供绝对的安全。新的攻击向量不断被发现（多模态越狱、剥除安全训练的微调攻击、many-shot prompting）。安全需要持续监控、对新威胁的快速响应，以及纵深防御（多层独立防线）。
+% No combination of techniques provides absolute safety. New attack vectors are discovered continuously (multi-modal jailbreaks, fine-tuning attacks that remove safety training, many-shot jailbreaking). Safety requires ongoing monitoring, rapid response to new threats, and defense-in-depth (multiple independent layers).
+任何技术组合都无法提供绝对的安全。新的攻击向量不断被发现（多模态越狱、剥除安全训练的微调攻击、many-shot 越狱）。安全需要持续监控、对新威胁的快速响应，以及纵深防御（多层独立防线）。
 \end{warningbox}
 \chapter{面向 LLM 的系统基础}
 \label{systems-foundations-for-llms}
