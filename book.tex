@@ -674,7 +674,7 @@ Sheinwald 博士留下的遗产，是安静而坚定的奉献。她代表了现�
   % \item \textbf{AlphaGo (2016)}~\cite{silver2016mastering} --- DeepMind’s system defeated Go world champion Lee Sedol using deep RL (policy networks + value networks + Monte Carlo Tree Search). Unlike Deep Blue’s brute force, AlphaGo \emph{learned} to play --- demonstrating that RL could master domains where search alone was intractable ($10^{170}$ board states). AlphaGo Zero (2017)~\cite{silver2017mastering} later learned entirely from self-play, needing no human games at all.
   \item \textbf{AlphaGo（2016）}~\cite{silver2016mastering}——DeepMind 的系统用深度 RL（policy 网络 + value 网络 + 蒙特卡洛树搜索）击败了围棋世界冠军 Lee Sedol。与 Deep Blue 的暴力搜索不同，AlphaGo 是\emph{学会}下棋的——证明了 RL 能够攻克仅靠搜索无法处理的领域（$10^{170}$ 个棋盘状态）。随后 AlphaGo Zero（2017）~\cite{silver2017mastering} 完全通过自我对弈学习，根本不需要任何人类棋谱。
   % \item \textbf{GPT-2/GPT-3 (2019--2020)}~\cite{radford2019gpt2}~\cite{brown2020language} --- OpenAI showed that scaling decoder-only transformers to billions of parameters produced emergent few-shot learning. GPT-3 (175B parameters) could perform tasks it was never explicitly trained for --- translation, arithmetic, code generation --- simply from in-context examples. The era of foundation models began.
-  \item \textbf{GPT-2/GPT-3（2019--2020）}：OpenAI 表明，把 decoder-only Transformer 扩展到数十亿参数会涌现出 few-shot learning 能力。GPT-3（175B 参数）仅凭上下文示例，就能完成它从未被显式训练过的任务——翻译、算术、代码生成。基础模型的时代由此开始。
+  \item \textbf{GPT-2/GPT-3（2019--2020）}~\cite{radford2019gpt2}~\cite{brown2020language}：OpenAI 表明，把 decoder-only Transformer 扩展到数十亿参数会涌现出 few-shot learning 能力。GPT-3（175B 参数）仅凭上下文示例，就能完成它从未被显式训练过的任务——翻译、算术、代码生成。基础模型的时代由此开始。
   % \item \textbf{AlphaFold (2020)}~\cite{jumper2021alphafold} --- DeepMind solved the 50-year protein folding problem, predicting 3D protein structures with atomic accuracy. AlphaFold demonstrated that deep learning could crack fundamental scientific problems previously considered decades away. It also showcased the power of architecture innovation (attention over residue pairs) combined with massive compute.
   \item \textbf{AlphaFold（2020）}~\cite{jumper2021alphafold}——DeepMind 解决了悬而未决 50 年的蛋白质折叠问题，以原子级精度预测蛋白质 3D 结构。AlphaFold 证明了深度学习能够攻克此前被认为距离我们还有数十年的根本性科学难题，同时也展示了“架构创新（在残基对上做 attention）+ 大规模算力”组合的威力。
   % \item \textbf{ChatGPT and RLHF (2022)}~\cite{ouyang2022training} --- InstructGPT/ChatGPT proved that a capable base model, when aligned via RLHF, becomes a genuinely useful assistant. This was the inflection point: AI went from a research tool to a consumer product used by hundreds of millions. The alignment techniques (reward models, PPO) became the template for all subsequent LLM post-training.
@@ -682,7 +682,7 @@ Sheinwald 博士留下的遗产，是安静而坚定的奉献。她代表了现�
   % \item \textbf{GPT-4 and Multimodal Models (2023)}~\cite{openai2023gpt4} --- Multimodal capabilities (vision + language), longer contexts, and improved reasoning pushed LLMs toward general-purpose cognition. Tool use (code interpreter, web browsing) hinted at agentic capabilities.
   \item \textbf{GPT-4 与多模态模型（2023）}~\cite{openai2023gpt4}——多模态能力（视觉 + 语言）、更长的上下文与更强的推理能力，把 LLM 推向通用认知。工具使用（代码解释器、浏览网页）已经初见智能体能力的端倪。
   % \item \textbf{Reasoning Models (2024--2025)}~\cite{openai2024o1}~\cite{deepseek2025r1} --- OpenAI’s o1 and DeepSeek-R1 showed that RL could teach models to \emph{reason}: chain-of-thought, backtracking, self-verification emerged spontaneously from reward signals alone. Models began solving competition-level mathematics and complex coding tasks.
-  \item \textbf{推理模型（2024--2025）}~\cite{openai2024o1,deepseek2025r1}——OpenAI 的 o1 与 DeepSeek-R1 表明，仅依靠 reward 信号，RL 就能教会模型\emph{推理}：思维链、回溯与自我验证自发地涌现。模型开始攻克竞赛级数学题与复杂编码任务。
+  \item \textbf{推理模型（2024--2025）}~\cite{openai2024o1}~\cite{deepseek2025r1}——OpenAI 的 o1 与 DeepSeek-R1 表明，仅依靠 reward 信号，RL 就能教会模型\emph{推理}：思维链、回溯与自我验证自发地涌现。模型开始攻克竞赛级数学题与复杂编码任务。
   % \item \textbf{Agentic AI (2025--present)} --- The convergence point: LLMs with reasoning capabilities, equipped with standardized tool access (MCP), inter-agent communication (A2A), persistent memory, and sophisticated orchestration frameworks. Agents now autonomously write code, conduct research, manage workflows, and coordinate with other agents --- the subject of this guide.
   \item \textbf{智能体 AI（2025 至今）}——汇合点到来：具备推理能力的 LLM，配上标准化工具访问（MCP）、智能体间通信（A2A）、持久化记忆与成熟的编排框架。Agent 现在能够自主编写代码、开展研究、管理工作流，并与其他 Agent 协作——正是本指南的主题。
 \end{enumerate}
@@ -699,15 +699,15 @@ Sheinwald 博士留下的遗产，是安静而坚定的奉献。她代表了现�
 \label{what-you-should-expect}
 
 % \textbf{Part I: Foundations} (Chapters 1--3) builds the base knowledge the rest of the guide depends on. We start with how LLMs work internally --- the architecture decisions that determine capability --- then cover the hardware and systems that make training and inference possible, and finally introduce reinforcement learning from first principles.
-\textbf{第一部分：基础}（第 1--3 章）搭建本指南其余部分所依赖的基础知识。我们从 LLM 在内部如何工作开始——决定能力的架构决策——然后覆盖让训练与推理成为可能的硬件与系统，最后从第一原理引入强化学习。
+\textbf{第一部分：基础}（第~\ref{llm-architecture-and-optimization-methods}--\ref{sec:rl} 章）搭建本指南其余部分所依赖的基础知识。我们从 LLM 在内部如何工作开始——决定能力的架构决策——然后覆盖让训练与推理成为可能的硬件与系统，最后从第一原理引入强化学习。
 
 \begin{itemize}
   % \item \textbf{Chapter 1 --- LLM Architecture and Optimization}: Transformer internals (self-attention, multi-head attention, RoPE, GQA), FlashAttention, optimization methods (AdamW, learning rate schedules, gradient clipping), mixed precision, LoRA/QLoRA, quantization, knowledge distillation, and Mixture of Experts.
-  \item \textbf{第 1 章——LLM 架构与优化}：Transformer 内部机制（self-attention、multi-head attention、RoPE、GQA）、FlashAttention、优化方法（AdamW、学习率调度、梯度裁剪）、混合精度、LoRA/QLoRA、量化、知识蒸馏与 Mixture of Experts。
+  \item \textbf{第~\ref{llm-architecture-and-optimization-methods} 章——LLM 架构与优化}：Transformer 内部机制（self-attention、multi-head attention、RoPE、GQA）、FlashAttention、优化方法（AdamW、学习率调度、梯度裁剪）、混合精度、LoRA/QLoRA、量化、知识蒸馏与 Mixture of Experts。
   % \item \textbf{Chapter 2 --- Systems Foundations}: GPU architecture (A100/H100/B200), memory hierarchies, NVLink/NVSwitch, distributed training (FSDP, DeepSpeed ZeRO, tensor/pipeline parallelism), and vLLM for high-throughput inference.
-  \item \textbf{第 2 章——系统基础}：GPU 架构（A100/H100/B200）、内存层级、NVLink/NVSwitch、分布式训练（FSDP、DeepSpeed ZeRO、张量/流水线并行），以及用于高吞吐推理的 vLLM。
+  \item \textbf{第~\ref{systems-foundations-for-llms} 章——系统基础}：GPU 架构（A100/H100/B200）、内存层级、NVLink/NVSwitch、分布式训练（FSDP、DeepSpeed ZeRO、张量/流水线并行），以及用于高吞吐推理的 vLLM。
   % \item \textbf{Chapter 3 --- Introduction to RL}: MDPs, Bellman equations, TD learning, Q-learning, policy gradients (REINFORCE), actor-critic methods, GAE --- the algorithmic toolkit that underpins Part II.
-  \item \textbf{第 3 章——RL 简介}：MDP、Bellman 方程、TD 学习、Q-learning、policy gradient（REINFORCE）、actor-critic 方法、GAE——支撑第二部分的算法工具箱。
+  \item \textbf{第~\ref{sec:rl} 章——RL 简介}：MDP、Bellman 方程、TD 学习、Q-learning、policy gradient（REINFORCE）、actor-critic 方法、GAE——支撑第二部分的算法工具箱。
 \end{itemize}
 
 % \textbf{Part II: RL Methods for LLMs} (Chapters \ref{rl-foundations-for-language-models}--\ref{ch:synthetic-curricula}) is the training and alignment core. Here you learn how to align, improve, and fine-tune language models --- from full mathematical derivations to working code.
@@ -793,7 +793,7 @@ Sheinwald 博士留下的遗产，是安静而坚定的奉献。她代表了现�
 \end{itemize}
 
 % \textbf{A note on mathematical prerequisites.} The guide assumes familiarity with basic calculus, probability, and linear algebra, but does not require deep expertise. Readers who want a refresher --- or who encounter an unfamiliar concept such as the KL divergence or the log-sum-exp trick --- are encouraged to consult \textbf{Appendix~A: Mathematical Background} at any point. The appendix is a compact, self-contained reference covering four mathematical areas (linear algebra, calculus and automatic differentiation, probability and statistics, and information theory), with explicit pointers back to the chapters where each concept is most heavily used. Optimization is covered in depth in Chapter~1 (Optimization Theory) and reinforcement learning foundations in Chapter~3 (RL Foundations), so those topics are not duplicated in the appendix. Treat it as a reference you reach for whenever the math in a chapter feels unfamiliar.
-\textbf{关于数学预备知识的说明。}本指南假设读者熟悉基础微积分、概率论与线性代数，但不要求深入的专业知识。想要复习——或遇到 KL 散度、log-sum-exp 技巧等不熟悉概念——的读者，可以随时查阅\textbf{附录 A：数学基础}。该附录是一份紧凑、自包含的参考，覆盖四个数学领域（线性代数、微积分与自动微分、概率与统计、信息论），并明确指回每个概念使用最密集的章节。优化在第 1 章（优化理论）中有深入讨论，强化学习基础在第 3 章（RL 基础）中介绍，因此附录不再重复这些主题。当你觉得某一章的数学变得陌生时，可以把它当作随手查阅的参考。
+\textbf{关于数学预备知识的说明。}本指南假设读者熟悉基础微积分、概率论与线性代数，但不要求深入的专业知识。想要复习——或遇到 KL 散度、log-sum-exp 技巧等不熟悉概念——的读者，可以随时查阅\textbf{附录 A：数学基础}。该附录是一份紧凑、自包含的参考，覆盖四个数学领域（线性代数、微积分与自动微分、概率与统计、信息论），并明确指回每个概念使用最密集的章节。优化在第~\ref{llm-architecture-and-optimization-methods} 章（优化理论）中有深入讨论，强化学习基础在第~\ref{sec:rl} 章（RL 基础）中介绍，因此附录不再重复这些主题。当你觉得某一章的数学变得陌生时，可以把它当作随手查阅的参考。
 
 % Throughout this guide, every concept is grounded in a single running example: the \textbf{Guardian Angel System (GAS)}, a multi-agent AI system for continuous supervision of diabetic patients. A companion code repository (\url{https://github.com/haggair/agentic-ai-book}) provides a working, tested notebook for most chapters --- each one adding one concrete piece to the GAS until, by the final chapter, you have a fully operational multi-agent application. Before diving into Part~I, the chapter immediately following this Introduction --- \emph{The Guardian Angel System: Our Running Example} --- describes the system in full, walks through the codebase, and shows you how to run it locally.
 在整本指南中，每一个概念都落地在一个贯穿案例上：\textbf{守护天使系统（Guardian Angel System, GAS）}，一个持续监护糖尿病患者的智能体 AI 系统。配套代码仓库（\url{https://github.com/haggair/agentic-ai-book}）为大多数章节提供了可运行、经过测试的 notebook——每一章都向 GAS 添加一个具体部件，到最后一章时，你将拥有一个完整可运行的多智能体应用。在进入第一部分之前，紧接本引言之后的章节——\emph{守护天使系统：我们的贯穿案例}——会完整描述该系统、走读代码库，并展示如何在本地运行它。
@@ -828,7 +828,7 @@ Sheinwald 博士留下的遗产，是安静而坚定的奉献。她代表了现�
 
 大多数技术指南孤立地讲授概念：一章讲 RAG，一章讲多智能体协作，一章讲安全。这些概念本身是正确的，但读者只能自行想象它们如何在一个真实系统中组合起来。本指南采取了不同的方法。
 
-大多数章节在引入一个新概念的同时，也向一个贯穿应用添加一个具体部件。到最后一章时，你得到的不是一个彼此割裂的 notebook 集合，而是一个完整可运行、达到生产质量的多智能体 AI 系统。这种增量构建理念有两个好处：它为每个抽象概念提供了一个具体的落点；它也迫使我们面对那些只有在组件必须真正协同工作时才会出现的设计决策。
+大多数章节在引入一个新概念的同时，\emph{还}向一个贯穿应用添加一个具体部件。到最后一章时，你得到的不是一个彼此割裂的 notebook 集合，而是一个完整可运行、达到生产质量的多智能体 AI 系统。这种增量构建理念有两个好处：它为每个抽象概念提供了一个具体的落点；它也迫使我们面对那些只有在组件必须真正协同工作时才会出现的设计决策。
 
 我们要构建的系统是\textbf{守护天使系统}——一个持续监护糖尿病患者的智能体 AI。它足够复杂，因而具有现实感（五个专用智能体、一个由 FAISS 支撑的 RAG 知识库、一个 LangGraph 状态存储、一个 CGM 传感器模拟器、安全约束，以及一条人机协同的升级路径），同时又足够自包含，可以用一条命令在笔记本电脑上运行。
 
@@ -869,7 +869,7 @@ GAS 不是玩具。它包含实时传感器流、面向医学文献的检索增�
 “守护天使”（Guardian Angel）这一概念，最早由 Szolovits、Doyle、Long、Kohane 与 Pauker 在 1994 年麻省理工学院的一份里程碑式技术报告中提出——\emph{Guardian Angel: Patient-Centered Health Information Systems}~\cite{szolovits1994guardian}（MIT LCS TR-604）。该报告设想了一个终身的、以患者为中心的 AI 智能体：它监测健康、推理风险、自主协调照护，并在整个医疗系统中充当患者持久的代言人。那是一份富有远见的蓝图，写于实现它所需的技术出现之前的几十年。
 
 \begin{keybox}[致敬：最初的守护天使（Szolovits 等，1994）]
-麻省理工学院的 \textbf{Peter Szolovits、John Doyle、William Long、Isaac Kohane 与 Stephen Pauker}（与儿童医院及新英格兰医学中心合作）在 1994 年阐述了守护天使愿景——比实现它的工具出现早了三十多年。下面以转述而非直接引用的方式列出他们的核心思想，这些思想直接映射到本指南所构建的系统：
+麻省理工学院的 \textbf{Peter Szolovits、Jon Doyle、William Long、Isaac Kohane 与 Stephen Pauker}（与儿童医院及新英格兰医学中心合作）在 1994 年阐述了守护天使愿景——比实现它的工具出现早了三十多年。下面以转述而非直接引用的方式列出他们的核心思想，这些思想直接映射到本指南所构建的系统：
 
 \begin{itemize}
   \item \emph{它会在一个人的整个生命周期中保存其病史}——在本项目中实现为 \texttt{GASState} 上下文窗口与 \texttt{GASMemory} 患者历史。
