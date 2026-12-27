@@ -4738,7 +4738,7 @@ GPU 和 CPU 代表了根本不同的硬件设计哲学。理解这种差异能�
 
 \begin{intuitionbox}[CPU 与 GPU——基本设计哲学]
 \begin{itemize}
-  % \item \textbf{CPUs} are optimized for \emph{latency} -- they execute a few threads as fast as possible, with large caches, branch predictors, and out-of-order execution. A modern CPU has 8--96 cores.
+  % \item \textbf{CPUs} are optimized for \emph{latency} -- they execute a few threads as fast as possible, with large caches, branch predictors, and out-of-order execution. A modern CPU has from 8 cores (desktop) to a few hundred (server).
   \item \textbf{CPU} 针对\emph{延迟}进行优化——它们以尽可能快的速度执行少量线程，配备大型缓存、分支预测器和乱序执行单元。现代 CPU 从 8 个核心（桌面）到数百个核心（服务器）不等。
   % \item \textbf{GPUs} are optimized for \emph{throughput} -- they execute thousands of threads in parallel, each doing simple work. A modern GPU has thousands of ``cores'' (execution units) grouped into Streaming Multiprocessors (SMs).
   \item \textbf{GPU} 针对\emph{吞吐量}进行优化——它们并行执行数千个线程，每个线程只做简单工作。现代 GPU 拥有数千个“核心”（执行单元），它们被组织成流式多处理器（Streaming Multiprocessor，SM）。
@@ -4819,15 +4819,15 @@ GPU 由一组\textbf{流式多处理器（Streaming Multiprocessor，SM）}阵�
 \begin{figure}[ht!]
 \centering
 \includegraphics[width=0.85\textwidth]{figures/fig_016_fig16.png}
-\caption{左：A100 单个流式多处理器（SM）的内部结构——64 个 FP32 CUDA cores、4 个 Tensor Cores、4 个 warp 调度器、256 KB 寄存器文件以及 192 KB 共享内存/L1 缓存。右：完整 A100 芯片包含 108 个 SM，共享 40 MB L2 缓存和 80 GB HBM2e。左侧边栏的带宽标注显示了从寄存器到 HBM 的急剧下降。}
+\caption{左：A100 单个流式多处理器（SM）的内部结构——64 个 FP32 CUDA cores、4 个 Tensor Cores、4 个 warp 调度器、256 KB 寄存器文件以及 192 KB 共享内存/L1 缓存。右：完整 A100 芯片包含 108 个 SM，共享 40 MB L2 缓存和 80 GB HBM2e。左侧边栏的带宽标注显示了从寄存器到 HBM 的急剧下降。图中 $4{\times}4{\times}4$ 的 MMA 标注表示初代（Volta）Tensor Core 的形状；每个 A100 Tensor Core 每周期执行 256 次 FP16/BF16 FMA。}
 \end{figure}
 
 \begin{keybox}[SM 的关键组件]
 \begin{itemize}
   % \item \textbf{CUDA Cores:} Scalar ALUs for FP32/INT32 operations. 64 per SM on A100. Used for element-wise ops, reductions, and non-matrix operations.
   \item \textbf{CUDA Cores：}用于 FP32/INT32 运算的标量 ALU。A100 上每个 SM 有 64 个。用于逐元素运算、归约和非矩阵运算。
-  % \item \textbf{Tensor Cores:} Specialized matrix-multiply-accumulate (MMA) units. Each performs a $4{\times}4{\times}4$ fused multiply-add per cycle. 4 per SM on A100, delivering $16\times$ throughput over CUDA cores for supported precisions.
-  \item \textbf{Tensor Cores：}专用的矩阵乘加（matrix-multiply-accumulate，MMA）单元。每个单元每周期执行一次 $4{\times}4{\times}4$ 融合乘加运算。A100 每个 SM 有 4 个，在支持的精度下提供相对 CUDA cores $16\times$ 的吞吐量。
+  % \item \textbf{Tensor Cores:} Specialized matrix-multiply-accumulate (MMA) units. Volta's first-generation Tensor Core performs a $4{\times}4{\times}4$ matrix fused multiply-add (64 FMAs) per cycle; A100's third-generation Tensor Core performs 256 FP16/BF16 FMAs per cycle. 4 per SM on A100, delivering $16\times$ throughput over CUDA cores for supported precisions.
+  \item \textbf{Tensor Cores：}专用的矩阵乘加（matrix-multiply-accumulate，MMA）单元。Volta 的第一代 Tensor Core 每周期执行一次 $4{\times}4{\times}4$ 矩阵融合乘加（64 次 FMA）；A100 的第三代 Tensor Core 每周期执行 256 次 FP16/BF16 FMA。A100 每个 SM 有 4 个，在支持的精度下提供相对 CUDA cores $16\times$ 的吞吐量。
   % \item \textbf{Register File:} Fastest storage (1 cycle latency). Shared among all active threads. Spilling to L1 causes significant slowdown.
   \item \textbf{寄存器文件：}最快的存储（延迟 1 周期）。所有活动线程共享。溢出到 L1 会显著降速。
   % \item \textbf{Shared Memory / L1:} On-chip SRAM explicitly managed by the programmer. The key to FlashAttention's performance (tiles fit entirely in shared memory).
@@ -4862,7 +4862,7 @@ NVIDIA GPU 架构的演进显示出在计算密度、片上内存和深度学习
 Volta (V100) & 80 & 8 & 128 KB & 6 MB & 引入 Tensor Cores \\
 Ampere (A100) & 108 & 4 & 192 KB & 40 MB & BF16/TF32；更大的 L2 \\
 Hopper (H100) & 132 & 4 & 256 KB & 50 MB & TMA；FP8；Thread Block Clusters \\
-Blackwell (B200) & 148 & 4 & 256 KB & 128 MB & 2$\times$ 裸片；FP4；TMEM；NVLink 5 \\
+Blackwell (B200) & 148 & 4 & 256 KB & 126 MB & 2$\times$ 裸片；FP4；TMEM；NVLink 5 \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -4883,7 +4883,7 @@ Blackwell (B200) & 148 & 4 & 256 KB & 128 MB & 2$\times$ 裸片；FP4；TMEM；N
 寄存器 & $\sim$256 KB/SM & $>$100 TB/s & 1 周期 & 片上，每线程 \\
 SRAM (shared) & 164 KB/SM & $\sim$19 TB/s & $\sim$20 周期 & 片上，每 SM \\
 L2 缓存 & 共 40 MB & $\sim$5 TB/s & $\sim$200 周期 & 片上，共享 \\
-HBM2e (VRAM) & 80 GB & 2 TB/s & $\sim$200 ns & 封装上（5 个堆栈） \\
+HBM2e (VRAM) & 80 GB & 2 TB/s & $\sim$400 ns & 封装上（5 个堆栈） \\
 CPU DRAM & 512 GB+ & $\sim$25 GB/s & $\sim$10 $\mu$s & 主机（PCIe 4） \\
 NVMe SSD & TB 级 & 7 GB/s & $\sim$100 $\mu$s & 主机存储 \\
 \bottomrule
@@ -4893,7 +4893,7 @@ NVMe SSD & TB 级 & 7 GB/s & $\sim$100 $\mu$s & 主机存储 \\
 
 \begin{intuitionbox}[为何各层级差距如此巨大]
 % Each level of the hierarchy is \textbf{slower} than the one above it, and from L2 down each level is also \textbf{far larger}; from on-chip SRAM to HBM, bandwidth drops by about 10$\times$ while capacity grows by more than 1000$\times$. The A100 has 312 TFLOP/s of BF16 tensor-core throughput but only 2 TB/s of HBM bandwidth. That means for every byte loaded from HBM you can do $312 \times 10^{12} / (2 \times 10^{12}) \approx 156$ floating-point operations before the next byte arrives. If your kernel does fewer than 156 FLOPs per byte, it is \emph{memory-bound} -- the compute units are idle waiting for data.
-内存层级中每一级大约比上一级\textbf{慢 10$\times$，大 100--1000$\times$}。A100 有 312 TFLOP/s 的 BF16 tensor-core 吞吐，但 HBM 带宽只有 2 TB/s。这意味着从 HBM 每加载一字节，你可以在下一字节到达之前完成 $312 \times 10^{12} / (2 \times 10^{12}) \approx 156$ 次浮点运算。如果你的内核每字节运算少于 156 FLOPs，它就是\emph{内存密集（Memory-Bound）}的——计算单元在空等数据。
+内存层级中每一级都比上一级\textbf{更慢}，并且从 L2 往下每一级也\textbf{大得多}；从片上 SRAM 到 HBM，带宽下降约 10$\times$，而容量增长超过 1000$\times$。A100 有 312 TFLOP/s 的 BF16 tensor-core 吞吐，但 HBM 带宽只有 2 TB/s。这意味着从 HBM 每加载一字节，你可以在下一字节到达之前完成 $312 \times 10^{12} / (2 \times 10^{12}) \approx 156$ 次浮点运算。如果你的内核每字节运算少于 156 FLOPs，它就是\emph{内存密集（Memory-Bound）}的——计算单元在空等数据。
 \end{intuitionbox}
 
 \paragraph{寄存器。}
@@ -4905,14 +4905,14 @@ NVMe SSD & TB 级 & 7 GB/s & $\sim$100 $\mu$s & 主机存储 \\
 \paragraph{SRAM——共享内存 / L1。}
 \label{sram-shared-memory-l1.}
 
-% Each SM has a combined L1/shared memory pool of 192 KB on A100 (256 KB on H100), with up to 164 KB configurable as shared memory on A100. Shared memory is explicitly managed by the programmer (or by the compiler in newer CUDA versions). FlashAttention, for example, is entirely built around the insight that the attention tile computation fits in SRAM.
-A100 上每个 SM 拥有 192 KB 的 L1/共享内存池（H100 为 256 KB），其中最多 164 KB 可配置为共享内存。共享内存由程序员（或较新版本 CUDA 中由编译器）显式管理。例如，FlashAttention 的整个设计都基于一个洞察：注意力分块计算可以装入 SRAM。
+% Each SM has a combined L1/shared memory pool of 192 KB on A100 (256 KB on H100), with up to 164 KB configurable as shared memory on A100. Shared memory is explicitly managed by the programmer (or by a kernel compiler such as Triton). Flash Attention, for example, is entirely built around the insight that the attention tile computation fits in SRAM.
+A100 上每个 SM 拥有 192 KB 的合并 L1/共享内存池（H100 为 256 KB），其中最多 164 KB 可配置为共享内存。共享内存由程序员显式管理（或由内核编译器管理，例如 Triton）。例如，FlashAttention 的整个设计都基于一个洞察：注意力分块计算可以装入 SRAM。
 
 \paragraph{L2 缓存。}
 \label{l2-cache.}
 
 % The 40 MB L2 on A100 is shared across all 108 SMs. It acts as a staging area between SRAM and HBM. For workloads with good temporal locality (e.g., weight matrices accessed repeatedly across a batch), L2 hit rates can dramatically reduce effective HBM traffic.
-A100 上的 40 MB L2 由所有 108 个 SM 共享。它充当 SRAM 与 HBM 之间的中转区。对于具有良好空间局部性的工作负载（例如在一个 batch 内被反复访问的权重矩阵），L2 命中率可以大幅降低实际 HBM 流量。
+A100 上的 40 MB L2 由所有 108 个 SM 共享。它充当 SRAM 与 HBM 之间的中转区。对于具有良好时间局部性的工作负载（例如在一个 batch 内被反复访问的权重矩阵），L2 命中率可以大幅降低实际 HBM 流量。
 
 \paragraph{HBM——高带宽显存。}
 \label{hbm-high-bandwidth-memory.}
@@ -4991,7 +4991,7 @@ I = \frac{8.6 \times 10^9}{138 \times 10^6} \approx 62 \text{ FLOP/Byte}
 % This is $62/156 = 40\%$ of the A100 ridge point --- \textbf{firmly memory-bound}. The GPU is 60\% idle waiting for memory.
 这是 A100 脊点的 $62/156 = 40\%$——\textbf{明确属于内存密集}。GPU 有 60\% 的时间在等内存空转。
 
-% \textbf{FlashAttention fix}: By never materializing the $n \times n$ matrix (tiling $Q, K, V$ in SRAM), FlashAttention reduces HBM traffic to just reading $Q, K, V$ and writing $O$: $4 \times n \times d \times 2 = 4$ MB. Each byte loaded is reused in $O(n)$ computations (every query attends to every key), so:
+% \textbf{Flash Attention fix}~\cite{dao2022flashattention}: By never materializing the $n \times n$ matrix (tiling $Q, K, V$ in SRAM), Flash Attention reduces HBM traffic to just reading $Q, K, V$ and writing $O$: $4 \times n \times d \times 2 = 4$ MB in the ideal case where each input is read once (Dao et al. bound the real traffic at $\Theta(n^2d^2/M)$ for SRAM size $M$, because some inputs are reloaded once per block pass; this is still many times less than the standard implementation). Each byte loaded is reused in $O(n)$ computations (every query attends to every key), so:
 \textbf{FlashAttention 解决方案}~\cite{dao2022flashattention}：通过永远不物化 $n \times n$ 矩阵（在 SRAM 中对 $Q, K, V$ 分块），FlashAttention 把 HBM 流量降至仅读取 $Q, K, V$ 并写入 $O$：$4 \times n \times d \times 2 = 4$ MB；这是每个输入只读取一次的理想情况（对于 SRAM 大小 $M$，Dao 等人将真实流量界定为 $\Theta(n^2d^2/M)$，因为有些输入会在每次分块遍历时重新加载一次；这仍比标准实现少很多倍）。每个加载的字节被复用于 $O(n)$ 次计算（每个 query 都要 attend 所有 key），因此：
 \[
 I = \frac{4n^2 d}{4 \cdot n \cdot d \cdot 2} = \frac{n}{2} = \frac{4096}{2} = 2048 \text{ FLOP/Byte}
@@ -5016,7 +5016,7 @@ I = \frac{4n^2 d}{4 \cdot n \cdot d \cdot 2} = \frac{n}{2} = \frac{4096}{2} = 20
   \item \textbf{FFN（MLP）：}两个大型线性层，权重矩阵形状为 $[d_{\text{model}}, 4d_{\text{model}}]$。这些是高算术强度的大型 GEMM——FFN 是\emph{计算密集（Compute-Bound）}的。
 \end{itemize}
 
-% This is why FlashAttention (memory optimization) helps attention but not FFN, while quantization (reducing weight size) helps FFN more than attention.
+% This is why Flash Attention (memory optimization) helps attention but not FFN. Weight quantization, in turn, helps the FFN mainly in small-batch decoding, where the FFN GEMMs shrink to matrix-vector products and loading the weights, not compute, becomes the bottleneck.
 这就是为什么 FlashAttention（内存优化）对 attention 有效但对 FFN 无效。反过来，权重量化主要在小 batch 解码时帮助 FFN：此时 FFN 的 GEMM 退化为矩阵—向量乘积，加载权重（而非计算）成为瓶颈。
 \end{intuitionbox}
 
@@ -5024,19 +5024,19 @@ I = \frac{4n^2 d}{4 \cdot n \cdot d \cdot 2} = \frac{n}{2} = \frac{4096}{2} = 20
 \label{tensor-cores}
 
 \begin{keybox}[什么是 Tensor Cores？]
-% Tensor Cores are specialized matrix-multiply-accumulate (MMA) units introduced in Volta (2017). Each Tensor Core performs a $4\times4\times4$ matrix multiply in a single clock cycle:
+% Tensor Cores are specialized matrix-multiply-accumulate (MMA) units introduced in Volta (2017). A first-generation (Volta) Tensor Core performs a $4\times4\times4$ matrix multiply in a single clock cycle:
 张量核心（Tensor Core）是 Volta 架构（2017）引入的专用矩阵乘加（MMA）单元。第一代（Volta）Tensor Core 在单个时钟周期内执行一次 $4\times4\times4$ 矩阵融合乘加（64 次 FMA）；A100 的第三代 Tensor Core 每周期执行 256 次 FP16/BF16 FMA。A100 每个 SM 有 4 个 Tensor Core，在支持的精度下提供相对 CUDA cores $16\times$ 的吞吐量：
 \[
 D = A \times B + C \quad (4\times4 \text{ matrices})
 \]
-% The A100 has \textbf{432 Tensor Cores} across 108 SMs (4 per SM, one per sub-partition). At BF16 precision, they deliver 312 TFLOP/s -- roughly $16\times$ the throughput of FP32 CUDA cores.
+% The A100 has \textbf{432 Tensor Cores} across 108 SMs (4 per SM, one per sub-partition), each doing 256 FP16/BF16 FMAs per cycle. At BF16 precision, they deliver 312 TFLOP/s -- roughly $16\times$ the throughput of FP32 CUDA cores.
 A100 在 108 个 SM 中共有 \textbf{432 个 Tensor Cores}（每个 SM 4 个，每个子分区 1 个），每个每周期执行 256 次 FP16/BF16 FMA。在 BF16 精度下提供 312 TFLOP/s 吞吐——约是 FP32 CUDA cores 吞吐的 $16\times$。
 \end{keybox}
 
 \begin{itemize}
   % \item \textbf{Supported precisions:} FP64, TF32, BF16, FP16, INT8, FP8 (H100+).
   \item \textbf{支持的精度：}FP64、TF32、BF16、FP16、INT8、FP8（H100+）。
-  % \item \textbf{Accumulation:} Always in FP32 internally, even for BF16 inputs. This prevents catastrophic cancellation during the dot product.
+  % \item \textbf{Accumulation:} Typically in FP32, even for BF16 inputs (FP16 accumulation is also available, and Hopper FP8 accumulation uses reduced internal precision). This limits rounding error during the dot product.
   \item \textbf{累加：}通常使用 FP32，即使输入为 BF16（也可用 FP16 累加，Hopper 的 FP8 累加使用较低的内部精度）。这限制了点积过程中的舍入误差。
   % \item \textbf{Requirement:} Tensor Cores are most efficient when matrix dimensions are multiples of 8 (BF16) or 16 (FP8). Padding to these multiples is often worthwhile.
   \item \textbf{要求：}当矩阵维度是 8（BF16）或 16（FP8）的倍数时，Tensor Cores 效率最高。为此进行填充通常是值得的。
@@ -5080,7 +5080,7 @@ PCIe 用于：
 \begin{itemize}
   % \item CPU $\leftrightarrow$ GPU data transfers (model loading, CPU offloading)
   \item CPU $\leftrightarrow$ GPU 数据传输（模型加载、CPU 卸载）
-  % \item Cross-node GPU communication when NVLink is unavailable (rare, very slow)
+  % \item GPU-to-GPU communication within a node when NVLink is unavailable (slow)
   \item 节点内 NVLink 不可用时的 GPU 到 GPU 通信（较慢）
   % \item NVMe storage access (via CPU)
   \item NVMe 存储访问（经由 CPU）
@@ -5140,7 +5140,7 @@ NVLink 是同一节点内 GPU 之间的点对点互联。每条链路都是双�
   \item \textbf{RDMA：}远程直接内存访问（Remote Direct Memory Access）——GPU 可读写远端 GPU 内存而无需远端 CPU 参与
   % \item \textbf{GPUDirect RDMA:} Data goes directly HBM $\to$ NIC $\to$ network $\to$ NIC $\to$ HBM, bypassing CPU and system DRAM entirely
   \item \textbf{GPUDirect RDMA：}数据直接经由 HBM $\to$ NIC $\to$ 网络 $\to$ NIC $\to$ HBM，完全绕过 CPU 和系统 DRAM
-  % \item \textbf{Latency:} $\sim$1--2 $\mu$s for small messages (vs.~$\sim$100 $\mu$s for TCP/IP)
+  % \item \textbf{Latency:} $\sim$1--2 $\mu$s for small messages (vs.~tens of $\mu$s for TCP/IP)
   \item \textbf{延迟：}小消息约 1--2 $\mu$s（对比 TCP/IP 的数十 $\mu$s）
 \end{itemize}
 \end{keybox}
@@ -5266,7 +5266,7 @@ Kwon 等人实测发现，在此类系统中只有约 20--40\% 的 KV cache 显�
 \subsection{分页注意力——为 KV cache 引入虚拟内存}
 \label{pagedattention-virtual-memory-for-kv-caches}
 
-% PagedAttention (Kwon et al., 2023) borrows the \emph{paging} abstraction from operating systems. Instead of one contiguous block per sequence, the KV cache is carved into fixed-size \textbf{pages} (blocks), and an indirection table---analogous to a CPU page table---translates each sequence's logical token positions into scattered physical GPU memory addresses.
+% PagedAttention (Kwon et al.~\cite{kwon2023efficient}) borrows the \emph{paging} abstraction from operating systems. Instead of one contiguous block per sequence, the KV cache is carved into fixed-size \textbf{pages} (blocks), and an indirection table---analogous to a CPU page table---translates each sequence’s logical token positions into scattered physical GPU memory addresses.
 分页注意力（PagedAttention，Kwon 等人~\cite{kwon2023efficient}）借鉴了操作系统的\emph{分页}抽象。它不再为每条序列分配一块连续内存，而是把 KV cache 切分成固定大小的\textbf{页（page）}（即块），并通过一个间接表——类似 CPU 页表——将每条序列的逻辑 token 位置翻译为分散的物理 GPU 内存地址。
 
 \begin{keybox}[PagedAttention 核心概念]
@@ -5373,13 +5373,13 @@ Kwon 等人实测发现，在此类系统中只有约 20--40\% 的 KV cache 显�
 vLLM 将投机解码与 PagedAttention 集成：
 
 \begin{itemize}
-  % \item Draft tokens are allocated speculative KV blocks
+  % \item Slots for the $k$ draft tokens are allocated in the sequence's ordinary KV blocks, right after the verified tokens
   \item 为 $k$ 个草稿 token 在序列的普通 KV 块中、紧接已验证 token 之后分配槽位
-  % \item On rejection, speculative blocks are freed (cheap with paged allocation)
+  % \item On rejection, the slots of rejected tokens are simply not counted as computed and are overwritten by later tokens; only verified tokens enter the prefix cache
   \item 拒绝时，被拒绝 token 的槽位只需不计入已计算，随后会被后续 token 覆盖；只有已验证 token 进入前缀缓存
-  % \item On acceptance, speculative blocks are promoted to the main sequence
+  % \item On acceptance, no copy is needed: the keys and values of accepted tokens are already in place
   \item 接受时无需复制：已接受 token 的 key 和 value 已经在正确位置
-  % \item The block table update is $O(k)$ -- just updating a few table entries
+  % \item The bookkeeping touches at most the last few block-table entries, $O(k)$ per step
   \item 簿记最多触及最后几个块表项，每步 $O(k)$
 \end{itemize}
 
@@ -5432,6 +5432,9 @@ vLLM 将 PagedAttention 封装在一整套服务栈中：连续批处理（Conti
 \subsection{核心组件}
 \label{core-components}
 
+% The components below follow the original vLLM design of Kwon et al.~\cite{kwon2023efficient}. The current V1 engine keeps the same ideas but drops the CPU swap path (preempted requests are recomputed) and no longer uses the \texttt{SequenceGroup} abstraction.
+以下组件沿用 Kwon 等人最初的 vLLM 设计~\cite{kwon2023efficient}。当前 V1 引擎保留了相同的思想，但去掉了 CPU 交换路径（被抢占的请求通过重新计算恢复），也不再使用 \texttt{SequenceGroup} 抽象。
+
 \begin{itemize}
   % \item \textbf{API Server}: Accepts OpenAI-compatible requests (completions, chat). Tokenizes inputs and creates ``sequence groups'' (for beam search or multiple samples).
   \item \textbf{API Server}：接收 OpenAI 兼容的请求（completions、chat）。对输入进行 tokenize，并创建“序列组（sequence groups）”（用于 beam search 或多样本）。
@@ -5464,8 +5467,8 @@ vLLM 将 PagedAttention 封装在一整套服务栈中：连续批处理（Conti
 \end{itemize}
   % \item \textbf{Model Executor}: Runs the actual LLM forward pass. Manages tensor parallelism across GPUs, dispatches attention kernels that read from paged KV cache blocks.
   \item \textbf{Model Executor}：执行实际的 LLM 前向传播。管理跨 GPU 的张量并行，调度从分页 KV cache 块读取的注意力内核。
-  % \item \textbf{KV Cache Pool}: Pre-allocated GPU memory divided into fixed-size blocks (default: 16 tokens $\times$ num\_heads $\times$ head\_dim $\times$ 2 bytes per block). No dynamic allocation at runtime $\rightarrow$ zero fragmentation.
-  \item \textbf{KV Cache Pool}：预分配的 GPU 内存，划分为固定大小的块（默认每块 16 token $\times$ num\_heads $\times$ head\_dim $\times$ 2 字节）。运行时无动态分配 $\rightarrow$ 零碎片。
+  % \item \textbf{KV Cache Pool}: Pre-allocated GPU memory divided into fixed-size blocks (default: 2 (K and V) $\times$ 16 tokens $\times$ num\_kv\_heads $\times$ head\_dim $\times$ 2 bytes per block per layer). No dynamic allocation at runtime $\rightarrow$ no external fragmentation.
+  \item \textbf{KV Cache Pool}：预分配的 GPU 内存，划分为固定大小的块（默认每层每块为 2（K 和 V）$\times$ 16 个 token $\times$ num\_kv\_heads $\times$ head\_dim $\times$ 2 字节）。运行时无动态分配 $\rightarrow$ 无外部碎片。
 \end{itemize}
 
 \subsection{请求生命周期（端到端流程）}
@@ -5478,14 +5481,14 @@ vLLM 将 PagedAttention 封装在一整套服务栈中：连续批处理（Conti
   \item \textbf{调度}：每一步，调度器执行：
 
 \begin{enumerate}
-  % \item Check if any \texttt{swapped} sequences can be resumed (enough free blocks).
-  \item 检查是否有 \texttt{swapped} 序列可以恢复（有足够空闲块）。
-  % \item Check if any \texttt{waiting} sequences can start prefill (enough blocks for the full prompt).
-  \item 检查是否有 \texttt{waiting} 序列可以开始 prefill（有足够块容纳完整 prompt）。
-  % \item Budget remaining blocks across \texttt{running} sequences (need 1 new block per sequence per step if current block is full).
-  \item 在 \texttt{running} 序列之间预算剩余块（若当前块已满，每条序列每步需要 1 个新块）。
-  % \item If over budget: \textbf{preempt} lowest-priority running sequences (swap KV to CPU or recompute later).
-  \item 如果超出预算：\textbf{抢占}优先级最低的运行中序列（把 KV 换出到 CPU 或之后重新计算）。
+  % \item Reserve slots for the \texttt{running} sequences first (1 new block per sequence per step if its current block is full).
+  \item 首先为 \texttt{running} 序列预留槽位（若其当前块已满，每条序列每步需要 1 个新块）。
+  % \item If blocks run out: \textbf{preempt} the lowest-priority running sequences (swap KV to CPU or recompute later).
+  \item 如果块耗尽：\textbf{抢占}优先级最低的运行中序列（把 KV 换出到 CPU 或之后重新计算）。
+  % \item Then check if any \texttt{swapped} sequences can be resumed (enough free blocks).
+  \item 然后检查是否有 \texttt{swapped} 序列可以恢复（有足够空闲块）。
+  % \item Only when none are swapped, check if any \texttt{waiting} sequences can start prefill (enough blocks for the full prompt).
+  \item 仅当没有任何已交换的序列时，才检查是否有 \texttt{waiting} 序列可以开始 prefill（有足够块容纳完整 prompt）。
 \end{enumerate}
   % \item \textbf{Prefill} (first iteration for a request): The entire prompt is processed in one forward pass. KV cache is computed for all prompt tokens and stored in allocated blocks. This is compute-bound (large batch of tokens).
   \item \textbf{Prefill}（请求的第一次迭代）：整个 prompt 在一次前向传播中被处理。所有 prompt token 的 KV cache 被计算并存入已分配的块。这是计算密集（Compute-Bound）的（大批 token）。
@@ -5515,7 +5518,7 @@ vLLM 将 PagedAttention 封装在一整套服务栈中：连续批处理（Conti
 \end{enumerate}
 
 % \textbf{Impact}: For chat applications with long system prompts (2K+ tokens shared across all users), prefix caching can cut TTFT substantially, because the shared tokens skip prefill entirely; the gain grows with the shared fraction of the prompt.
-\textbf{影响}：对于具有长 System Prompt（2K+ token、所有用户共享）的聊天应用，前缀缓存可降低 TTFT 60--80\%。
+\textbf{影响}：对于具有长 System Prompt（所有用户共享 2K+ 个 token）的聊天应用，前缀缓存可以大幅降低 TTFT，因为共享 token 完全跳过 prefill；共享部分占 prompt 的比例越高，收益越大。
 
 \subsection{vLLM 中的引导（受约束）解码}
 \label{sec:vllm-guided-decoding}
@@ -5527,20 +5530,20 @@ vLLM 通过可插拔的后端原生支持受约束解码（参见第~\ref{sec:co
 \label{supported-constraint-types.}
 
 % The OpenAI-compatible API accepts constraints via the \texttt{structured\_outputs} extra parameter (which replaced the older \texttt{guided\_*} fields) or the \texttt{response\_format} field:
-OpenAI 兼容 API 通过 \texttt{guided\_*} 参数或 \texttt{response\_format} 字段接受约束：
+OpenAI 兼容 API 通过 \texttt{structured\_outputs} 额外参数（它取代了较旧的 \texttt{guided\_*} 字段）或 \texttt{response\_format} 字段接受约束：
 
 \begin{lstlisting}[style=pythonstyle]
 from openai import OpenAI
-client = OpenAI(base_url="http://localhost:8000/v1")
+client = OpenAI(base_url="http://localhost:8000/v1", api_key="EMPTY")
 
 # --- JSON Schema 约束 ---
 response = client.chat.completions.create(
-    model="meta-llama/Llama-3-70B-Instruct",
+    model="meta-llama/Meta-Llama-3-70B-Instruct",
     messages=[{"role": "user",
                "content": "Extract: name, age, city from: "
                           "'John is 30 and lives in NYC'"}],
     extra_body={
-        "guided_json": {
+        "structured_outputs": {"json": {
             "type": "object",
             "properties": {
                 "name": {"type": "string"},
@@ -5548,25 +5551,27 @@ response = client.chat.completions.create(
                 "city": {"type": "string"}
             },
             "required": ["name", "age", "city"]
-        }
+        }}
     }
 )
-# 输出保证是符合该 schema 的合法 JSON
+# 输出是符合该 schema 的合法 JSON（除非被 max_tokens 截断）
 
 # --- 正则表达式约束 ---
 response = client.completions.create(
-    model="meta-llama/Llama-3-70B-Instruct",
+    model="meta-llama/Meta-Llama-3-70B-Instruct",
     prompt="Generate an IPv4 address: ",
     extra_body={
-        "guided_regex": r"\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}"
+        "structured_outputs": {
+            "regex": r"\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}"}
     }
 )
 
 # --- 选项约束 ---
 response = client.completions.create(
-    model="meta-llama/Llama-3-70B-Instruct",
+    model="meta-llama/Meta-Llama-3-70B-Instruct",
     prompt="Sentiment: ",
-    extra_body={"guided_choice": ["positive", "negative", "neutral"]}
+    extra_body={"structured_outputs": {
+        "choice": ["positive", "negative", "neutral"]}}
 )
 \end{lstlisting}
 
@@ -5577,20 +5582,20 @@ response = client.completions.create(
 vLLM 将掩码计算委托给后端引擎：
 
 \begin{itemize}
-  % \item \textbf{XGrammar} (default since v0.7): Pushdown-automaton engine supporting JSON schemas, regexes, and arbitrary EBNF grammars. Fastest for complex schemas due to efficient C++ core.
-  \item \textbf{XGrammar}（自 v0.7 起为默认）：基于下推自动机的引擎，支持 JSON schema、正则和任意 EBNF 语法。得益于高效的 C++ 核心，对复杂 schema 而言最快。
-  % \item \textbf{Outlines}~\cite{willard2023outlines}: FSM-based; supports JSON and regex. Used as fallback when XGrammar is unavailable.
-  \item \textbf{Outlines}~\cite{willard2023outlines}：基于 FSM；支持 JSON 和正则。在 XGrammar 不可用时作为回退方案。
+  % \item \textbf{XGrammar}~\cite{dong2024xgrammar} (normally chosen by the default \texttt{auto} setting): Pushdown-automaton engine supporting JSON schemas, regexes, and arbitrary EBNF grammars. Fastest for complex schemas due to efficient C++ core.
+  \item \textbf{XGrammar}~\cite{dong2024xgrammar}（通常由默认的 \texttt{auto} 设置选用）：基于下推自动机的引擎，支持 JSON schema、正则表达式和任意 EBNF 文法。得益于高效的 C++ 核心，对复杂 schema 而言最快。
+  % \item \textbf{Outlines}~\cite{willard2023outlines}: FSM-based; supports JSON and regex. Selectable explicitly; \texttt{guidance} (llguidance) is the other built-in backend, and \texttt{auto} may switch to it for schema features XGrammar does not support.
+  \item \textbf{Outlines}~\cite{willard2023outlines}：基于 FSM；支持 JSON 和正则。可显式选择；\texttt{guidance}（llguidance）是另一个内置后端，对于 XGrammar 不支持的 schema 特性，\texttt{auto} 可能会切换到它。
 \end{itemize}
 
-% The mask is applied \emph{after} the model's forward pass produces logits and \emph{before} sampling---adding $<$1 ms per step in practice, since the FSM/PDA state transition and precomputed index lookup are $O(1)$.
-掩码在模型前向传播产生 logits \emph{之后}、采样\emph{之前}施加——实际中每步只增加不到 1 ms，因为 FSM/PDA 状态转移和预先计算的索引查找均为 $O(1)$。
+% The mask is applied \emph{after} the model’s forward pass produces logits and \emph{before} sampling---adding $<$1 ms per step in practice, since most of the token mask is precomputed and only the tokens whose validity depends on the current automaton state are checked at run time.
+掩码在模型前向传播产生 logits \emph{之后}、采样\emph{之前}施加——实际中每步只增加不到 1 ms，因为 token 掩码的大部分已经预先计算，运行时只需检查那些有效性取决于当前自动机状态的 token。
 
 \paragraph{性能影响。}
 \label{performance-impact.}
 
 % Because the constraint only masks logits (no recomputation of attention or FFN), throughput loss is negligible (Dong et al. report near-zero end-to-end overhead for XGrammar inside a serving engine~\cite{dong2024xgrammar}). The main cost is \emph{compilation} of the schema into an FSM/PDA index, which ranges from milliseconds to seconds depending on schema complexity and backend. vLLM caches compiled schemas across requests, so this cost is paid once per unique schema.
-由于约束仅对 logits 进行掩码（不重新计算 attention 或 FFN），吞吐损失可忽略（基准测试中 $<$2\%）。主要成本来自把 schema \emph{编译}成 FSM/PDA 索引，耗时 0.5--5 秒，取决于 schema 复杂度。vLLM 会跨请求缓存已编译的 schema，因此每个独特 schema 只需支付一次成本。
+由于约束仅对 logits 进行掩码（不重新计算 attention 或 FFN），吞吐损失可忽略（Dong 等人报告，在服务引擎内 XGrammar 的端到端开销几乎为零~\cite{dong2024xgrammar}）。主要成本来自把 schema \emph{编译}成 FSM/PDA 索引，其耗时从毫秒到数秒不等，取决于 schema 复杂度和后端。vLLM 会跨请求缓存已编译的 schema，因此每个独特 schema 只需支付一次此成本。
 
 \begin{warningbox}[结构化输出 $\neq$ 正确输出]
 % Constrained decoding guarantees the output is \emph{syntactically} valid (parses as JSON, matches the schema types). It does \emph{not} guarantee \emph{semantic} correctness---the model may still hallucinate values that parse correctly but are factually wrong. Always validate business logic downstream.
@@ -5599,7 +5604,7 @@ vLLM 将掩码计算委托给后端引擎：
 
 \begin{table}[ht!]
 \centering\small
-\caption{vLLM 与其他方案的性能对比（70B 模型，A100 $\times$ 4，TP=4）。}
+\caption{vLLM 与其他方案的性能对比（70B 模型，A100 $\times$ 4，TP=4）。所列范围仅供示意，并非实测基准；实际数值在很大程度上取决于工作负载、序列长度和软件版本。}
 % Widen the right ("原因") column so the Chinese explanation doesn't wrap.
 % Weighted X trick from tabularx: the three X columns' \hsize values must
 % sum to 3 (to preserve total width). Give the left two 0.7 each and the
@@ -5609,7 +5614,7 @@ vLLM 将掩码计算委托给后端引擎：
 \textbf{指标} & \textbf{vLLM} & \textbf{HF Generate} & \textbf{原因} \\
 \midrule
 吞吐（tok/s） & 2,500--4,000 & 300--600 & 连续批处理 + PagedAttention \\
-显存利用率 & 90--95\% & 50--60\% & 零碎片，动态块分配 \\
+显存利用率 & 90--95\% & 50--60\% & 近零碎片，动态块分配 \\
 最大并发序列数 & 200--500 & 16--32 & 分页 KV 消除每序列预留 \\
 首 token 延迟 & 100--300ms & 500--2000ms & 对重复 System Prompt 启用前缀缓存 \\
 \bottomrule
@@ -5619,7 +5624,7 @@ vLLM 将掩码计算委托给后端引擎：
 % \paragraph{Dynamo: Datacenter-Scale Inference Orchestration.}
 \paragraph{Dynamo：数据中心级推理编排。}
 % Dynamo~\cite{dynamo2025nvidia} is an open-source NVIDIA framework that sits on top of existing inference engines (SGLang, TensorRT-LLM, vLLM) and coordinates many of their instances across nodes as a single serving system. It splits prefill and decode onto separately scaled GPU pools (disaggregated serving), routes each request to a worker whose KV cache already holds much of its prefix, stores KV blocks in a tiered cache (GPU $\to$ CPU $\to$ SSD), and resizes the pools automatically to meet latency targets. It addresses the gap between single-GPU inference optimization (covered by vLLM) and production serving at datacenter scale.
-Dynamo~\cite{dynamo2025nvidia} 是 NVIDIA 的开源编排层，位于各推理引擎（SGLang、TensorRT-LLM、vLLM）之\emph{上}，把它们组织成协同的多节点服务系统。关键能力包括：分离式服务（把 prefill 与 decode 阶段拆到专用节点池）、基于 KV 缓存局部性的智能请求路由、多级 KV 缓存（GPU $\to$ CPU $\to$ SSD），以及自动扩缩容。它填补了单 GPU 推理优化（由 vLLM 覆盖）与数据中心级生产服务之间的空白。
+Dynamo~\cite{dynamo2025nvidia} 是 NVIDIA 的开源框架，位于现有推理引擎（SGLang、TensorRT-LLM、vLLM）之上，把它们的众多实例跨节点协调为单一服务系统。它把 prefill 和 decode 拆分到分别扩缩的 GPU 池（分离式服务），将每个请求路由到其 KV cache 已经保存了该请求大部分前缀的 worker，把 KV 块存入分层缓存（GPU $\to$ CPU $\to$ SSD），并自动调整各池规模以满足延迟目标。它填补了单 GPU 推理优化（由 vLLM 覆盖）与数据中心级生产服务之间的空白。
 
 % \chapter{Introduction to Reinforcement Learning}
 \chapter{强化学习导论}
