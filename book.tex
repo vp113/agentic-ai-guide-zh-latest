@@ -550,7 +550,7 @@ Sheinwald 博士留下的遗产，是安静而坚定的奉献。她代表了现�
   \item[第 9 章——System One 模型：决策智能（由 v1.4 重组）：]
     原载于 v1.4 第~8 章的 RLCR、Jev/RLCD 与 CLM 材料被抽出并重组为自包含的一章。新章以 Kahneman 的 System~1/System~2 框架~\cite{kahneman2011thinking} 为统一视角，加入 LLM-as-Jev 发现~\cite{llmasjev2026}（从冻结 LLM 读取简短选项标识符的概率即可在零训练下得到校准决策）以及部署对比表。第~8 章保留简短的提前引用。
     \begin{itemize}
-      \item \textbf{决策模型是更好的重排器吗？}（相应小节）：在共享骨干上的受控比较~\cite{dinzinger2026systemone} 表明，到 9B 为止相关性微调都优于决策微调，在 27B 时二者打平。选型指南与小结同步更新。
+      \item \textbf{决策模型是更好的重排器吗？}（第~\ref{sec:system-one-rerankers}~节）：在共享骨干上的受控比较~\cite{dinzinger2026systemone} 表明，到 9B 为止相关性微调都优于决策微调，在 27B 时二者打平。选型指南与小结同步更新。
       \item 指出配套指南 \emph{The Hitchhiker's Guide to System 1 Models}~\cite{roitman2026system1guide}，其中完整讨论超越 LLM 的决策模型。
     \end{itemize}
 
@@ -558,7 +558,7 @@ Sheinwald 博士留下的遗产，是安静而坚定的奉献。她代表了现�
     \begin{itemize}
       \item \textbf{循环混合专家的缩放律（Scaling Laws for Looped Mixture of Experts）}~\cite{loopedmoe2026}：通过循环复用深度增加一个新的 MoE 缩放轴。单一规律同时刻画递归、稀疏性、模型规模与数据；循环带来的收益有界且随稀疏度增长，拟合出的规律可指导算力与显存预算下循环次数和专家数的选择。在推理任务上，循环带来约两倍的总参数效率，稀疏性带来约三倍激活参数效率。
       \item \textbf{潜在稀疏注意力（Latent Sparse Attention）}~\cite{kubicek2026lsa}：用对学习到的键桶的搜索取代稀疏注意力逐键的索引扫描；在千万 token 规模下该扫描主导预填充开销。涵盖面向冻结模型的蒸馏式改造与原生变体。
-      \item \textbf{多 Token 预测头（MTP Heads）}（相应小节）：新增关于 MTP 头与 Soft-MTP~\cite{teoh2026softmtp} 的小节。后者只需一行改动，仅保留 MTP 梯度中的自蒸馏部分，在投机解码中得到更长的被接受草稿，且不增加参数、无可测开销。头选择对比表也加入了 MTP 头。
+      \item \textbf{多 Token 预测头（MTP Heads）}（第~\ref{subsec:mtp-heads}~节）：新增关于 MTP 头与 Soft-MTP~\cite{teoh2026softmtp} 的小节。后者只需一行改动，仅保留 MTP 梯度中的自蒸馏部分，在投机解码中得到更长的被接受草稿，且不增加参数、无可测开销。头选择对比表也加入了 MTP 头。
       \item \textbf{Softmax 与交叉熵的数值失效模式}~\cite{barron2026softmaxfix}：从 logit 间隔解释低精度下的 softmax 坍缩与 softmax 抵消，给出修复方法及其与 Adam 的 $\epsilon$ 的联系。
       \item \textbf{删除微调（Deletion Tuning）}~\cite{lu2026deletion}：在冻结权重上学习二值掩码进行微调，适配器仅数 MB 且遗忘极少；已加入 PEFT 对比表。
     \end{itemize}
@@ -568,78 +568,78 @@ Sheinwald 博士留下的遗产，是安静而坚定的奉献。她代表了现�
       \item \textbf{语言模型对齐的理论极限}~\cite{alignmentlimits2026}：在固定 KL 预算下，对齐能带来多少奖励增益存在由 Jeffreys 散度项决定的闭式上界，并给出可仅用基座模型样本预测增益的估计器。使用代理奖励时，reward hacking 的损失随奖励误差与 KL 惩罚的倒数指数增长；奖励集成可减小损失，Best-of-$N$ 接近该上界，而 PPO、GRPO 与 DPO 均低于它。
     \end{itemize}
 
-  \item[第~13 章——LLM 智能体训练：]
+  \item[第~\ref{llm-agentic-training}~章——LLM 智能体训练：]
     \begin{itemize}
       \item \textbf{自反思（Self-Retrospection）：无需 RL 改进智能体模型}~\cite{retrospection2026}：每次尝试后，Agent 写一段解释发生了什么的文字，仅在这些解释 token 上用下一 token 损失微调，不需要验证器、教师或奖励。一个 Qwen3.5-4B Agent 经 20 次更新在 SWE-bench Verified~\cite{jimenez2024swebench} 达到 49.2\%、SWE-bench Pro~\cite{deng2025swebenchpro} 达到 26.8\%，而 GRPO 经 40 次更新分别为 48.0\% 与 25.3\%。
       \item \textbf{多 Harness RL}~\cite{multiharness2026}：在四种编码 harness（OpenCode、Claude Code、Codex 与 Mini-SWE-Agent）内用异步 GRPO 训练一个小策略（LFM2.5-2.6B）。跨 harness 平均的留出 pass@1 从 42\% 升至 54\%，工具调用减少 31\%。仅在 OpenCode 中训练的模型在 OpenCode 内更好，而多 harness 策略在 Claude Code 与 Codex 内更好。
       \item \textbf{Harness-R1}~\cite{harnessr12026}：用在线 RL 训练独立的 harness 工程师模型，根据另一 Agent 的失败轨迹修改其可执行 harness，并以修改后该 Agent 的任务成功为奖励。在三个交互式基准 WebShop~\cite{yao2022webshop}、ALFWorld~\cite{shridhar2021alfworld} 与 AgentBench~\cite{liu2023agentbench} 的数据库任务上，它把 Qwen3.5-9B Agent 的平均成功率从 44.3\% 提升到 53.6\%，且在 Agent 本身微调后仍能增加 5 个点。
-      \item \textbf{训练具有组合泛化能力的 Harness}（相应小节）：在递归语言模型 harness~\cite{zhang2026harnesscomp} 内做 RL，只在短任务或合成任务上训练，即可泛化到长 2--64$\times$ 的输入。
+      \item \textbf{训练具有组合泛化能力的 Harness}（第~\ref{sec:harness-compositional}~节）：在递归语言模型 harness~\cite{zhang2026harnesscomp} 内做 RL，只在短任务或合成任务上训练，即可泛化到长 2--64$\times$ 的输入。
     \end{itemize}
 
-  \item[第 14 章——面向智能体 RL 的合成数据引擎与自动化课程（新章）：]
-    当面向 Agent 的 RL 算法成熟后，瓶颈转移到规模化地生产任务、环境与验证器。本章涵盖任务与环境合成（相应小节）、协同生成的程序化验证器及其测试方法（相应小节）、难度校准与失败驱动的课程（相应小节）、提议者与求解者自博弈（相应小节），以及针对坍缩与 reward hacking 的防御（相应小节），并给出面向 GAS Monitor 的场景引擎。
+  \item[第~\ref{ch:synthetic-curricula}~章——面向智能体 RL 的合成数据引擎与自动化课程（新章）：]
+    当面向 Agent 的 RL 算法成熟后，瓶颈转移到规模化地生产任务、环境与验证器。本章涵盖任务与环境合成（第~\ref{sec:sd-task-env}~节）、协同生成的程序化验证器及其测试方法（第~\ref{sec:sd-verifiers}~节）、难度校准与失败驱动的课程（第~\ref{sec:sd-curricula}~节）、提议者与求解者自博弈（第~\ref{sec:sd-self-play}~节），以及针对坍缩与 reward hacking 的防御（第~\ref{sec:sd-collapse}~节），并给出面向 GAS Monitor 的场景引擎。
 
-  \item[第 15 章——面向大型推理模型的 RL：]
+  \item[第~\ref{sec:rl_reasoning}~章——面向大型推理模型的 RL：]
     \begin{itemize}
       \item \textbf{基于结果的 RL：数据质量何时决定推理成败}~\cite{outcomerl2026}：对图遍历任务上单层线性 Transformer 的分析表明，仅用最终答案奖励做策略梯度训练会收敛到逐步遍历过程，前提是训练数据对需要少数步骤的简单实例赋予足够权重；没有这类实例，学习会失败。
       \item \textbf{面向可泛化测试时适应的 Harness 学习}~\cite{harnesslearning2026}：根据执行反馈让组织模型调用、工具与信息流的 harness 适应手头任务，而非花费更多 token。经 RL 训练的提议者模型修订求解者的 harness，测试时不改变任何权重。在 21 个未见过的推理任务族上，平均修订分数从 0.32 升至 0.62，训练过的 4B 提议者平均超过其 35B 教师，增益还可迁移到多跳问答。
     \end{itemize}
 
-  \item[第 18 章——检索增强生成：]
+  \item[第~\ref{retrieval-augmented-generation-rag}~章——检索增强生成：]
     重排小节加入一段关于决策模型作为重排器的简短说明，指向新的 System One 章节。
 
-  \item[第 19 章——智能体记忆系统：]
+  \item[第~\ref{sec:agentic-memory}~章——智能体记忆系统：]
     \begin{itemize}
-      \item \textbf{Memorilla}（相应小节）：一个可训练记忆模块，读取所有已存分块的嵌入，向冻结 LLM 提供固定数量的软 token 而非检索文本~\cite{fallahpour2026memorilla}。
+      \item \textbf{Memorilla}（第~\ref{subsec:memorilla}~节）：一个可训练记忆模块，读取所有已存分块的嵌入，向冻结 LLM 提供固定数量的软 token 而非检索文本~\cite{fallahpour2026memorilla}。
     \end{itemize}
 
-  \item[第 20 章——上下文工程与企业语义（新章）：]
-    Agent 在企业数据上失败，多半不是因为访问不到数据，而是缺少数据的含义。本章把上下文装配视为受工程约束的流水线（相应小节），讨论把受治理的指标作为工具暴露的语义层（相应小节）、借助 LLM 辅助构造与匹配的本体和知识图谱（相应小节）、面向 Agent 集群的共享世界模型（相应小节），以及定义本身的治理与测试（相应小节），并配有面向 GAS 的共享临床定义模块。
+  \item[第~\ref{ch:context-semantics}~章——上下文工程与企业语义（新章）：]
+    Agent 在企业数据上失败，多半不是因为访问不到数据，而是缺少数据的含义。本章把上下文装配视为受工程约束的流水线（第~\ref{sec:ce-assembly}~节），讨论把受治理的指标作为工具暴露的语义层（第~\ref{sec:ce-semantic-layers}~节）、借助 LLM 辅助构造与匹配的本体和知识图谱（第~\ref{sec:ce-ontologies}~节）、面向 Agent 集群的共享世界模型（第~\ref{sec:ce-shared-world}~节），以及定义本身的治理与测试（第~\ref{sec:ce-governance}~节），并配有面向 GAS 的共享临床定义模块。
 
-  \item[第 21 章——Agent Harness：]
+  \item[第~\ref{sec:agent-harness}~章——Agent Harness：]
     \begin{itemize}
-      \item \textbf{Dev-Primitives：把仓库部件作为活跃 Agent}~\cite{harnesssweng2026}：每个仓库产物都配有一个常驻 LLM，可对自己的代码与依赖进行推理、与其他组件交流并修订自身。HERMES harness 沿依赖图只启用任务需要的原语，并用执行证据定位需要修复的组件。在四个软件工程基准上，它平均比匹配的基线 harness 高 12.4 个点；原语背后使用 8B 模型时，仍与最强基线相差 4.5 点以内。
-      \item \textbf{Harness 持续学习}~\cite{harnesscl2026}：模型保持冻结，而围绕它的 harness 随经验持续变化，因此需要管理的风险是一次更新破坏了原本正常的行为（harness 级遗忘）。harness 被拆成四部分：任务如何呈现给模型、过往经验存储、Agent 能力记录，以及把工作送往正确位置的路由器。一个组件在每次运行后提议 harness 更新，另一个组件仅在该更新对当前任务有益且不撤销既有收益时才接受。
-      \item \textbf{模型驱动的上下文管理}（相应小节）：给模型一个上下文 API，让它自行决定何时压缩以及压缩什么~\cite{devoto2026modelcontext}。
-      \item \textbf{Harness 极简主义：Freehand}（相应小节）：一个只有一个 bash 工具、约 200 词 Prompt 与由模型管理的对话文件的 harness~\cite{zeng2026freehand}。
-      \item \textbf{自我改进记忆}（相应小节）：根因记忆让 harness 优化器能够跨基准与策略模型携带经验~\cite{yu2026sim}。
+      \item \textbf{Dev-Primitives：把仓库部件作为活跃 Agent}~\cite{harnesssweng2026}：每个仓库产物都配有一个常驻 LLM，可对自己的代码与依赖进行推理、与其他组件交流并修订自身。HERMES harness 沿依赖图只启用任务需要的原语，并用执行证据定位需要修复的组件。在四个软件工程基准上，它平均比匹配的基线 harness 高 12.4 个点；当原语背后使用 8B 模型时，它与全部采用前沿模型的配置相比差距保持在 4.5 个点以内，同时在终端任务上将推理成本削减约四分之一。
+      \item \textbf{Harness 持续学习}~\cite{harnesscl2026}：模型保持冻结，而围绕它的 harness 随经验持续变化，因此需要管理的风险是一次更新破坏了原本正常的行为（harness 级遗忘）。harness 被拆成四部分：任务如何呈现给模型、过往经验存储、Agent 能力记录，以及把工作送往正确位置的路由器。一个组件在每次运行后提议 harness 更新，另一个组件仅在该更新对当前任务有益且不撤销既有收益时才接受。作者报告，在多种设置中取得了超过 10\% 的相对提升，涵盖纯文本推理、图像理解和开放式交互任务。
+      \item \textbf{模型驱动的上下文管理}（第~\ref{subsec:model-driven-context}~节）：给模型一个上下文 API，让它自行决定何时压缩以及压缩什么~\cite{devoto2026modelcontext}。
+      \item \textbf{Harness 极简主义：Freehand}（第~\ref{sec:freehand}~节）：一个只有一个 bash 工具、约 200 词 Prompt 与由模型管理的对话文件的 harness~\cite{zeng2026freehand}。
+      \item \textbf{自我改进记忆}（第~\ref{sec:self-improvement-memory}~节）：根因记忆让 harness 优化器能够跨基准与策略模型携带经验~\cite{yu2026sim}。
     \end{itemize}
 
-  \item[第 22 章——循环工程：]
+  \item[第~\ref{sec:loop-engineering}~章——循环工程：]
     \begin{itemize}
-      \item \textbf{Agent 真的需要长上下文吗？}（相应小节）：会话结束时压缩与单动作压缩让 Agent 保持在短窗口内，准确率变化小而成本大幅节省~\cite{belcak2026shortcontext}。
+      \item \textbf{Agent 真的需要长上下文吗？}（第~\ref{subsec:short-context-loops}~节）：会话结束时压缩与单动作压缩让 Agent 保持在短窗口内，准确率变化小而成本大幅节省~\cite{belcak2026shortcontext}。
     \end{itemize}
 
-  \item[第 25 章——Agent 环境与基准：]
+  \item[第~\ref{sec:agentic-environments}~章——Agent 环境与基准：]
     \begin{itemize}
       \item \textbf{HarnessTax}：固定模型只更换 harness，成本的变动远比成功率的变动更常见~\cite{pan2026harnesstax}。
     \end{itemize}
 
-  \item[第 26 章——模型上下文协议（MCP）：]
+  \item[第~\ref{sec:mcp}~章——模型上下文协议（MCP）：]
     \begin{itemize}
-      \item \textbf{从超大规模目录中选择工具}（相应小节）：一个小模型经训练来规划、检索并从万级或更大的工具目录中选择工具~\cite{zhou2026toolselect}。
+      \item \textbf{从超大规模目录中选择工具}（第~\ref{subsec:mcp-tool-selection}~节）：一个小模型经训练来规划、检索并从万级或更大的工具目录中选择工具~\cite{zhou2026toolselect}。
     \end{itemize}
 
-  \item[第 29 章——多智能体系统：]
+  \item[第~\ref{sec:multi-agent-systems}~章——多智能体系统：]
     \begin{itemize}
-      \item \textbf{缓存到缓存通信（Cache-to-Cache Communication）}（相应小节）：Agent 之间交换融合的 KV 缓存而不是文本~\cite{fu2025c2c}。
-      \item \textbf{为 Agent 团队优化 Prompt}（相应小节）：CEPO 把共享的协调者 Prompt 与每个 Agent 的执行者 Prompt 分离，并按顺序优化~\cite{kim2026cepo}。
+      \item \textbf{缓存到缓存通信（Cache-to-Cache Communication）}（第~\ref{subsec:cache-to-cache}~节）：Agent 之间交换融合的 KV 缓存而不是文本~\cite{fu2025c2c}。
+      \item \textbf{为 Agent 团队优化 Prompt}（第~\ref{sec:mas-prompt-optimization}~节）：CEPO 把共享的协调者 Prompt 与每个 Agent 的执行者 Prompt 分离，并按顺序优化~\cite{kim2026cepo}。
     \end{itemize}
 
-  \item[第 31 章——持久化 Agent 运行时与生产级 AgentOps（新章）：]
-    长时程 Agent 是有状态的分布式系统，同样需要运维纪律。本章涵盖长时运行 Agent 的失败模型（相应小节）、带重放与幂等副作用的持久化执行（相应小节）、混沌工程与故障注入（相应小节）、面向 Prompt/工具/模型耦合变更的发布工程（相应小节）、涵盖路由、预算与缓存的 FinOps（相应小节），以及 SLO、可观测性与事件响应（相应小节），并实现 GAS Caregiver Notifier 的持久化告警。
+  \item[第~\ref{ch:agent-runtimes-ops}~章——持久化 Agent 运行时与生产级 AgentOps（新章）：]
+    长时程 Agent 是有状态的分布式系统，同样需要运维纪律。本章涵盖长时运行 Agent 的失败模型（第~\ref{sec:ao-failure-model}~节）、带重放与幂等副作用的持久化执行（第~\ref{sec:ao-durable-execution}~节）、混沌工程与故障注入（第~\ref{sec:ao-chaos}~节）、面向 Prompt/工具/模型耦合变更的发布工程（第~\ref{sec:ao-release}~节）、涵盖路由、预算与缓存的 FinOps（第~\ref{sec:ao-finops}~节），以及 SLO、可观测性与事件响应（第~\ref{sec:ao-slo}~节），并实现 GAS Caregiver Notifier 的持久化告警。
 
-  \item[第 33 章——测验题：]
+  \item[第~\ref{quiz-questions-detailed-answers}~章——测验题：]
     \begin{itemize}
       \item \textbf{System One 模型题}（新增 5 题）：System~1/System~2 区分、校准问题、RLCR 与 RLVR 的对比、CLM 架构、LLM-as-Jev 模式。
-      \item \textbf{合成数据引擎、上下文工程与 AgentOps 题}（新增 15 题，见测验章的相应小节）：验证器假通过、难度区间、自博弈奖励、模型坍缩与验证器漏洞利用；企业上下文失败、上下文装配、指标即工具、本体匹配与共享定义；重放与幂等、故障注入、捆绑发布、每个成功任务的成本与 SLO。
+      \item \textbf{合成数据引擎、上下文工程与 AgentOps 题}（新增 15 题，见第~\ref{sec:synthetic-curricula-quiz}、\ref{sec:context-semantics-quiz} 与~\ref{sec:agentops-quiz}~节）：验证器假通过、难度区间、自博弈奖励、模型坍缩与验证器漏洞利用；企业上下文失败、上下文装配、指标即工具、本体匹配与共享定义；重放与幂等、故障注入、捆绑发布、每个成功任务的成本与 SLO。
       \item 题目总数更新为 \textbf{138}。
     \end{itemize}
 
-  \item[第 34 章——速查手册：]
-    新增 AgentOps 检查清单（相应小节）以及上下文与课程速查表（相应小节）。
+  \item[第~\ref{quick-reference}~章——速查手册：]
+    新增 AgentOps 检查清单（第~\ref{agentops-checklist}~节）以及上下文与课程速查表（第~\ref{context-curriculum-cheat-sheet}~节）。
 
-  \item[第 35 章——总结与未来方向：]
+  \item[第~\ref{ch:conclusion}~章——总结与未来方向：]
     新增三章的总结主题、三个新的开放挑战（大规模验证器利用、跨 Agent 集群的共享语义、非确定性 Agent 的可靠性目标）及新内容的延伸阅读列表。
 \end{description}
 
