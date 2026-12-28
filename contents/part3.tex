@@ -53,8 +53,8 @@ Caregiver Notifier 的警报消息（\texttt{capstone\_gas/gas\_system.py} 中�
 \subsection{思维链：涌现行为 vs.~训练得到的能力}
 \label{chain-of-thought-emergent-behavior-vs.-trained-capability}
 
-% Chain-of-thought (CoT) reasoning was first observed as an \emph{emergent} capability in sufficiently large language models~\cite{wei2022chain}: when prompted with step-by-step examples, large models (typically $\geq$100B parameters) spontaneously produced intermediate reasoning steps that improved accuracy. This raised a fundamental question: is CoT an emergent property of scale, or can it be explicitly trained?
-思维链（Chain-of-Thought，CoT）推理最初是在足够大的语言模型中被观察到的一种\emph{涌现}能力~\cite{wei2022chain}：当用逐步示例进行 Prompt 时，大型模型（通常 $\geq$ 100B 参数）会自发地产生中间推理步骤，并由此提升准确率。这引出了一个基本问题：CoT 是规模带来的涌现性质，还是可以被显式训练？
+% Kojima et al.~\cite{kojima2022large} demonstrated that appending “Let’s think step by step” to a prompt elicits reasoning behavior without any exemplars. This simple trigger activates latent reasoning capabilities in sufficiently large models (the gains grow with model scale and are small for small models).
+思维链（Chain-of-Thought，CoT）推理最初是在足够大的语言模型中被观察到的一种\emph{涌现}能力~\cite{wei2022chain}：当用逐步示例进行 Prompt 时，这一简单触发会激活足够大的模型中的潜在推理能力（收益随模型规模增长，而小模型的收益很小）。这引出了一个基本问题：CoT 是规模带来的涌现性质，还是可以被显式训练？
 
 % The answer, as demonstrated by DeepSeek-R1 and related work, is \textbf{both}---but with important nuances:
 正如 DeepSeek-R1 及相关工作所表明的，答案是\textbf{两者皆是}——但有若干重要的微妙之处：
@@ -604,7 +604,7 @@ DeepSeek-R1~\cite{deepseek2025r1} 是首个在主要基准上达到或超越 Ope
   \item \textbf{稳定性}：若没有冷启动 SFT，直接在基础模型上从零进行纯 RL 会导致训练动力学不稳定与退化输出（例如混语、重复循环）。
 \end{enumerate}
 
-% The cold-start dataset contains only $\sim$thousands of examples, deliberately kept small to avoid over-constraining the reasoning style that RL will later discover.
+% The cold-start dataset contains only $\sim$thousands of examples, far fewer than the roughly 800K samples of the later SFT stage.
 冷启动数据集仅包含 $\sim$ 数千条样本，远少于后续 SFT 阶段约 800K 条样本。
 
 \paragraph{阶段 2：基于 GRPO 的强化学习}
@@ -618,7 +618,7 @@ DeepSeek-R1~\cite{deepseek2025r1} 是首个在主要基准上达到或超越 Ope
 \begin{enumerate}
   % \item \textbf{Base model}: DeepSeek-V3 (671B MoE, 37B active parameters)
   \item \textbf{基础模型}：DeepSeek-V3（671B MoE，37B 激活参数）
-  % \item \textbf{Cold-start SFT}: $\sim$thousands of long-CoT examples, format: \texttt{<think>...</think><answer>...</answer>}
+  % \item \textbf{Cold-start SFT}: $\sim$thousands of long-CoT examples, format: a readable reasoning process followed by a summary
   \item \textbf{冷启动 SFT}：$\sim$ 数千条长 CoT 样本，格式为可读的推理过程后接摘要
   % \item \textbf{RL phase}: GRPO with verifiable rewards on math + code problems
   \item \textbf{RL 阶段}：在数学与代码问题上使用带可验证奖励的 GRPO
@@ -777,8 +777,8 @@ R1 的一项重要实践贡献在于证明：\textbf{推理能力可以通过在
 \end{enumerate}
 
 \begin{keybox}[小模型：蒸馏 vs. RL]
-% A striking finding: \textbf{distillation outperforms RL training from scratch on small models}. DeepSeek-R1-Distill-Qwen-7B achieves higher MATH benchmark scores than a 7B model trained with GRPO directly. This suggests that:
-一个引人注目的发现：\textbf{在小模型上，蒸馏胜过从零开始的 RL 训练}。DeepSeek-R1-Distill-Qwen-7B 在 MATH 基准上的得分高于直接用 GRPO 训练的 7B 模型。这表明：
+% A striking finding: \textbf{distillation outperforms RL training from scratch on small models}. DeepSeek-R1-Distill-Qwen-32B scores well above DeepSeek-R1-Zero-Qwen-32B, the same Qwen2.5-32B base trained with large-scale RL for over 10K steps, on every benchmark DeepSeek reports, while the RL-trained model only reaches the level of QwQ-32B-Preview. This suggests that:
+一个引人注目的发现：\textbf{在小模型上，蒸馏胜过从零开始的 RL 训练}。DeepSeek-R1-Distill-Qwen-32B 在 DeepSeek 报告的每一项基准上，得分都远高于 DeepSeek-R1-Zero-Qwen-32B；后者是在同一个 Qwen2.5-32B 基座上，用大规模 RL 训练了超过 10K 步的模型，而它仅达到 QwQ-32B-Preview 的水平。这表明：
 
 \begin{itemize}
   % \item Small models lack the capacity to discover reasoning strategies via RL exploration
@@ -932,6 +932,7 @@ Qwen3 技术报告~\cite{qwen2025qwen3} 描述了旗舰模型采用的四阶段�
   % \item \textbf{General RL}: broad RL over more than 20 tasks (instruction following, format adherence, preference alignment, agent and tool use), scored with rule-based and model-based rewards
   \item \textbf{通用 RL}：在 20 多个任务（指令遵循、格式遵循、偏好对齐、Agent 与工具使用）上做广泛 RL，用基于规则与基于模型的奖励打分
 \end{enumerate}
+% The smaller Qwen3 models skip most of this pipeline and are trained by strong-to-weak distillation from the flagship models. The earlier QwQ-32B release~\cite{qwen2025qwq32b} followed a simpler recipe built on a cold-start checkpoint: a first RL stage on math and code, rewarded by an answer-accuracy verifier and a code execution server, and a second RL stage that adds a general reward model and rule-based verifiers.
 旗舰模型之外，较小的 Qwen3 模型跳过该流水线的大部分阶段，而是通过从旗舰模型进行强到弱蒸馏来训练。更早发布的 QwQ-32B~\cite{qwen2025qwq32b} 采用了一条更简单、基于冷启动检查点的配方：第一个 RL 阶段在数学和代码上训练，由答案准确率验证器与代码执行服务器给出奖励；第二个 RL 阶段再加入通用奖励模型和基于规则的验证器。
 
 
@@ -963,7 +964,7 @@ Qwen3 技术报告~\cite{qwen2025qwen3} 描述了旗舰模型采用的四阶段�
 % QwQ-32B and Qwen3 models support \textbf{tool-integrated reasoning}: the model can invoke external tools defined by the developer (for example a Python interpreter or a search API) during its reasoning chain. This is implemented via special tokens in the chat template:
 QwQ-32B 与 Qwen3 模型支持\textbf{工具集成推理（tool-integrated reasoning）}：模型可以在推理链中调用由开发者定义的外部工具（例如 Python 解释器或搜索 API）。这通过聊天模板中的特殊 Token 实现：
 
-\begin{lstlisting}[style=pythonstyle, caption={QwQ 中的工具集成推理格式}]
+\begin{lstlisting}[style=pythonstyle, caption={使用 Qwen 风格特殊 Token 的示意性工具集成推理轨迹}]
 <think>
 Let me solve this step by step.
 First, I will compute the eigenvalues of the matrix.
@@ -1558,7 +1559,7 @@ STaR / Quiet-STaR & $\times$ & \checkmark{} & $\times$ & -- & $\times$ & \checkm
 \end{warningbox}
 
 % RLCSD~\cite{pan2026rlcsd} addresses this pathology through a \textbf{contrastive} formulation: it computes the teacher-student gap under both a correct hint and an incorrect hint, then subtracts the latter to cancel out the style component that conditioning on \emph{any} hint induces. The residual signal concentrates on task-relevant tokens.
-RLCSD~\cite{pan2026rlcsd} 通过\textbf{对比式}公式化解决这一病态：它在正确提示与错误提示两种条件下分别计算师生差距，然后相减，以消除任何提示都会诱导出的风格分量。残差信号集中在任务相关 token 上。
+RLCSD~\cite{pan2026rlcsd} 通过\textbf{对比式}公式化解决这一病态：它在正确提示与错误提示两种条件下分别计算师生差距，然后相减，以消除\emph{任何}提示都会诱导出的风格分量。残差信号集中在任务相关 token 上。
 
 % EGRSD~\cite{ke2026egrsd} takes a complementary approach: it introduces an \textbf{entropy-guided confidence gate} that down-weights token positions where the teacher's predictive distribution is high-entropy (uncertain), focusing the gradient on positions where the teacher is confident and the student diverges.
 EGRSD~\cite{ke2026egrsd} 采用互补的方法：它引入一个\textbf{熵引导的置信门控}，对教师预测分布高熵（不确定）的 token 位置降低权重，把梯度集中在教师自信而学生偏离的位置。
@@ -1623,30 +1624,6 @@ RL 用于推理模型的领域进展极为迅速。已经浮现出若干关键�
   \item \textbf{密集监督胜过稀疏奖励}：在已报告的对比中，同策略蒸馏以低约 10--100$\times$ 的算力达到 RL 级推理（Qwen3-8B 约少 $10\times$ GPU 小时，Thinking Machines 的研究为 50--100$\times$），因为它提供的是 Token 级反馈而不是回合级奖励。
 \end{enumerate}
 
-\begin{questionbox}[RL 用于推理中的开放问题]
-% Several fundamental questions remain open:
-若干根本性问题仍待回答：
-
-\begin{itemize}
-  % \item \textbf{Generalization}: Do reasoning capabilities trained on math/code transfer to other domains (scientific reasoning, planning, social reasoning)?
-  \item \textbf{泛化}：在数学/代码上训练得到的推理能力，能否迁移到其他领域（科学推理、规划、社会推理）？
-  % \item \textbf{Faithfulness}: Are the generated reasoning chains causally responsible for the final answer, or are they post-hoc rationalizations? Latent reasoning research suggests the chain may be a communication protocol rather than the computation itself.
-  \item \textbf{忠实性（Faithfulness）}：生成的推理链对最终答案是因果性负责的，还是事后合理化？潜空间推理研究表明，思维链可能是一种通信协议，而非计算本身。
-  % \item \textbf{Optimal search}: What is the optimal search strategy during inference---beam search, MCTS, or something else?
-  \item \textbf{最优搜索}：推理时的最优搜索策略是什么——束搜索（beam search）、MCTS，还是其他？
-  % \item \textbf{Reward design}: For domains without ground-truth verifiers, how can we design reliable reward signals for reasoning?
-  \item \textbf{奖励设计}：对于没有真值验证器的领域，如何为推理设计可靠的奖励信号？
-  % \item \textbf{Overthinking}: How can models learn to allocate the \emph{right} amount of thinking---neither too little nor too much? Inference-time scaling laws show diminishing and eventually negative returns beyond task-specific optimal budgets.
-  \item \textbf{过度思考}：模型如何学会分配\emph{恰当}的思考量——既不过少也不过多？推理时扩展定律显示，超过任务特定的最优预算后，收益递减并最终变为负。
-  % \item \textbf{Compositional reasoning}: Can RL-trained reasoning models solve problems that require composing multiple distinct reasoning skills?
-  \item \textbf{组合式推理}：经过 RL 训练的推理模型能否解决需要组合多种不同推理技能的问题？
-  % \item \textbf{Latent vs.\ explicit reasoning}: Can future architectures reason entirely in continuous latent space, emitting only conclusions---and if so, how do we verify their reasoning?
-  \item \textbf{潜空间 vs.\ 显式推理}：未来的架构能否完全在连续潜空间中推理、只输出结论——如果可以，我们又该如何验证它们的推理？
-  % \item \textbf{Self-distillation ceiling}: OPSD is bounded by the teacher's capability (the model conditioned on privileged context). How can we break this ceiling without reverting to expensive RL exploration?
-  \item \textbf{自蒸馏的天花板}：OPSD 受限于教师的能力（以特权上下文为条件的模型）。我们如何在不必退回昂贵的 RL 探索的情况下突破这一天花板？
-\end{itemize}
-\end{questionbox}
-
 \section{基于结果的 RL：数据质量何时决定推理}
 \label{sec:outcome-rl-data}
 
@@ -1663,9 +1640,9 @@ RL 用于推理模型的领域进展极为迅速。已经浮现出若干关键�
 起决定作用的是训练分布中简单实例所占的比例。}
 \end{keybox}
 
-\textbf{形式化结果}~\cite{outcomerl2026}：作者把训练分布的\textbf{简单性质量（simplicity mass）}定义为它分配给“至多需要给定推理步数”的实例的概率。正向定理指出：在某个常数步数上具有非零简单性质量，就足以让梯度流在与链长成多项式的时间內学会遍历算法，且学到的行为能泛化到任意测试分布，包括未见过的更长链。负向定理指出：当每个实例所需步数都随链长线性增长时，相关梯度指数级地小，学习因此停滞。
+\textbf{形式化结果}~\cite{outcomerl2026}：作者把训练分布的\textbf{简单性质量（simplicity mass）}定义为它分配给“至多需要给定推理步数”的实例的概率。正向定理指出：在某个常数步数上具有非零简单性质量，就足以让梯度流在与链长成多项式的时间内学会遍历算法，且学到的行为能泛化到任意测试分布，包括未见过的更长链。负向定理指出：当每个实例所需步数都随链长线性增长时，相关梯度指数级地小，学习因此停滞。
 
-\textbf{实证验证}~\cite{outcomerl2026}：作者在合成数据上，以及用 RL 后训练 Qwen2.5-3B-Instruct（Llama-3.2-3B-Instruct 表现相同）在做由算术方程组构成的合成数学任务上证实了该理论。在混合复杂度数据上训练的模型能泛化到困难测试集，即使训练混合从未包含最难测试复杂度；而只在困难实例上训练会失败，训练损失停留在平台期。只在非常简单实例上训练同样无法泛化。在该任务的一个受限变体中，100 个经标注的正确解里有 98\% 遵循高效的逐步遍历过程。
+\textbf{实证验证}~\cite{outcomerl2026}：作者在合成数据上证实了该理论，并用 RL 后训练 Qwen2.5-3B-Instruct（Llama-3.2-3B-Instruct 表现相同），在由算术方程组构成的合成数学任务上进行了验证。在混合复杂度数据上训练的模型能泛化到困难测试集，即使训练混合从未包含最难测试复杂度；而只在困难实例上训练会失败，训练损失停留在平台期。只在非常简单实例上训练同样无法泛化。在该任务的一个受限变体中，100 个经标注的正确解里有 98\% 遵循高效的逐步遍历过程。
 
 \textbf{实践启示}：
 \begin{itemize}
@@ -1683,7 +1660,7 @@ RL 用于推理模型的领域进展极为迅速。已经浮现出若干关键�
 \label{sec:harness-learning-tta}
 
 % Test-time scaling methods allocate more compute at inference to improve reasoning quality. Zhang et al. introduce a complementary approach: rather than scaling compute within a fixed harness, harness learning trains a model to revise the harness itself at test time for the task at hand, where the harness is the code around the model that decides how it is called, which tools it can use and how information passes between steps.
-测试时扩展方法（第~\ref{sec:test_time_methods}~节）通过在推理时分配更多算力来提升推理质量。Zhang 等人~\cite{harnesslearning2026} 提出一种互补途径：不在固定 harness 内扩展算力，而是训练一个模型，让它在测试时针对手头任务修订 harness 本身。这里的 harness 指包裹模型的代码，它决定模型如何被调用、可以使用哪些工具，以及信息如何在步骤之间传递。
+测试时扩展方法（第~\ref{sec:test_time_methods}~节）通过在推理时分配更多算力来提升推理质量。Zhang 等人~\cite{harnesslearning2026} 提出一种互补途径：不在固定 harness 内扩展算力，而是\textbf{Harness 学习}：训练一个模型，让它在测试时针对手头任务修订 harness 本身。这里的 harness 指包裹模型的代码，它决定模型如何被调用、可以使用哪些工具，以及信息如何在步骤之间传递。
 
 \begin{keybox}[Harness 学习：核心思想]
 标准测试时扩展问的是：\emph{模型应该思考多少 token？} Harness 学习问的是：\emph{模型在思考时可以访问哪些工具与上下文？}通过让 harness（工具集合、上下文结构、编排模式）适应当前任务，harness 学习在不改变求解者权重的前提下，改善求解者运用既有能力的方式。
@@ -1725,6 +1702,30 @@ h^*(x) = \arg\max_{h \in \mathcal{H}} \; \mathbb{E}_{\tau \sim \pi^h}[R(\tau, x)
 \end{tabular}
 }
 \end{table}
+
+\begin{questionbox}[RL 用于推理中的开放问题]
+% Several fundamental questions remain open:
+若干根本性问题仍待回答：
+
+\begin{itemize}
+  % \item \textbf{Generalization}: Do reasoning capabilities trained on math/code transfer to other domains (scientific reasoning, planning, social reasoning)?
+  \item \textbf{泛化}：在数学/代码上训练得到的推理能力，能否迁移到其他领域（科学推理、规划、社会推理）？
+  % \item \textbf{Faithfulness}: Are the generated reasoning chains causally responsible for the final answer, or are they post-hoc rationalizations? Latent reasoning research suggests the chain may be a communication protocol rather than the computation itself.
+  \item \textbf{忠实性（Faithfulness）}：生成的推理链对最终答案是因果性负责的，还是事后合理化？潜空间推理研究表明，思维链可能是一种通信协议，而非计算本身。
+  % \item \textbf{Optimal search}: What is the optimal search strategy during inference---beam search, MCTS, or something else?
+  \item \textbf{最优搜索}：推理时的最优搜索策略是什么——束搜索（beam search）、MCTS，还是其他？
+  % \item \textbf{Reward design}: For domains without ground-truth verifiers, how can we design reliable reward signals for reasoning?
+  \item \textbf{奖励设计}：对于没有真值验证器的领域，如何为推理设计可靠的奖励信号？
+  % \item \textbf{Overthinking}: How can models learn to allocate the \emph{right} amount of thinking---neither too little nor too much? Inference-time scaling laws show diminishing and eventually negative returns beyond task-specific optimal budgets.
+  \item \textbf{过度思考}：模型如何学会分配\emph{恰当}的思考量——既不过少也不过多？推理时扩展定律显示，超过任务特定的最优预算后，收益递减并最终变为负。
+  % \item \textbf{Compositional reasoning}: Can RL-trained reasoning models solve problems that require composing multiple distinct reasoning skills?
+  \item \textbf{组合式推理}：经过 RL 训练的推理模型能否解决需要组合多种不同推理技能的问题？
+  % \item \textbf{Latent vs.\ explicit reasoning}: Can future architectures reason entirely in continuous latent space, emitting only conclusions---and if so, how do we verify their reasoning?
+  \item \textbf{潜空间 vs.\ 显式推理}：未来的架构能否完全在连续潜空间中推理、只输出结论——如果可以，我们又该如何验证它们的推理？
+  % \item \textbf{Self-distillation ceiling}: OPSD is bounded by the teacher's capability (the model conditioned on privileged context). How can we break this ceiling without reverting to expensive RL exploration?
+  \item \textbf{自蒸馏的天花板}：OPSD 受限于教师的能力（以特权上下文为条件的模型）。我们如何在不必退回昂贵的 RL 探索的情况下突破这一天花板？
+\end{itemize}
+\end{questionbox}
 
 % The development of reasoning models represents a paradigm shift: from language models that \emph{know} things to language models that can \emph{figure things out}. The methods described in this chapter---from RL with verifiable rewards through inference-time compute scaling to on-policy self-distillation---form a rapidly expanding toolkit, and their continued development is likely to be a central focus of AI research in the coming years.
 推理模型的发展代表了一次范式转变：从\emph{知道}事情的语言模型，转向能够\emph{推演}事情的语言模型。本章所描述的方法——从可验证奖励的 RL，到推理时算力扩展，再到同策略自蒸馏——构成了一套快速扩张的工具箱，其持续发展很可能成为未来数年 AI 研究的中心焦点。
