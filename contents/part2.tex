@@ -3550,7 +3550,7 @@ Kwok、Kang、Suresh 等人~\cite{kwok2026clm}（2026 年 9 月，Apache 2.0）�
 \section{LLM-as-Jev：弥合差距}
 \label{sec:llm-as-jev}
 
-Li 与 Wagle~\cite{llmasjev2026} 挑战了“System One 模型需要新架构”这一框架：当要求以简短选项标识符作答时，\textbf{标准 LLM 已经表现得像 Jev 式决策模型}。对于 $K$ 类决策，Prompt 将选项列为 [1] 到 [$K$]，assistant 轮次预填为 “Best answer: ['’，然后在单次预填充后按求和的对数概率为每个候选的标识符后缀（“$k$]”）打分。对 $K$ 个分数做 softmax 即得到类型化输出，无需任何架构改动。微调配方（listwise 损失加到底座模型的 KL 锚点）是可选的。
+Li 与 Wagle~\cite{llmasjev2026} 挑战了“System One 模型需要新架构”这一框架：当要求以简短选项标识符作答时，\textbf{标准 LLM 已经表现得像 Jev 式决策模型}。对于 $K$ 类决策，Prompt 将选项列为 [1] 到 [$K$]，assistant 轮次预填为 “Best answer: [”，然后在单次预填充后按求和的对数概率为每个候选的标识符后缀（“$k$]”）打分。对 $K$ 个分数做 softmax 即得到类型化输出，无需任何架构改动。微调配方（listwise 损失加到底座模型的 KL 锚点）是可选的。
 
 \begin{keybox}[LLM-as-Jev 论点]
 以这种方式读出时，冻结的 Qwen3.5-4B 在 231 道公开 JevBench 题中正确回答 81.4\%，ECE 为 0.057~\cite{llmasjev2026}，与同一骨干的其他免训练读出方法持平或更好，并领先于一个微调过的 4B 社区模型（79.7\%），且无需事后温度缩放。微调主要帮助小模型和专门的路由任务：在 0.6B 上，77 路意图路由的准确率从 22.2\% 提升到 60.5\%。配合 LoRA 与 KL 锚点，4B 模型达到 84.0\%（ECE 0.050）；若允许其在 4,096 token 预算内思考（“Thinking Jev”），JevBench 准确率可升至 94.8\%。

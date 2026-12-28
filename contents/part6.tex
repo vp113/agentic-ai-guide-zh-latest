@@ -1156,7 +1156,6 @@ $G=2$ 加二元 reward（一个对一个错）时：归一化后 $\hat{A}_\text{
 \textbf{为什么大 $G$ 帮助不大}：归一化 advantage $\hat{A}_i = (r_i - \mu)/\sigma$ 本身已制造了好坏之间的对比。更多样本能更准确估计 $\mu$，但梯度方向由最好与最差之间的\emph{对比}主导，而非 $\mu$ 的精度。
 
 % \textbf{Compute savings}: $G=2$ means 8$\times$ less generation compute than $G=16$. Wu et al.~\cite{xu2025twograpo} report that 2-GRPO keeps 97.6\% of the 16-GRPO performance with 12.5\% of the rollouts and about 21\% of the training time, roughly a 5$\times$ speedup.
-% 勘误（英文 v1.4 有误）：按 Amdahl 定律，1/(0.4+0.6/8)≈2.1×，不是 4×。
 \textbf{算力节省}：$G=2$ 意味着生成算力比 $G=16$ 少 8$\times$。Wu 等人~\cite{xu2025twograpo} 报告，2-GRPO 以 12.5\% 的 rollout 和约 21\% 的训练时间保留了 16-GRPO 97.6\% 的性能，约合 5$\times$ 加速。
 
 % \textbf{Caveat}: Works best when pass rate is 30--70\%. If pass rate is very low ($<$10\%), $G=2$ often gives two failures (no signal). Need larger $G$ for hard problems.

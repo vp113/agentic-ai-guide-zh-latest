@@ -723,7 +723,6 @@ GRPO 目标对概率比做截断（与近端策略优化（Proximal Policy Optim
   % \item $\beta > 0$ controls the KL penalty strength
   \item $\beta > 0$ 控制 KL 惩罚的强度
 % \item $|y_i|$ is the length of response $i$ (the $1/|y_i|$ factor averages the per-token terms within each response, so long responses do not dominate the gradient)
-  % 勘误（英文 v1.4 有误）：GRPO 的 1/|y_i| 主要消除显式的线性长度缩放（即回答长度对损失与梯度尺度的放大），并非防止偏向短回答。
   \item $|y_i|$ 是第 $i$ 个回答的长度（$1/|y_i|$ 因子对每条回答内的逐 token 项取平均，使长回答不主导梯度）
 \end{itemize}
 
