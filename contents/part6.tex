@@ -25,7 +25,7 @@
 % \textbf{Practical implication}: This enables the KV-cache optimization at inference---since past tokens’ keys and values never change, they can be cached and reused, reducing generation from $O(T^2)$ to $O(T)$ per new token.
 \textbf{实践含义}：这使得推理时的 KV-cache 优化成为可能——由于过去 Token 的 keys 和 values 永远不变，可被缓存复用，将每个新 Token 的生成代价从 $O(T^2)$ 降至 $O(T)$。
 
-% \emph{\textbf{Review:} Chapter~1 (LLM Architecture and Optimization Methods).}
+% \emph{\textbf{Review:} Chapter~\ref{llm-architecture-and-optimization-methods} (LLM Architecture and Optimization Methods).}
 \emph{\textbf{复习：} 第~1 章（LLM 架构与优化方法）。}
 \end{questionbox}
 
@@ -52,7 +52,7 @@
 % \textbf{Result}: $O(T)$ HBM memory (instead of $O(T^2)$), 2--4$\times$ wall-clock speedup, exact same numerical output (not an approximation)~\cite{dao2022flashattention}~\cite{dao2023flashattention2}.
 \textbf{结果}：HBM 显存复杂度为 $O(T)$（而非 $O(T^2)$），墙钟（wall-clock）时间加速 2--4$\times$，数值输出完全一致（并非近似）~\cite{dao2022flashattention}~\cite{dao2023flashattention2}。
 
-% \emph{\textbf{Review:} Chapters~1--2 (LLM Architecture; Systems Foundations).}
+% \emph{\textbf{Review:} Chapters~\ref{llm-architecture-and-optimization-methods}--\ref{systems-foundations-for-llms} (LLM Architecture; Systems Foundations).}
 \emph{\textbf{复习：} 第~1--2 章（LLM 架构；系统基础）。}
 \end{questionbox}
 
@@ -75,7 +75,7 @@
 % \textbf{When to use each}: SFT when you have gold-standard outputs. DPO when you have preference pairs but limited compute. RLHF (PPO) when you need maximum quality and can afford the infrastructure.
 \textbf{各自适用场景}：有黄金标准输出 $\rightarrow$ SFT。有偏好对但算力有限 $\rightarrow$ DPO。需要极致质量且能承担基础设施成本 $\rightarrow$ RLHF（PPO）。
 
-% \emph{\textbf{Review:} Chapters~5, 6, and~10 (PPO; DPO; SFT Best Practices).}
+% \emph{\textbf{Review:} Chapters~\ref{ppo-proximal-policy-optimization}, \ref{dpo-direct-preference-optimization}, and~\ref{sec:sft-best-practices} (PPO; DPO; SFT Best Practices).}
 \emph{\textbf{复习：} 第~5、6 与~11 章（PPO；DPO；SFT 最佳实践）。}
 \end{questionbox}
 
@@ -101,7 +101,7 @@
   \item \textbf{过度自信}：RM 对从未见过的输出赋予极端分数，提供具有误导性的梯度信号。
 \end{enumerate}
 
-% \emph{\textbf{Review:} Chapter~9 (Reward Model Training).}
+% \emph{\textbf{Review:} Chapter~\ref{sec:reward-models} (Reward Model Training).}
 \emph{\textbf{复习：} 第~10 章（Reward 模型训练）。}
 \end{questionbox}
 
@@ -135,7 +135,7 @@
 % \textbf{The tension}: Too little exploration $\rightarrow$ the model gets stuck in local optima (always giving the same safe answer). Too much $\rightarrow$ training is unstable, quality fluctuates wildly.
 \textbf{张力}：探索过少 $\rightarrow$ 模型陷入局部最优（永远给同一个安全答案）。探索过多 $\rightarrow$ 训练不稳定，质量剧烈波动。
 
-% \emph{\textbf{Review:} Chapters~3 and~7 (Introduction to RL; GRPO).}
+% \emph{\textbf{Review:} Chapters~\ref{sec:rl} and~\ref{grpo-group-relative-policy-optimization} (Introduction to RL; GRPO).}
 \emph{\textbf{复习：} 第~3 与~7 章（RL 简介；GRPO）。}
 \end{questionbox}
 
@@ -159,7 +159,7 @@
 % \textbf{For LLMs specifically}: The token-level ratio $r_t = \pi_\theta(y_t|y_{<t})/\pi_\text{old}(y_t|y_{<t})$ prevents any single token’s probability from changing too drastically, preserving coherent generation.
 \textbf{对 LLM 而言}：Token 级比率 $r_t = \pi_\theta(y_t|y_{<t})/\pi_\text{old}(y_t|y_{<t})$ 防止任何单个 Token 的概率发生过大变化，从而维持生成的连贯性。
 
-% \emph{\textbf{Review:} Chapter~5 (PPO).}
+% \emph{\textbf{Review:} Chapter~\ref{ppo-proximal-policy-optimization} (PPO).}
 \emph{\textbf{复习：} 第~5 章（PPO）。}
 \end{questionbox}
 
@@ -197,7 +197,7 @@
 % \textbf{When assumptions break}: Real preferences aren’t transitive, data shifts during training, labels are noisy $\rightarrow$ that’s why Online DPO and IPO exist.
 \textbf{当假设失效时}：真实偏好并不可传递，数据在训练中漂移，标签有噪声 $\rightarrow$ 这就是 Online DPO 和 IPO 存在的原因。
 
-% \emph{\textbf{Review:} Chapter~6 (DPO).}
+% \emph{\textbf{Review:} Chapter~\ref{dpo-direct-preference-optimization} (DPO).}
 \emph{\textbf{复习：} 第~6 章（DPO）。}
 \end{questionbox}
 
@@ -239,7 +239,7 @@
 % \textbf{Compute comparison}: GRPO generates $G$ responses per prompt ($G\times$ more generation, e.g.\ 8$\times$ with $G=8$), but skips value function training. Net: similar total compute but distributed differently (more gen, less training).
 \textbf{算力对比}：GRPO 为每个 prompt 生成 $G$ 个回答（生成量为 $G\times$，例如 $G=8$ 时为 8$\times$），但跳过 value function 训练。净算力相近，但分布不同（生成更多，训练更少）。
 
-% \emph{\textbf{Review:} Chapters~5 and~7 (PPO; GRPO).}
+% \emph{\textbf{Review:} Chapters~\ref{ppo-proximal-policy-optimization} and~\ref{grpo-group-relative-policy-optimization} (PPO; GRPO).}
 \emph{\textbf{复习：} 第~5 与~7 章（PPO；GRPO）。}
 \end{questionbox}
 
@@ -263,7 +263,7 @@ TD 误差（$\gamma=1$）：$\delta_1 = 0 + V_2 - V_1 = 0.05$，$\delta_2 = 0 + 
 % \textbf{For LLMs}: $\gamma=1.0$ (all tokens matter, finite horizon). The advantage at token $t$ answers: ``given what followed this token, was this token choice better or worse than expected?''
 \textbf{对 LLM}：$\gamma=1.0$（所有 Token 都重要，且为有限视野）。Token $t$ 的 advantage 回答：“鉴于此 Token 之后发生的事，这个 Token 的选择比预期更好还是更差？”
 
-% \emph{\textbf{Review:} Chapter~5 (PPO).}
+% \emph{\textbf{Review:} Chapter~\ref{ppo-proximal-policy-optimization} (PPO).}
 \emph{\textbf{复习：} 第~5 章（PPO）。}
 \end{questionbox}
 
@@ -291,7 +291,7 @@ TD 误差（$\gamma=1$）：$\delta_1 = 0 + V_2 - V_1 = 0.05$，$\delta_2 = 0 + 
 % \textbf{Post-detection recovery}: Roll back to last ``clean'' checkpoint. Increase $\beta$ by 2$\times$. Add the discovered exploit to the RM’s negative examples.
 \textbf{检测后恢复}：回滚到最近一个“干净”的 checkpoint。将 $\beta$ 提升 2$\times$。把发现的作弊模式加入 RM 的负样本。
 
-% \emph{\textbf{Review:} Chapters~9 and~11 (Reward Model Training; System Architecture).}
+% \emph{\textbf{Review:} Chapters~\ref{sec:reward-models} and~\ref{system-architecture-infrastructure-at-scale} (Reward Model Training; System Architecture).}
 \emph{\textbf{复习：} 第~10 与~12 章（Reward 模型训练；系统架构）。}
 \end{questionbox}
 
@@ -358,7 +358,7 @@ TD 误差（$\gamma=1$）：$\delta_1 = 0 + V_2 - V_1 = 0.05$，$\delta_2 = 0 + 
 % \textbf{Overlap}: While training processes step $N$, generation is already producing data for step $N+1$. This hides generation latency, achieving 1.3--1.5$\times$ throughput vs monolithic.
 \textbf{重叠}：当训练处理第 $N$ 步时，生成已经在为第 $N+1$ 步生产数据。这隐藏了生成延迟，相对单体架构吞吐提升 1.3--1.5$\times$。
 
-% \emph{\textbf{Review:} Chapter~11 (System Architecture \& Infrastructure at Scale).}
+% \emph{\textbf{Review:} Chapter~\ref{system-architecture-infrastructure-at-scale} (System Architecture \& Infrastructure at Scale).}
 \emph{\textbf{复习：} 第~12 章（系统架构与大规模基础设施）。}
 \end{questionbox}
 
@@ -391,7 +391,7 @@ TD 误差（$\gamma=1$）：$\delta_1 = 0 + V_2 - V_1 = 0.05$，$\delta_2 = 0 + 
 % \textbf{Combined}: $1.5 \times 3 \times 1.5 \times 2.5 \times 2 \times 1.2 = 40\times$ over naive. In practice, diminishing returns limit total to $\sim$10--20$\times$ over naive implementation.
 \textbf{组合后}：$1.5 \times 3 \times 1.5 \times 2.5 \times 2 \times 1.2 = 40\times$ 优于朴素实现。实际中由于边际收益递减，整体大约为朴素实现的 10--20$\times$。
 
-% \emph{\textbf{Review:} Chapters~2 and~11 (Systems Foundations; System Architecture).}
+% \emph{\textbf{Review:} Chapters~\ref{systems-foundations-for-llms} and~\ref{system-architecture-infrastructure-at-scale} (Systems Foundations; System Architecture).}
 \emph{\textbf{复习：} 第~2 与~12 章（系统基础；系统架构）。}
 \end{questionbox}
 
@@ -436,7 +436,7 @@ TD 误差（$\gamma=1$）：$\delta_1 = 0 + V_2 - V_1 = 0.05$，$\delta_2 = 0 + 
 % \textbf{Important subtlety}: Log-probs computed during generation use stale weights. The PPO ratio $\pi_\text{new}/\pi_\text{old}$ computes $\pi_\text{old}$ using these stale log-probs. This is fine because PPO is designed for off-policy corrections.
 \textbf{关键细节}：生成阶段计算的 log-probs 使用的是陈旧权重。PPO 比率 $\pi_\text{new}/\pi_\text{old}$ 用这些陈旧 log-probs 作为 $\pi_\text{old}$。这没问题，因为 PPO 本就被设计为处理 off-policy 修正。
 
-% \emph{\textbf{Review:} Chapter~11 (System Architecture \& Infrastructure at Scale).}
+% \emph{\textbf{Review:} Chapter~\ref{system-architecture-infrastructure-at-scale} (System Architecture \& Infrastructure at Scale).}
 \emph{\textbf{复习：} 第~12 章（系统架构与大规模基础设施）。}
 \end{questionbox}
 
@@ -492,7 +492,7 @@ TD 误差（$\gamma=1$）：$\delta_1 = 0 + V_2 - V_1 = 0.05$，$\delta_2 = 0 + 
 % \textbf{Prevention}: Pre-screening stress test (GEMM, memory, NVLink). ECC error monitoring (preemptive migration if errors spike). Hot spare nodes (pre-loaded with environment). Dual-rail InfiniBand for network redundancy.
 \textbf{预防}：上线前的压力测试（GEMM、显存、NVLink）。ECC 错误监控（错误激增时抢占式迁移）。热备节点（环境预先加载）。双轨 InfiniBand 提供网络冗余。
 
-% \emph{\textbf{Review:} Chapter~11 (System Architecture \& Infrastructure at Scale).}
+% \emph{\textbf{Review:} Chapter~\ref{system-architecture-infrastructure-at-scale} (System Architecture \& Infrastructure at Scale).}
 \emph{\textbf{复习：} 第~12 章（系统架构与大规模基础设施）。}
 \end{questionbox}
 
@@ -553,7 +553,7 @@ TD 误差（$\gamma=1$）：$\delta_1 = 0 + V_2 - V_1 = 0.05$，$\delta_2 = 0 + 
 % \textbf{Paradox}: Larger models are actually \emph{easier to RL-train per step} (more stable, smoother loss landscape). But the cost of instability scales with model size --- a bad run at 405B wastes \$100K+ in compute.
 \textbf{悖论}：更大的模型实际上\emph{逐步 RL 训练更容易}（更稳定，loss 地形更平滑）。但不稳定性的代价随模型规模放大——405B 上一次失败的训练浪费 \$100K+ 的算力。
 
-% \emph{\textbf{Review:} Chapter~11 (System Architecture \& Infrastructure at Scale).}
+% \emph{\textbf{Review:} Chapter~\ref{system-architecture-infrastructure-at-scale} (System Architecture \& Infrastructure at Scale).}
 \emph{\textbf{复习：} 第~12 章（系统架构与大规模基础设施）。}
 \end{questionbox}
 
@@ -607,7 +607,7 @@ TD 误差（$\gamma=1$）：$\delta_1 = 0 + V_2 - V_1 = 0.05$，$\delta_2 = 0 + 
   \item 基于胜率（而非 RM 分数）早停。你优化的指标应与训练信号不同。
 \end{itemize}
 
-% \emph{\textbf{Review:} Chapters~9 and~11 (Reward Model Training; System Architecture).}
+% \emph{\textbf{Review:} Chapters~\ref{sec:reward-models} and~\ref{system-architecture-infrastructure-at-scale} (Reward Model Training; System Architecture).}
 \emph{\textbf{复习：} 第~10 与~12 章（Reward 模型训练；系统架构）。}
 \end{questionbox}
 
@@ -656,7 +656,7 @@ TD 误差（$\gamma=1$）：$\delta_1 = 0 + V_2 - V_1 = 0.05$，$\delta_2 = 0 + 
 % \textbf{Topic diversity}: Ensure no single topic dominates ($<$10\% per category). Use embedding clustering to verify coverage. Otherwise the model over-optimizes for dominant topics.
 \textbf{主题多样性}：确保没有单一主题主导（每类 $<$10\%）。用 Embedding 聚类验证覆盖度。否则模型会过度优化主导主题。
 
-% \emph{\textbf{Review:} Chapters~7 and~9 (GRPO; Reward Model Training).}
+% \emph{\textbf{Review:} Chapters~\ref{grpo-group-relative-policy-optimization} and~\ref{sec:reward-models} (GRPO; Reward Model Training).}
 \emph{\textbf{复习：} 第~7 与~10 章（GRPO；Reward 模型训练）。}
 \end{questionbox}
 
@@ -711,7 +711,7 @@ TD 误差（$\gamma=1$）：$\delta_1 = 0 + V_2 - V_1 = 0.05$，$\delta_2 = 0 + 
 % \textbf{Hybrid}: LoRA for alignment/safety (small behavioral shift) + Full FT for capabilities/reasoning (large shift needed).
 \textbf{混合}：LoRA 用于对齐/安全（小行为漂移）+ 全量微调用于能力/推理（需要大漂移）。
 
-% \emph{\textbf{Review:} Chapters~1 and~10 (LLM Architecture; SFT Best Practices).}
+% \emph{\textbf{Review:} Chapters~\ref{llm-architecture-and-optimization-methods} and~\ref{sec:sft-best-practices} (LLM Architecture; SFT Best Practices).}
 \emph{\textbf{复习：} 第~1 与~11 章（LLM 架构；SFT 最佳实践）。}
 \end{questionbox}
 
@@ -767,7 +767,7 @@ TD 误差（$\gamma=1$）：$\delta_1 = 0 + V_2 - V_1 = 0.05$，$\delta_2 = 0 + 
 % \textbf{Using PRM in RLHF}: Per-token rewards from PRM feed directly into GAE. Each token gets immediate feedback, not just end-of-sequence. This dramatically improves credit assignment for long reasoning chains.
 \textbf{在 RLHF 中使用 PRM}：PRM 给出的逐 Token reward 直接喂入 GAE。每个 Token 都获得即时反馈，而非仅在序列末端。这极大改善了长推理链上的信用分配。
 
-% \emph{\textbf{Review:} Chapters~9 and~13 (Reward Model Training; RL for Large Reasoning Models).}
+% \emph{\textbf{Review:} Chapters~\ref{sec:reward-models} and~\ref{sec:rl_reasoning} (Reward Model Training; RL for Large Reasoning Models).}
 \emph{\textbf{复习：} 第~10 与~15 章（Reward 模型训练；大型推理模型的 RL）。}
 \end{questionbox}
 
@@ -835,7 +835,7 @@ TD 误差（$\gamma=1$）：$\delta_1 = 0 + V_2 - V_1 = 0.05$，$\delta_2 = 0 + 
 % \textbf{Red flags}: RM score up + win-rate flat = reward hacking, not real improvement. Win-rate up + benchmarks down = alignment tax too high, reduce RL strength.
 \textbf{红旗信号}：RM 分数上升 + 胜率持平 = reward hacking，不是真改进。胜率上升 + 基准下降 = 对齐税过高，需降低 RL 强度。
 
-% \emph{\textbf{Review:} Chapter~14 (LLM Evaluation).}
+% \emph{\textbf{Review:} Chapter~\ref{sec:llm-evaluation} (LLM Evaluation).}
 \emph{\textbf{复习：} 第~16 章（LLM 评估）。}
 \end{questionbox}
 
@@ -897,7 +897,7 @@ TD 误差（$\gamma=1$）：$\delta_1 = 0 + V_2 - V_1 = 0.05$，$\delta_2 = 0 + 
   \item 一致性检查：同一 prompt 下，改写后的回答应得到相近分数。
 \end{itemize}
 
-% \emph{\textbf{Review:} Chapter~9 (Reward Model Training).}
+% \emph{\textbf{Review:} Chapter~\ref{sec:reward-models} (Reward Model Training).}
 \emph{\textbf{复习：} 第~10 章（Reward 模型训练）。}
 \end{questionbox}
 
@@ -941,7 +941,7 @@ TD 误差（$\gamma=1$）：$\delta_1 = 0 + V_2 - V_1 = 0.05$，$\delta_2 = 0 + 
   \item 恢复：在头 200 步密切监控。
 \end{enumerate}
 
-% \emph{\textbf{Review:} Chapters~5 and~7 (PPO; GRPO).}
+% \emph{\textbf{Review:} Chapters~\ref{ppo-proximal-policy-optimization} and~\ref{grpo-group-relative-policy-optimization} (PPO; GRPO).}
 \emph{\textbf{复习：} 第~5 与~7 章（PPO；GRPO）。}
 \end{questionbox}
 
@@ -988,7 +988,7 @@ TD 误差（$\gamma=1$）：$\delta_1 = 0 + V_2 - V_1 = 0.05$，$\delta_2 = 0 + 
 % \textbf{The key insight}: Generation is bandwidth-bound, training is compute-bound. Same hardware can’t optimize for both. Decoupling lets gen nodes have: more memory bandwidth, INT8 weights, large batch. Training nodes have: full BF16 precision, FlashAttention, FSDP sharding.
 \textbf{关键洞见}：生成受带宽约束，训练受算力约束。同一硬件无法同时为二者优化。解耦让生成节点拥有：更多显存带宽、INT8 权重、大 batch。训练节点拥有：完整 BF16 精度、FlashAttention、FSDP 分片。
 
-% \emph{\textbf{Review:} Chapter~11 (System Architecture \& Infrastructure at Scale).}
+% \emph{\textbf{Review:} Chapter~\ref{system-architecture-infrastructure-at-scale} (System Architecture \& Infrastructure at Scale).}
 \emph{\textbf{复习：} 第~12 章（系统架构与大规模基础设施）。}
 \end{questionbox}
 
@@ -1017,7 +1017,7 @@ TD 误差（$\gamma=1$）：$\delta_1 = 0 + V_2 - V_1 = 0.05$，$\delta_2 = 0 + 
 % \textbf{Evidence}: In DeepSeek-R1-Zero, response length and reflective behaviors grew steadily over RL training without any explicit difficulty schedule, so the model in effect built up its own progression~\cite{deepseek2025r1}.
 \textbf{证据}：在 DeepSeek-R1-Zero 中，回答长度与反思行为随 RL 训练稳步增长，完全不需要显式的难度排程，因此模型实际上自行构建了递进课程~\cite{deepseek2025r1}。
 
-% \emph{\textbf{Review:} Chapters~7 and~12 (GRPO; LLM Agentic Training).}
+% \emph{\textbf{Review:} Chapters~\ref{grpo-group-relative-policy-optimization} and~\ref{llm-agentic-training} (GRPO; LLM Agentic Training).}
 \emph{\textbf{复习：} 第~7 与~13 章（GRPO；LLM 智能体训练）。}
 \end{questionbox}
 
@@ -1057,7 +1057,7 @@ TD 误差（$\gamma=1$）：$\delta_1 = 0 + V_2 - V_1 = 0.05$，$\delta_2 = 0 + 
 % \textbf{Alternative if memory-tight}: Move scoring onto training nodes (time-share: score during gen, train during training). Saves 8 GPUs. Slightly worse pipelining but works.
 \textbf{显存吃紧时的替代方案}：把打分放到训练节点（分时复用：生成时打分，训练时训练）。省下 8 GPU。流水稍差但可用。
 
-% \emph{\textbf{Review:} Chapters~2 and~11 (Systems Foundations; System Architecture).}
+% \emph{\textbf{Review:} Chapters~\ref{systems-foundations-for-llms} and~\ref{system-architecture-infrastructure-at-scale} (Systems Foundations; System Architecture).}
 \emph{\textbf{复习：} 第~2 与~12 章（系统基础；系统架构）。}
 \end{questionbox}
 
@@ -1087,7 +1087,7 @@ TD 误差（$\gamma=1$）：$\delta_1 = 0 + V_2 - V_1 = 0.05$，$\delta_2 = 0 + 
 % \textbf{When to use}: Large-scale reasoning RL where you need maximum exploration and long completions (DAPO itself allowed up to about 20K tokens per response). The asymmetric clipping is particularly valuable.
 \textbf{适用场景}：需要最大探索与超长补全的大规模推理 RL（DAPO 本身允许每条回答最多约 20K Token）。非对称裁剪尤其有价值。
 
-% \emph{\textbf{Review:} Chapters~7 and~8 (GRPO; Preference Optimization Variants).}
+% \emph{\textbf{Review:} Chapter~\ref{grpo-group-relative-policy-optimization} (GRPO).}
 \emph{\textbf{复习：} 第~7 章（GRPO）。}
 \end{questionbox}
 
@@ -1119,7 +1119,7 @@ TD 误差（$\gamma=1$）：$\delta_1 = 0 + V_2 - V_1 = 0.05$，$\delta_2 = 0 + 
 % \textbf{Sequence vs Token level}: Sequence-level IS is theoretically correct (unbiased); token-level IS is biased but lower variance. Reported findings differ on which level works best in practice, so treat the level as a setting to validate on your own runs.
 \textbf{序列级 vs Token 级}：序列级 IS 理论上正确（无偏）；Token 级 IS 有偏但方差更低。已报告的结论对于实践中哪一级效果最好并不一致，因此应把采用哪一级视为需要在自有训练中验证的设置。
 
-% \emph{\textbf{Review:} Chapters~7 and~11 (GRPO; System Architecture).}
+% \emph{\textbf{Review:} Chapters~\ref{grpo-group-relative-policy-optimization} and~\ref{system-architecture-infrastructure-at-scale} (GRPO; System Architecture).}
 \emph{\textbf{复习：} 第~7 与~12 章（GRPO；系统架构）。}
 \end{questionbox}
 
@@ -1140,7 +1140,7 @@ TD 误差（$\gamma=1$）：$\delta_1 = 0 + V_2 - V_1 = 0.05$，$\delta_2 = 0 + 
 % \textbf{When to use GSPO}: When training goes off-policy (\texttt{steps\_per\_generation > 1} or \texttt{num\_iterations > 1}). If fully on-policy (ratio $\approx 1$), GRPO and GSPO are equivalent.
 \textbf{何时用 GSPO}：当训练变为 off-policy 时（\texttt{steps\_per\_generation > 1} 或 \texttt{num\_iterations > 1}）。如果完全 on-policy（比率 $\approx 1$），GRPO 与 GSPO 等价。
 
-% \emph{\textbf{Review:} Chapters~7 and~8 (GRPO; Preference Optimization Variants).}
+% \emph{\textbf{Review:} Chapter~\ref{grpo-group-relative-policy-optimization} (GRPO).}
 \emph{\textbf{复习：} 第~7 章（GRPO）。}
 \end{questionbox}
 
@@ -1162,7 +1162,7 @@ $G=2$ 加二元 reward（一个对一个错）时：归一化后 $\hat{A}_\text{
 % \textbf{Caveat}: Works best when pass rate is 30--70\%. If pass rate is very low ($<$10\%), $G=2$ often gives two failures (no signal). Need larger $G$ for hard problems.
 \textbf{注意}：通过率在 30--70\% 时效果最佳。如果通过率极低（$<$10\%），$G=2$ 常常给出两个失败（无信号）。难题需要更大的 $G$。
 
-% \emph{\textbf{Review:} Chapter~7 (GRPO).}
+% \emph{\textbf{Review:} Chapter~\ref{grpo-group-relative-policy-optimization} (GRPO).}
 \emph{\textbf{复习：} 第~7 章（GRPO）。}
 \end{questionbox}
 
@@ -1187,7 +1187,7 @@ $G=2$ 加二元 reward（一个对一个错）时：归一化后 $\hat{A}_\text{
 % \textbf{Trade-off}: Slightly less restrictive trust region than hard clipping, so requires careful temperature tuning. The authors' ablations show the setting matters: making $\tau_-$ smaller than $\tau_+$ led to less stable training.
 \textbf{权衡}：信任域比硬裁剪略宽松，因此需要仔细调温度。作者的消融表明这一设置很重要：把 $\tau_-$ 设得比 $\tau_+$ 更小会导致训练稳定性下降。
 
-% \emph{\textbf{Review:} Chapters~7 and~8 (GRPO; Preference Optimization Variants).}
+% \emph{\textbf{Review:} Chapter~\ref{grpo-group-relative-policy-optimization} (GRPO).}
 \emph{\textbf{复习：} 第~7 章（GRPO）。}
 \end{questionbox}
 
@@ -1213,7 +1213,7 @@ $G=2$ 加二元 reward（一个对一个错）时：归一化后 $\hat{A}_\text{
 % \textbf{Practical recommendation}: Start with reverse KL (standard DPO). If the model is too conservative (won’t try creative solutions), switch to JS divergence. If diversity is critical (creative writing, brainstorming), try forward KL.
 \textbf{实践建议}：先用反向 KL（标准 DPO）。若模型过于保守（不愿尝试创造性方案），切换到 JS 散度。若多样性至关重要（创意写作、头脑风暴），试试前向 KL。
 
-% \emph{\textbf{Review:} Chapters~6 and~8 (DPO; Preference Optimization Variants).}
+% \emph{\textbf{Review:} Chapter~\ref{dpo-direct-preference-optimization} (DPO).}
 \emph{\textbf{复习：} 第~6 章（DPO）。}
 \end{questionbox}
 
@@ -1234,7 +1234,7 @@ $G=2$ 加二元 reward（一个对一个错）时：归一化后 $\hat{A}_\text{
 % \textbf{Data-side fixes}: (1) Filter pairs with $<$70\% inter-annotator agreement. (2) Use RM to score pairs; discard those where RM disagrees with label. (3) Active learning: re-label the most uncertain pairs.
 \textbf{数据侧修复}：(1) 过滤标注者一致率 $<$70\% 的对。(2) 用 RM 给对打分；丢弃 RM 与标签不一致的对。(3) 主动学习：重新标注最不确定的对。
 
-% \emph{\textbf{Review:} Chapters~6 and~8 (DPO; Preference Optimization Variants).}
+% \emph{\textbf{Review:} Chapters~\ref{dpo-direct-preference-optimization} and~\ref{ch:po-variants} (DPO; Preference Optimization Variants).}
 \emph{\textbf{复习：} 第~6 与~8 章（DPO；偏好优化变体）。}
 \end{questionbox}
 
@@ -1263,7 +1263,7 @@ loss 中加入目标 margin $\gamma$：chosen 回答的隐式 reward（按 $\bet
 % \textbf{Trade-off}: Without a reference anchor, the model has more freedom to collapse or drift. The $\gamma$ margin and length normalization partially mitigate this, but SimPO can be less stable than DPO for aggressive training.
 \textbf{权衡}：没有参考锚点，模型有更多自由去塌缩或漂移。$\gamma$ margin 和长度归一化部分缓解了这一点，但在激进训练时 SimPO 可能不如 DPO 稳定。
 
-% \emph{\textbf{Review:} Chapter~8 (Preference Optimization Variants).}
+% \emph{\textbf{Review:} Chapters~\ref{dpo-direct-preference-optimization} and~\ref{ch:po-variants} (DPO; Preference Optimization Variants).}
 \emph{\textbf{复习：} 第~6 与~8 章（DPO；偏好优化变体）。}
 \end{questionbox}
 
@@ -1287,7 +1287,7 @@ NLL 项显式训练模型逐步生成获胜回答。DPO 项确保模型同时学
 % TRL: \texttt{loss\_type=["sigmoid", "sft"], loss\_weights=[1.0, 1.0]}
 TRL：\texttt{loss\_type=["sigmoid", "sft"], loss\_weights=[1.0, 1.0]}
 
-% \emph{\textbf{Review:} Chapters~8 and~13 (Preference Optimization Variants; RL for Large Reasoning Models).}
+% \emph{\textbf{Review:} Chapters~\ref{dpo-direct-preference-optimization} and~\ref{sec:rl_reasoning} (DPO; RL for Large Reasoning Models).}
 \emph{\textbf{复习：} 第~6 与~15 章（DPO；大型推理模型的 RL）。}
 \end{questionbox}
 
@@ -1301,7 +1301,7 @@ TRL：\texttt{loss\_type=["sigmoid", "sft"], loss\_weights=[1.0, 1.0]}
 
 \begin{enumerate}
   % \item \textbf{Registers}: Per-thread; register file $\sim$256 KB/SM. Fastest access ($\sim$1 cycle latency).
-  \item \textbf{寄存器（Registers）}：每线程私有；寄存器文件约 $\sim$256 KB/SM。访问最快（延迟约 1 周期）。
+  \item \textbf{寄存器（Registers）}：每线程私有；寄存器文件为 $\sim$256 KB/SM。访问最快（延迟约 1 周期）。
   % \item \textbf{SRAM (Shared Memory)}: Per-SM; a combined L1/shared pool of 192 KB on A100 (256 KB on H100), of which up to 164 KB (A100) or 228 KB (H100) can be shared memory. Bandwidth: $\sim$19 TB/s aggregate. Latency: $\sim$20 cycles.
   \item \textbf{SRAM（共享内存）}：每 SM 私有；L1/共享内存合并池在 A100 上为 192 KB（H100 上为 256 KB），其中最多 164 KB（A100）或 228 KB（H100）可配置为共享内存。聚合带宽：$\sim$19 TB/s。延迟：$\sim$20 周期。
   % \item \textbf{L2 Cache}: Shared across GPU, 40--60 MB (H100: 50 MB). Bandwidth: $\sim$5 TB/s. Latency: $\sim$200 cycles.
@@ -1318,7 +1318,7 @@ TRL：\texttt{loss\_type=["sigmoid", "sft"], loss\_weights=[1.0, 1.0]}
 % \textbf{FlashAttention exploits this}: By keeping intermediate results (QK scores, softmax) in SRAM (19 TB/s) instead of writing them to HBM (2 TB/s), it eliminates 90\% of the memory traffic for attention. The compute is the same, but HBM reads/writes drop 10$\times$.
 \textbf{FlashAttention 利用了这一点}：通过把中间结果（QK 分数、softmax）保留在 SRAM（19 TB/s）而非写到 HBM（2 TB/s），消除了 attention 的 90\% 内存流量。计算量未变，但 HBM 的读写降低 10$\times$。
 
-% \emph{\textbf{Review:} Chapter~2 (Systems Foundations for LLMs).}
+% \emph{\textbf{Review:} Chapter~\ref{systems-foundations-for-llms} (Systems Foundations for LLMs).}
 \emph{\textbf{复习：} 第~2 章（LLM 的系统基础）。}
 \end{questionbox}
 
@@ -1356,7 +1356,7 @@ TRL：\texttt{loss\_type=["sigmoid", "sft"], loss\_weights=[1.0, 1.0]}
 % \textbf{Flash Attention 3} (H100/Hopper): Uses Tensor Memory Accelerator (TMA) for async loads, warp specialization (producer/consumer warps), FP8 support~\cite{shah2024flashattention3}.
 \textbf{FlashAttention 3}（H100/Hopper）：使用张量内存加速器（Tensor Memory Accelerator, TMA）做异步加载、warp 专门化（生产者/消费者 warp）、支持 FP8~\cite{shah2024flashattention3}。
 
-% \emph{\textbf{Review:} Chapters~1 and~2 (LLM Architecture; Systems Foundations).}
+% \emph{\textbf{Review:} Chapters~\ref{llm-architecture-and-optimization-methods} and~\ref{systems-foundations-for-llms} (LLM Architecture; Systems Foundations).}
 \emph{\textbf{复习：} 第~1 与~2 章（LLM 架构；系统基础）。}
 \end{questionbox}
 
@@ -1397,7 +1397,7 @@ TRL：\texttt{loss\_type=["sigmoid", "sft"], loss\_weights=[1.0, 1.0]}
 % \textbf{Result}: Many more concurrent sequences in the same memory $\rightarrow$ 2--4$\times$ higher serving throughput than earlier systems at the same latency, as Kwon et al.~\cite{kwon2023efficient} report.
 \textbf{结果}：同等显存下可容纳多得多的并发序列 $\rightarrow$ 据 Kwon 等人~\cite{kwon2023efficient} 报告，在相同延迟下，服务吞吐比早期系统高 2--4$\times$。
 
-% \emph{\textbf{Review:} Chapter~2 (Systems Foundations for LLMs).}
+% \emph{\textbf{Review:} Chapter~\ref{systems-foundations-for-llms} (Systems Foundations for LLMs).}
 \emph{\textbf{复习：} 第~2 章（LLM 的系统基础）。}
 \end{questionbox}
 
@@ -1445,7 +1445,7 @@ TRL：\texttt{loss\_type=["sigmoid", "sft"], loss\_weights=[1.0, 1.0]}
   \item \emph{权重同步}：训练 $\to$ 生成使用 InfiniBand（140 GB 传输，异步，50 GB/s 下需 $\sim$3s）。
 \end{itemize}
 
-% \emph{\textbf{Review:} Chapters~2 and~11 (Systems Foundations; System Architecture).}
+% \emph{\textbf{Review:} Chapters~\ref{systems-foundations-for-llms} and~\ref{system-architecture-infrastructure-at-scale} (Systems Foundations; System Architecture).}
 \emph{\textbf{复习：} 第~2 与~12 章（系统基础；系统架构）。}
 \end{questionbox}
 
@@ -1475,7 +1475,7 @@ TRL：\texttt{loss\_type=["sigmoid", "sft"], loss\_weights=[1.0, 1.0]}
 % \textbf{For RL specifically}: Often use $\lambda = 0$ (no weight decay). The KL penalty provides regularization. But for SFT: $\lambda = 0.01$--$0.1$ with AdamW is standard.
 \textbf{对 RL 而言}：通常使用 $\lambda = 0$（无权重衰减）。由 KL 惩罚提供正则化。但对 SFT：AdamW 配合 $\lambda = 0.01$--$0.1$ 是标准做法。
 
-% \emph{\textbf{Review:} Chapter~1 (LLM Architecture and Optimization Methods).}
+% \emph{\textbf{Review:} Chapter~\ref{llm-architecture-and-optimization-methods} (LLM Architecture and Optimization Methods).}
 \emph{\textbf{复习：} 第~1 章（LLM 架构与优化方法）。}
 \end{questionbox}
 
@@ -1511,7 +1511,7 @@ TRL：\texttt{loss\_type=["sigmoid", "sft"], loss\_weights=[1.0, 1.0]}
   \item RL（PPO/GRPO）：20--50 步 warmup（短，模型经 SFT 已稳定）。
 \end{itemize}
 
-% \emph{\textbf{Review:} Chapters~1 and~10 (LLM Architecture; SFT Best Practices).}
+% \emph{\textbf{Review:} Chapters~\ref{llm-architecture-and-optimization-methods} and~\ref{sec:sft-best-practices} (LLM Architecture; SFT Best Practices).}
 \emph{\textbf{复习：} 第~1 与~11 章（LLM 架构；SFT 最佳实践）。}
 \end{questionbox}
 
@@ -1547,7 +1547,7 @@ TRL：\texttt{loss\_type=["sigmoid", "sft"], loss\_weights=[1.0, 1.0]}
   \item 如必须衰减：在宽裕预算上做线性衰减，指标停滞时早停。
 \end{enumerate}
 
-% \emph{\textbf{Review:} Chapters~1 and~5 (LLM Architecture; PPO).}
+% \emph{\textbf{Review:} Chapters~\ref{llm-architecture-and-optimization-methods} and~\ref{ppo-proximal-policy-optimization} (LLM Architecture; PPO).}
 \emph{\textbf{复习：} 第~1 与~5 章（LLM 架构；PPO）。}
 \end{questionbox}
 
@@ -1579,7 +1579,7 @@ TRL：\texttt{loss\_type=["sigmoid", "sft"], loss\_weights=[1.0, 1.0]}
 % \textbf{Monitoring}: If clipping activates more than 20\% of steps, your LR is probably too high or your batch size too small.
 \textbf{监控}：若裁剪在超过 20\% 步触发，你的 LR 可能过高，或 batch size 过小。
 
-% \emph{\textbf{Review:} Chapters~5 and~7 (PPO; GRPO).}
+% \emph{\textbf{Review:} Chapters~\ref{ppo-proximal-policy-optimization} and~\ref{grpo-group-relative-policy-optimization} (PPO; GRPO).}
 \emph{\textbf{复习：} 第~5 与~7 章（PPO；GRPO）。}
 \end{questionbox}
 
@@ -1611,7 +1611,7 @@ TRL：\texttt{loss\_type=["sigmoid", "sft"], loss\_weights=[1.0, 1.0]}
 % \textbf{FP32 master weights}: Even with BF16 forward/backward, accumulate gradient updates in FP32 to prevent rounding errors from compounding over thousands of small steps. Standard practice for all LLM training.
 \textbf{FP32 主权重}：即便前向/反向使用 BF16，也要在 FP32 中累加梯度更新，以防舍入误差在数千次小步中累积。所有 LLM 训练的标准做法。
 
-% \emph{\textbf{Review:} Chapter~2 (Systems Foundations for LLMs).}
+% \emph{\textbf{Review:} Chapter~\ref{systems-foundations-for-llms} (Systems Foundations for LLMs).}
 \emph{\textbf{复习：} 第~2 章（LLM 的系统基础）。}
 \end{questionbox}
 
@@ -1645,7 +1645,7 @@ TRL：\texttt{loss\_type=["sigmoid", "sft"], loss\_weights=[1.0, 1.0]}
 % \textbf{Mitigations}: Margin loss (require minimum gap $\delta$), reward centering (subtract running mean), length penalty during training, multi-head RM (separate scores for helpfulness/safety/accuracy).
 \textbf{缓解措施}：margin loss（要求最小间隔 $\delta$）、reward 中心化（减去滑动均值）、训练时长度惩罚、多头 RM（为有用性/安全性/准确性提供独立分数）。
 
-% \emph{\textbf{Review:} Chapter~9 (Reward Model Training).}
+% \emph{\textbf{Review:} Chapter~\ref{sec:reward-models} (Reward Model Training).}
 \emph{\textbf{复习：} 第~10 章（Reward 模型训练）。}
 \end{questionbox}
 
@@ -1669,7 +1669,7 @@ TRL：\texttt{loss\_type=["sigmoid", "sft"], loss\_weights=[1.0, 1.0]}
 % \textbf{Caveats}: (1) Examples longer than max\_length are truncated or split into chunks (TRL's \texttt{packing\_strategy} options), not packed whole. (2) Slight implementation complexity for position embeddings (reset per example). (3) Some argue packing changes the effective batch size (more examples per step) --- adjust LR accordingly.
 \textbf{注意}：(1) 超过 max\_length 的样本会被截断或切分成块（TRL 的 \texttt{packing\_strategy} 选项），而不是整条打包。(2) 位置 Embedding 的实现略复杂（每个样本重置）。(3) 有人认为打包改变了有效 batch size（每步样本更多）——相应调整 LR。
 
-% \emph{\textbf{Review:} Chapter~10 (SFT Best Practices and Techniques).}
+% \emph{\textbf{Review:} Chapter~\ref{sec:sft-best-practices} (SFT Best Practices and Techniques).}
 \emph{\textbf{复习：} 第~11 章（SFT 最佳实践与技巧）。}
 \end{questionbox}
 
@@ -1693,7 +1693,7 @@ TRL：对对话数据使用 \texttt{SFTConfig(assistant\_only\_loss=True)}；对
 % \textbf{Subtlety}: The response template itself (e.g., the assistant header) is masked along with everything before it; the loss starts at the first response token, and the response must end with an EOS token that is kept in the loss so the model learns when to stop.
 \textbf{细节}：response 模板本身（例如 assistant 头部）会连同它之前的所有内容一起被 mask；loss 从第一个 response Token 开始，并且回答必须以 EOS Token 结束、该 Token 保留在 loss 中，以便模型学会何时停止。
 
-% \emph{\textbf{Review:} Chapter~10 (SFT Best Practices and Techniques).}
+% \emph{\textbf{Review:} Chapter~\ref{sec:sft-best-practices} (SFT Best Practices and Techniques).}
 \emph{\textbf{复习：} 第~11 章（SFT 最佳实践与技巧）。}
 \end{questionbox}
 
@@ -1734,7 +1734,7 @@ TRL：对对话数据使用 \texttt{SFTConfig(assistant\_only\_loss=True)}；对
 % \textbf{Rule}: If pass@64 $<$ 1.5$\times$ pass@1, invest in better SFT data before starting RL.
 \textbf{规则}：若 pass@64 $<$ 1.5$\times$ pass@1，在开始 RL 之前先投入更好的 SFT 数据。
 
-% \emph{\textbf{Review:} Chapters~7 and~10 (GRPO; SFT Best Practices).}
+% \emph{\textbf{Review:} Chapters~\ref{grpo-group-relative-policy-optimization} and~\ref{sec:sft-best-practices} (GRPO; SFT Best Practices).}
 \emph{\textbf{复习：} 第~7 与~11 章（GRPO；SFT 最佳实践）。}
 \end{questionbox}
 
@@ -1769,7 +1769,7 @@ TRL：对对话数据使用 \texttt{SFTConfig(assistant\_only\_loss=True)}；对
 % \textbf{Practical weights}: Start with $w_\text{safe}=2.0, w_\text{helpful}=1.0, w_\text{format}=0.5$. Safety gets 2$\times$ weight because its failure mode (harmful content) is much worse than helpfulness failure (mediocre answer).
 \textbf{实用权重}：从 $w_\text{safe}=2.0, w_\text{helpful}=1.0, w_\text{format}=0.5$ 起步。安全权重 2$\times$，因为它的失败模式（有害内容）远比有用性失败（平庸答案）更糟。
 
-% \emph{\textbf{Review:} Chapters~9 and~12 (Reward Model Training; LLM Agentic Training).}
+% \emph{\textbf{Review:} Chapters~\ref{sec:reward-models} and~\ref{llm-agentic-training} (Reward Model Training; LLM Agentic Training).}
 \emph{\textbf{复习：} 第~10 与~13 章（Reward 模型训练；LLM 智能体训练）。}
 \end{questionbox}
 
@@ -1802,7 +1802,7 @@ TRL：对对话数据使用 \texttt{SFTConfig(assistant\_only\_loss=True)}；对
 % \textbf{Limitations}: (1) Draft model must share tokenizer. (2) Less effective at high temperature (draft model less accurate). (3) Needs additional GPU memory for draft model. (4) Diminishing returns beyond $k=5$ (acceptance rate drops).
 \textbf{局限}：(1) 草稿模型必须共享 tokenizer。(2) 高温下效果较差（草稿模型准确率下降）。(3) 草稿模型需要额外 GPU 显存。(4) 超过 $k=5$ 后边际收益递减（接受率下降）。
 
-% \emph{\textbf{Review:} Chapters~2 and~11 (Systems Foundations; System Architecture).}
+% \emph{\textbf{Review:} Chapters~\ref{systems-foundations-for-llms} and~\ref{system-architecture-infrastructure-at-scale} (Systems Foundations; System Architecture).}
 \emph{\textbf{复习：} 第~2 与~12 章（系统基础；系统架构）。}
 \end{questionbox}
 
@@ -1839,7 +1839,7 @@ TRL：对对话数据使用 \texttt{SFTConfig(assistant\_only\_loss=True)}；对
 % \textbf{Practical use}: If your kernel is memory-bound, reduce memory traffic (quantization, caching, tiling). If compute-bound, reduce FLOPs (pruning, distillation, lower precision).
 \textbf{实用法}：若 kernel 内存受限，减少内存流量（量化、缓存、分块）。若计算受限，减少 FLOPs（剪枝、蒸馏、降低精度）。
 
-% \emph{\textbf{Review:} Chapter~2 (Systems Foundations for LLMs).}
+% \emph{\textbf{Review:} Chapter~\ref{systems-foundations-for-llms} (Systems Foundations for LLMs).}
 \emph{\textbf{复习：} 第~2 章（LLM 的系统基础）。}
 \end{questionbox}
 
@@ -1868,7 +1868,7 @@ TRL：对对话数据使用 \texttt{SFTConfig(assistant\_only\_loss=True)}；对
 % \textbf{Implementation}: vLLM’s scheduler checks after every decode step. Preemption: when the KV cache runs out of free blocks, vLLM preempts a running sequence, frees its blocks, and recomputes its KV cache when it is rescheduled (the default in current releases; older releases could instead swap the blocks to CPU memory).
 \textbf{实现}：vLLM 的调度器在每个解码步后检查。抢占：当 KV cache 没有空闲块时，vLLM 抢占一条运行中的序列，释放其块，并在其重新被调度时重算 KV cache（当前版本的默认行为；较早版本可将块换出到 CPU 内存）。
 
-% \emph{\textbf{Review:} Chapters~2 and~11 (Systems Foundations; System Architecture).}
+% \emph{\textbf{Review:} Chapters~\ref{systems-foundations-for-llms} and~\ref{system-architecture-infrastructure-at-scale} (Systems Foundations; System Architecture).}
 \emph{\textbf{复习：} 第~2 与~12 章（系统基础；系统架构）。}
 \end{questionbox}
 
@@ -1891,7 +1891,7 @@ TRL：对对话数据使用 \texttt{SFTConfig(assistant\_only\_loss=True)}；对
   \item 可学习的绝对嵌入固定到训练长度，无法外推——在 4K 上下文训练的模型在 8K 时会失败。
 \end{enumerate}
 
-% \emph{\textbf{Review:} Chapter~1 (LLM Architecture and Optimization Methods).}
+% \emph{\textbf{Review:} Chapter~\ref{llm-architecture-and-optimization-methods} (LLM Architecture and Optimization Methods).}
 \emph{\textbf{复习：}第 1 章（LLM 架构与优化方法）。}
 \end{questionbox}
 
@@ -1914,6 +1914,7 @@ TRL：对对话数据使用 \texttt{SFTConfig(assistant\_only\_loss=True)}；对
   \item 权衡：需要 3 个权重矩阵而非 2 个（通过将隐藏维度从 $4d$ 降到 $8d/3$ 来解决）。
 \end{itemize}
 
+% \emph{\textbf{Review:} Chapter~\ref{llm-architecture-and-optimization-methods} (LLM Architecture and Optimization Methods).}
 \emph{\textbf{复习：}第 1 章（LLM 架构与优化方法）。}
 \end{questionbox}
 
@@ -1937,6 +1938,7 @@ Llama-3 70B：64 个 query 头、8 个 KV 头（每个 KV 头被 8 个 query 头
   \item 推理吞吐与 KV 缓存的减少成比例增长（更多序列能装进显存 = 更大的 Batch）。
 \end{itemize}
 
+% \emph{\textbf{Review:} Chapter~\ref{llm-architecture-and-optimization-methods} (LLM Architecture and Optimization Methods).}
 \emph{\textbf{复习：}第 1 章（LLM 架构与优化方法）。}
 \end{questionbox}
 
@@ -1961,6 +1963,7 @@ Llama-3 70B：64 个 query 头、8 个 KV 头（每个 KV 头被 8 个 query 头
 % Encoder-decoder still wins for seq2seq tasks with fixed input length (translation), but these are a shrinking fraction of LLM use cases.
 对于固定输入长度的 seq2seq 任务（如翻译），encoder-decoder 仍然占优，但这部分在 LLM 用例中占比正在缩小。
 
+% \emph{\textbf{Review:} Chapter~\ref{llm-architecture-and-optimization-methods} (LLM Architecture and Optimization Methods).}
 \emph{\textbf{复习：}第 1 章（LLM 架构与优化方法）。}
 \end{questionbox}
 
@@ -1978,7 +1981,7 @@ FlashAttention 对计算进行分块，使 $n \times n$ 矩阵完全在 SRAM（�
 % Result: HBM traffic drops from $\Theta(nd + n^2)$ to $\Theta(n^2 d^2 / M)$ where $M$ is SRAM size~\cite{dao2022flashattention}. Similar FLOPs (slightly more in training, since the backward pass recomputes attention: 75.2 versus 66.6 GFLOPs in the same measurement), roughly an order of magnitude less memory traffic (Dao et al. measure 40.3\,GB versus 4.4\,GB for one attention setting) $\to$ 2--4$\times$ wall-clock speedup.
 结果：HBM 流量从 $\Theta(nd + n^2)$ 降到 $\Theta(n^2 d^2 / M)$，其中 $M$ 为 SRAM 大小~\cite{dao2022flashattention}。FLOPs 相近（训练时略多，因为反向传播会重算注意力：同一测量中为 75.2 对 66.6 GFLOPs），显存流量约降低一个数量级（Dao 等人对一种注意力设置测得 40.3\,GB 对 4.4\,GB）$\to$ 实际墙钟加速 2--4$\times$。
 
-% \emph{\textbf{Review:} Chapters~1 and~2 (LLM Architecture; Systems Foundations).}
+% \emph{\textbf{Review:} Chapters~\ref{llm-architecture-and-optimization-methods} and~\ref{systems-foundations-for-llms} (LLM Architecture; Systems Foundations).}
 \emph{\textbf{复习：}第 1 章与第 2 章（LLM 架构；系统基础）。}
 \end{questionbox}
 
@@ -1993,6 +1996,7 @@ FlashAttention 对 attention 有帮助是因为 attention 严重受限于显存�
 % For FFN: the bottleneck is already the Tensor Cores (not memory bandwidth), so reducing memory traffic doesn’t help. Instead, FFN benefits from quantization (reduces weight size $\to$ higher arithmetic intensity) and larger batch sizes.
 对 FFN 而言：瓶颈已经是 Tensor Core（而非显存带宽），所以减少显存流量没用。FFN 的收益来自量化（减小权重大小 $\to$ 提高算术强度）和更大的 Batch。
 
+% \emph{\textbf{Review:} Chapters~\ref{llm-architecture-and-optimization-methods} and~\ref{systems-foundations-for-llms} (LLM Architecture; Systems Foundations).}
 \emph{\textbf{复习：}第 1 章与第 2 章（LLM 架构；系统基础）。}
 \end{questionbox}
 
@@ -2016,6 +2020,7 @@ FlashAttention 对 attention 有帮助是因为 attention 严重受限于显存�
 % This is mathematically exact --- no approximation. It enables block-by-block processing where each block fits in SRAM, never needing the full $n \times n$ matrix in memory.
 这在数学上是完全精确的——没有任何近似。它使得逐块处理成为可能，每块都能放进 SRAM，永远不需要在显存中保留完整的 $n \times n$ 矩阵。
 
+% \emph{\textbf{Review:} Chapters~\ref{llm-architecture-and-optimization-methods} and~\ref{systems-foundations-for-llms} (LLM Architecture; Systems Foundations).}
 \emph{\textbf{复习：}第 1 章与第 2 章（LLM 架构；系统基础）。}
 \end{questionbox}
 
@@ -2033,6 +2038,7 @@ LoRA 直接利用了这一点：通过将更新约束到秩 $r$（$W' = W + BA$�
 % \textbf{Intuition}: Fine-tuning doesn’t change what the model ``knows'' (the full-rank $W$ stays frozen); it only adjusts \emph{how} existing knowledge is combined for the new task --- a low-rank perturbation.
 \textbf{直觉}：微调并不改变模型“知道什么”（满秩 $W$ 保持冻结）；它只调整\emph{如何}为新任务组合现有知识——一个低秩扰动。
 
+% \emph{\textbf{Review:} Chapter~\ref{llm-architecture-and-optimization-methods} (LLM Architecture and Optimization Methods).}
 \emph{\textbf{复习：}第 1 章（LLM 架构与优化方法）。}
 \end{questionbox}
 
@@ -2060,7 +2066,7 @@ QLoRA ($r=16$) & 45 GB & 1$\times$48GB & 接近 16-bit~\cite{dettmers2023qlora} 
 % \textbf{Decision tree}: (1) If task requires deep knowledge change $\to$ full fine-tune. (2) If adapting to new style/format $\to$ LoRA. (3) If memory-constrained or rapid iteration $\to$ QLoRA. (4) If rank matters: start $r=16$; increase if training loss plateaus above full fine-tune level.
 \textbf{决策树}：(1) 若任务需要深层知识变化 $\to$ 全量微调。(2) 若适配新风格/格式 $\to$ LoRA。(3) 若显存受限或快速迭代 $\to$ QLoRA。(4) 若秩很关键：从 $r=16$ 开始；如果训练 Loss 在全量微调水平之上停滞则增大。
 
-% \emph{\textbf{Review:} Chapters~1 and~10 (LLM Architecture; SFT Best Practices).}
+% \emph{\textbf{Review:} Chapters~\ref{llm-architecture-and-optimization-methods} and~\ref{sec:sft-best-practices} (LLM Architecture; SFT Best Practices).}
 \emph{\textbf{复习：}第 1 章与第 11 章（LLM 架构；SFT 最佳实践）。}
 \end{questionbox}
 
@@ -2077,6 +2083,7 @@ W' = m \odot \frac{W + BA}{\|W + BA\|}
 % \textbf{Why it helps}: Full fine-tuning naturally updates both magnitude and direction independently. Standard LoRA couples them (the low-rank update changes both simultaneously in a constrained way). DoRA decouples them, giving LoRA the same “degrees of freedom” structure as full fine-tuning. Result: about 1--4 points higher average accuracy than LoRA on commonsense reasoning across LLaMA models~\cite{liu2024dora}, with no extra compute at inference (merge adapters).
 \textbf{为何有效}：全量微调自然地独立更新幅度和方向。标准 LoRA 将二者耦合（低秩更新以受约束的方式同时改变两者）。DoRA 将它们解耦，让 LoRA 拥有与全量微调相同的“自由度”结构。结果：在各 LLaMA 模型的常识推理上，平均准确率比 LoRA 高约 1--4 个点~\cite{liu2024dora}，且推理阶段无额外计算开销（合并适配器即可）。
 
+% \emph{\textbf{Review:} Chapter~\ref{llm-architecture-and-optimization-methods} (LLM Architecture and Optimization Methods).}
 \emph{\textbf{复习：}第 1 章（LLM 架构与优化方法）。}
 \end{questionbox}
 
@@ -2097,6 +2104,7 @@ AWQ 识别出 top 1\% 的“显著”通道（在校准数据上始终具有较�
 % Result: 4-bit quantization with only a small perplexity increase on 70B models (Llama-2-70B goes from 3.32 to 3.41 on WikiText-2~\cite{merity2017pointer} with INT4, group size 128~\cite{lin2024awq}), because the 99\% of non-salient weights can tolerate aggressive quantization.
 结果：对 70B 模型做 4-bit 量化仅带来很小的困惑度上升（Llama-2-70B 在 WikiText-2~\cite{merity2017pointer} 上从 3.32 升到 3.41，INT4、组大小 128~\cite{lin2024awq}），因为 99\% 的非显著权重能够容忍激进的量化。
 
+% \emph{\textbf{Review:} Chapters~\ref{llm-architecture-and-optimization-methods} and~\ref{systems-foundations-for-llms} (LLM Architecture; Systems Foundations).}
 \emph{\textbf{复习：}第 1 章与第 2 章（LLM 架构；系统基础）。}
 \end{questionbox}
 
@@ -2120,7 +2128,7 @@ AWQ 识别出 top 1\% 的“显著”通道（在校准数据上始终具有较�
 % \textbf{Rule}: quantize as aggressively as possible for inference, keep BF16 (or FP8 on H100) for training.
 \textbf{规则}：推理时尽可能激进地量化，训练时保持 BF16（H100 上可用 FP8）。
 
-% \emph{\textbf{Review:} Chapter~2 (Systems Foundations for LLMs).}
+% \emph{\textbf{Review:} Chapter~\ref{systems-foundations-for-llms} (Systems Foundations for LLMs).}
 \emph{\textbf{复习：}第 2 章（LLM 的系统基础）。}
 \end{questionbox}
 
@@ -2130,7 +2138,7 @@ AWQ 识别出 top 1\% 的“显著”通道（在校准数据上始终具有较�
 \textbf{答}：2:4 稀疏意味着：每 4 个连续元素一组中，恰好有 2 个必须为零。这在权重层面强制执行。
 
 % \textbf{Hardware support}: A100/H100 Tensor Cores have dedicated 2:4 sparse GEMM instructions that skip the zero elements, achieving up to \textbf{2$\times$ math throughput} on the sparse matrix multiplies; end-to-end speedups are smaller because other operations are not accelerated.
-\textbf{硬件支持}：A100/H100 的 Tensor Core 有专门的 2:4 稀疏 GEMM 指令，可以跳过零元素，在稀疏矩阵乘法上实现最高 \textbf{2$\times$ 数学吞吐}；端到端加速较小，因为其他运算并未被加速。
+\textbf{硬件支持}：A100/H100 的 Tensor Core 有专门的 2:4 稀疏 GEMM 指令，可以跳过零元素，在稀疏矩阵乘法上实现最高 \textbf{2$\times$ 数学运算吞吐量}；端到端加速较小，因为其他运算并未被加速。
 
 % \textbf{Constraint}: You must achieve \emph{exactly} 50\% sparsity in this specific pattern. You can’t have 30\% or 70\% sparsity; you can’t have arbitrary sparsity patterns. The pruning must respect the 4-element group structure.
 \textbf{约束}：你必须在这一特定模式下实现\emph{恰好}50\% 的稀疏度。不能是 30\% 或 70\% 的稀疏度；不能是任意稀疏模式。剪枝必须遵守 4 元素组结构。
@@ -2138,6 +2146,7 @@ AWQ 识别出 top 1\% 的“显著”通道（在校准数据上始终具有较�
 % \textbf{How to achieve it}: After training (or during fine-tuning), for each group of 4 weights, zero out the 2 smallest by magnitude. Then fine-tune for a few hundred steps to recover quality. Quality loss: shrinks with model size; for example, SparseGPT 2:4 pruning raises OPT-175B perplexity by only about 0.4 points even without fine-tuning~\cite{frantar2023sparsegpt}.
 \textbf{如何实现}：训练之后（或微调期间），对每组 4 个权重，将幅度最小的 2 个置零。然后微调数百步以恢复质量。质量损失随模型规模增大而减小；例如 SparseGPT 的 2:4 剪枝即使不微调，也只让 OPT-175B 的困惑度上升约 0.4 个点~\cite{frantar2023sparsegpt}。
 
+% \emph{\textbf{Review:} Chapter~\ref{systems-foundations-for-llms} (Systems Foundations for LLMs).}
 \emph{\textbf{复习：}第 2 章（LLM 的系统基础）。}
 \end{questionbox}
 
@@ -2161,6 +2170,7 @@ AWQ 识别出 top 1\% 的“显著”通道（在校准数据上始终具有较�
 % \textbf{Memory cost}: Still need all 47B params in memory (all experts loaded), so memory = 47B model, but compute = 13B model.
 \textbf{显存成本}：仍需把全部 47B 参数装进显存（所有专家都加载），所以显存 = 47B 模型，但计算 = 13B 模型。
 
+% \emph{\textbf{Review:} Chapter~\ref{llm-architecture-and-optimization-methods} (LLM Architecture and Optimization Methods).}
 \emph{\textbf{复习：}第 1 章（LLM 架构与优化方法）。}
 \end{questionbox}
 
@@ -2185,6 +2195,7 @@ AWQ 识别出 top 1\% 的“显著”通道（在校准数据上始终具有较�
 % Typical $\alpha$: 0.01--0.1 (small enough not to hurt main loss, large enough to prevent collapse).
 典型 $\alpha$：0.01--0.1（足够小以不损害主 Loss，足够大以防止坍缩）。
 
+% \emph{\textbf{Review:} Chapter~\ref{llm-architecture-and-optimization-methods} (LLM Architecture and Optimization Methods).}
 \emph{\textbf{复习：}第 1 章（LLM 架构与优化方法）。}
 \end{questionbox}
 
@@ -2212,7 +2223,7 @@ AWQ 识别出 top 1\% 的“显著”通道（在校准数据上始终具有较�
   \item \textbf{监控}：跟踪每组唯一响应比例。若 $<$50\%，调高温度。
 \end{enumerate}
 
-% \emph{\textbf{Review:} Chapter~7 (GRPO).}
+% \emph{\textbf{Review:} Chapter~\ref{grpo-group-relative-policy-optimization} (GRPO).}
 \emph{\textbf{复习：}第 7 章（GRPO）。}
 \end{questionbox}
 
@@ -2240,7 +2251,7 @@ AWQ 识别出 top 1\% 的“显著”通道（在校准数据上始终具有较�
 % \textbf{Fix}: Increase KL coefficient $\beta$, increase entropy bonus, increase sampling temperature, or rollback to earlier checkpoint.
 \textbf{修复}：提高 KL 系数 $\beta$、增大熵奖励、提高采样温度，或回滚到更早的 checkpoint。
 
-% \emph{\textbf{Review:} Chapters~7 and~9 (GRPO; Reward Model Training).}
+% \emph{\textbf{Review:} Chapters~\ref{grpo-group-relative-policy-optimization} and~\ref{sec:reward-models} (GRPO; Reward Model Training).}
 \emph{\textbf{复习：}第 7 章与第 10 章（GRPO；Reward 模型训练）。}
 \end{questionbox}
 
@@ -2268,6 +2279,7 @@ AWQ 识别出 top 1\% 的“显著”通道（在校准数据上始终具有较�
 % The speedup comes from amortizing: when the draft is good (high acceptance), multiple tokens are confirmed in one target forward pass. The guarantee holds regardless of draft quality --- bad drafts just give lower speedup (more rejections), not worse quality.
 加速来自摊销：当 draft 质量好（接受率高）时，一次目标模型前向就能确认多个 token。无论 draft 质量如何，这一保证始终成立——糟糕的 draft 只是带来更低的加速比（更多拒绝），而不是更差的质量。
 
+% \emph{\textbf{Review:} Chapter~\ref{systems-foundations-for-llms} (Systems Foundations for LLMs).}
 \emph{\textbf{复习：}第 2 章（LLM 的系统基础）。}
 \end{questionbox}
 
@@ -2290,6 +2302,7 @@ AWQ 识别出 top 1\% 的“显著”通道（在校准数据上始终具有较�
 % \textbf{Choose N-gram when}: Repetitive outputs (code, structured data); zero cost; no training needed.
 \textbf{选 N-gram 当}：输出重复性强（代码、结构化数据）；零成本；无需训练。
 
+% \emph{\textbf{Review:} Chapter~\ref{systems-foundations-for-llms} (Systems Foundations for LLMs).}
 \emph{\textbf{复习：}第 2 章（LLM 的系统基础）。}
 \end{questionbox}
 
@@ -2321,6 +2334,7 @@ AWQ 识别出 top 1\% 的“显著”通道（在校准数据上始终具有较�
 % \textbf{Rule}: Speculative decoding is for latency (small batch); batching is for throughput (large batch). Don’t combine them.
 \textbf{规则}：推测解码用于延迟（小 Batch）；批处理用于吞吐（大 Batch）。别把它们组合在一起。
 
+% \emph{\textbf{Review:} Chapter~\ref{systems-foundations-for-llms} (Systems Foundations for LLMs).}
 \emph{\textbf{复习：}第 2 章（LLM 的系统基础）。}
 \end{questionbox}
 
@@ -2348,7 +2362,7 @@ AWQ 识别出 top 1\% 的“显著”通道（在校准数据上始终具有较�
 % \textbf{Solution}: Trajectory-level GRPO (rank complete trajectories), process reward models (per-step feedback), or filtered SFT on successful trajectories.
 \textbf{解决方案}：轨迹级 GRPO（对完整轨迹排序）、过程奖励模型（Process Reward Model, PRM）（每一步反馈）、或对成功轨迹做过滤后的 SFT。
 
-% \emph{\textbf{Review:} Chapter~12 (LLM Agentic Training).}
+% \emph{\textbf{Review:} Chapter~\ref{llm-agentic-training} (LLM Agentic Training).}
 \emph{\textbf{复习：}第 13 章（LLM Agent 训练）。}
 \end{questionbox}
 
@@ -2375,7 +2389,7 @@ AWQ 识别出 top 1\% 的“显著”通道（在校准数据上始终具有较�
   \item \textbf{长度归一化}：按 Agent \emph{动作}数（不是 token 数）归一化，避免惩罚充分的推理。
 \end{enumerate}
 
-% \emph{\textbf{Review:} Chapters~7 and~12 (GRPO; LLM Agentic Training).}
+% \emph{\textbf{Review:} Chapters~\ref{grpo-group-relative-policy-optimization} and~\ref{llm-agentic-training} (GRPO; LLM Agentic Training).}
 \emph{\textbf{复习：}第 7 章与第 13 章（GRPO；LLM Agent 训练）。}
 \end{questionbox}
 
@@ -2412,7 +2426,7 @@ AWQ 识别出 top 1\% 的“显著”通道（在校准数据上始终具有较�
 \end{tabular}
 \end{center}
 
-% \emph{\textbf{Review:} Chapters~12 and~20 (LLM Agentic Training; Agent Design Patterns).}
+% \emph{\textbf{Review:} Chapters~\ref{llm-agentic-training} and~\ref{sec:agent-design-patterns} (LLM Agentic Training; Agent Design Patterns).}
 \emph{\textbf{复习：}第 13 章与第 24 章（LLM Agent 训练；Agent 设计模式）。}
 \end{questionbox}
 
@@ -2439,6 +2453,7 @@ AWQ 识别出 top 1\% 的“显著”通道（在校准数据上始终具有较�
   \item 终止 Reward 稀疏；稀疏 Reward 下 GAE 给出的每步优势本来就很有噪声。
 \end{itemize}
 
+% \emph{\textbf{Review:} Chapters~\ref{grpo-group-relative-policy-optimization} and~\ref{llm-agentic-training} (GRPO; LLM Agentic Training).}
 \emph{\textbf{复习：}第 7 章与第 13 章（GRPO；LLM Agent 训练）。}
 \end{questionbox}
 
@@ -2475,7 +2490,7 @@ R = 0.5 \cdot R_{\text{tests}} + 0.2 \cdot R_{\text{quality}} + 0.2 \cdot R_{\te
   \item \textbf{效率作弊}：Agent 跳过推理步骤以最大化效率奖励。\emph{修复}：先满足最低质量阈值，再给效率奖励。
 \end{enumerate}
 
-% \emph{\textbf{Review:} Chapters~9, 12, and~22 (Reward Model Training; LLM Agentic Training; Agentic Environments).}
+% \emph{\textbf{Review:} Chapters~\ref{sec:reward-models}, \ref{llm-agentic-training}, and~\ref{sec:agentic-environments} (Reward Model Training; LLM Agentic Training; Agentic Environments).}
 \emph{\textbf{复习：}第 10、13、25 章（Reward 模型训练；LLM Agent 训练；Agent 环境）。}
 \end{questionbox}
 
@@ -2501,7 +2516,7 @@ P(\pi) = \prod_{i=1}^K \frac{e^{r(y_{\pi(i)})}}{\sum_{j=i}^K e^{r(y_{\pi(j)})}}
 % \textbf{Advantage}: A ranking of $K=8$ items provides $\binom{8}{2} = 28$ implicit pairwise comparisons --- much richer training signal than a single pair.
 \textbf{优势}：$K=8$ 项的排序提供 $\binom{8}{2} = 28$ 个隐式成对比较——训练信号比单个 pair 丰富得多。
 
-% \emph{\textbf{Review:} Chapter~9 (Reward Model Training).}
+% \emph{\textbf{Review:} Chapter~\ref{sec:reward-models} (Reward Model Training).}
 \emph{\textbf{复习：}第 10 章（Reward 模型训练）。}
 \end{questionbox}
 
@@ -2531,7 +2546,7 @@ P(\pi) = \prod_{i=1}^K \frac{e^{r(y_{\pi(i)})}}{\sum_{j=i}^K e^{r(y_{\pi(j)})}}
 % \textbf{PRM annotation}: Can be automated via “Math-Shepherd” approach~\cite{wang2024mathshepherd}: for each step, complete the solution from that point multiple times. If completions from step $t$ succeed but completions from step $t+1$ fail, step $t+1$ is likely wrong.
 \textbf{PRM 标注}：可通过“Math-Shepherd”方法~\cite{wang2024mathshepherd}自动化：对每一步，从该点多次补全整个解。如果从步骤 $t$ 出发的补全成功而从步骤 $t+1$ 出发的补全失败，则步骤 $t+1$ 很可能是错的。
 
-% \emph{\textbf{Review:} Chapters~9 and~13 (Reward Model Training; RL for Large Reasoning Models).}
+% \emph{\textbf{Review:} Chapters~\ref{sec:reward-models} and~\ref{sec:rl_reasoning} (Reward Model Training; RL for Large Reasoning Models).}
 \emph{\textbf{复习：}第 10 章与第 15 章（Reward 模型训练；大型推理模型的 RL）。}
 \end{questionbox}
 
@@ -2557,7 +2572,7 @@ P(\pi) = \prod_{i=1}^K \frac{e^{r(y_{\pi(i)})}}{\sum_{j=i}^K e^{r(y_{\pi(j)})}}
 % \textbf{Key insight}: The verifiability of the task domain is what makes PRMs unnecessary --- for subjective tasks (creative writing), outcome-only rewards may not suffice.
 \textbf{关键洞见}：任务领域的可验证性使 PRM 变得不必要——对于主观任务（创意写作），仅有结果 Reward 可能不够。
 
-% \emph{\textbf{Review:} Chapter~13 (RL for Large Reasoning Models).}
+% \emph{\textbf{Review:} Chapter~\ref{sec:rl_reasoning} (RL for Large Reasoning Models).}
 \emph{\textbf{复习：}第 15 章（大型推理模型的 RL）。}
 \end{questionbox}
 
@@ -2586,6 +2601,7 @@ P(\pi) = \prod_{i=1}^K \frac{e^{r(y_{\pi(i)})}}{\sum_{j=i}^K e^{r(y_{\pi(j)})}}
 % \textbf{The ``overthinking'' failure}: Very long chains can \emph{decrease} accuracy due to error accumulation and attention dilution. Optimal chain length depends on problem difficulty.
 \textbf{“过度思考”失败模式}：非常长的链可能因错误累积和 Attention 稀释而\emph{降低}准确率。最优链长取决于问题难度。
 
+% \emph{\textbf{Review:} Chapter~\ref{sec:rl_reasoning} (RL for Large Reasoning Models).}
 \emph{\textbf{复习：}第 15 章（大型推理模型的 RL）。}
 \end{questionbox}
 
@@ -2623,6 +2639,7 @@ P(\pi) = \prod_{i=1}^K \frac{e^{r(y_{\pi(i)})}}{\sum_{j=i}^K e^{r(y_{\pi(j)})}}
 % \textbf{Used by}: AlphaProof (math olympiad; AlphaZero-style search over Lean proofs~\cite{alphaproof2024}), and hypothesized for OpenAI o1/o3’s hidden reasoning.
 \textbf{使用案例}：AlphaProof（数学奥林匹克；在 Lean 证明上做 AlphaZero 式搜索~\cite{alphaproof2024}），以及据推测 OpenAI o1/o3 的隐藏推理。
 
+% \emph{\textbf{Review:} Chapter~\ref{sec:rl_reasoning} (RL for Large Reasoning Models).}
 \emph{\textbf{复习：}第 15 章（大型推理模型的 RL）。}
 \end{questionbox}
 
@@ -2662,6 +2679,7 @@ P(\pi) = \prod_{i=1}^K \frac{e^{r(y_{\pi(i)})}}{\sum_{j=i}^K e^{r(y_{\pi(j)})}}
 % \textbf{Best practice}: Distill first (cheap baseline), then optionally run RL on the distilled model for further gains (DeepSeek note that RL on top of the distilled models brings further improvement).
 \textbf{最佳实践}：先蒸馏（便宜的基线），再可选地在蒸馏模型上跑 RL 以获得进一步收益（DeepSeek 指出，在蒸馏模型之上再做 RL 还能带来进一步提升）。
 
+% \emph{\textbf{Review:} Chapter~\ref{sec:rl_reasoning} (RL for Large Reasoning Models).}
 \emph{\textbf{复习：}第 15 章（大型推理模型的 RL）。}
 \end{questionbox}
 
@@ -2699,7 +2717,7 @@ $K$ 因子控制更新幅度（$K$ 越大对近期结果反应越敏感）。
 % \textbf{Chatbot Arena specifics}: Fits a Bradley-Terry model by maximum likelihood (an order-independent counterpart of online Elo, which earlier versions of the leaderboard reported), with bootstrap or robust (sandwich) confidence intervals~\cite{chiang2024chatbot}. Style-controlled ELO removes length/formatting bias.
 \textbf{Chatbot Arena 细节}：通过最大似然拟合 Bradley-Terry 模型（在线 Elo 的顺序无关对应物，排行榜早期版本报告的是在线 Elo），并给出 Bootstrap 或稳健的（三明治）置信区间~\cite{chiang2024chatbot}。风格控制 ELO 去除长度/格式偏倚。
 
-% \emph{\textbf{Review:} Chapter~14 (LLM Evaluation).}
+% \emph{\textbf{Review:} Chapter~\ref{sec:llm-evaluation} (LLM Evaluation).}
 \emph{\textbf{复习：}第 16 章（LLM 评估）。}
 \end{questionbox}
 
@@ -2734,7 +2752,7 @@ $K$ 因子控制更新幅度（$K$ 越大对近期结果反应越敏感）。
 % \textbf{Intuition}: If 50/200 samples pass ($c=50$, $n=200$), pass@1 $\approx 0.25$, pass@10 $\approx 0.95$. The estimator counts what fraction of $k$-sized draws would contain at least one success.
 \textbf{直觉}：若 50/200 个样本通过（$c=50$，$n=200$），pass@1 $\approx 0.25$，pass@10 $\approx 0.95$。该估计器统计的是大小为 $k$ 的抽取中至少包含一个成功的比例。
 
-% \emph{\textbf{Review:} Chapters~14 and~21 (LLM Evaluation; Agentic Environments).}
+% \emph{\textbf{Review:} Chapters~\ref{sec:llm-evaluation} and~\ref{sec:agentic-environments} (LLM Evaluation; Agentic Environments).}
 \emph{\textbf{复习：}第 16 章与第 25 章（LLM 评估；Agent 环境）。}
 \end{questionbox}
 
@@ -2773,6 +2791,7 @@ $K$ 因子控制更新幅度（$K$ 越大对近期结果反应越敏感）。
   \item \textbf{报告污染分析}：在基准分数旁披露重叠度指标
 \end{itemize}
 
+% \emph{\textbf{Review:} Chapter~\ref{sec:llm-evaluation} (LLM Evaluation).}
 \emph{\textbf{复习：}第 16 章（LLM 评估）。}
 \end{questionbox}
 
@@ -2801,6 +2820,7 @@ $K$ 因子控制更新幅度（$K$ 越大对近期结果反应越敏感）。
 % \textbf{Additional biases}: Verbosity bias (prefers longer responses), self-enhancement bias (models prefer their own outputs), authority bias (defers to responses that cite sources).
 \textbf{其他偏倚}：冗长偏倚（偏好更长响应）、自我增强偏倚（模型偏好自身输出）、权威偏倚（顺从于引用来源的响应）。
 
+% \emph{\textbf{Review:} Chapter~\ref{sec:llm-evaluation} (LLM Evaluation).}
 \emph{\textbf{复习：}第 16 章（LLM 评估）。}
 \end{questionbox}
 
@@ -2835,7 +2855,7 @@ $K$ 因子控制更新幅度（$K$ 越大对近期结果反应越敏感）。
 % \textbf{MemGPT-style tiering}~\cite{packer2023memgpt}: Working = hot (in-context), Episodic/Semantic = warm (vector store), Procedural = cold (archived policies). The agent itself decides when to page information in/out.
 \textbf{MemGPT 式分层}~\cite{packer2023memgpt}：工作记忆 = 热（在上下文内），情景/语义记忆 = 温（向量库），程序性记忆 = 冷（归档的 policy）。由 Agent 自己决定何时把信息换入或换出。
 
-% \emph{\textbf{Review:} Chapter~17 (Agentic Memory Systems).}
+% \emph{\textbf{Review:} Chapter~\ref{sec:agentic-memory} (Agentic Memory Systems).}
 \emph{\textbf{复习：}第 19 章（Agent 记忆系统）。}
 \end{questionbox}
 
@@ -2869,6 +2889,7 @@ $K$ 因子控制更新幅度（$K$ 越大对近期结果反应越敏感）。
 % \textbf{Decay rate tuning}: $\lambda$ depends on domain. Customer service: high decay (preferences change fast). Legal/medical: low decay (facts persist). Can be learned via RL.
 \textbf{衰减率调优}：$\lambda$ 取决于领域。客户服务：高衰减（偏好变化快）。法律/医疗：低衰减（事实持久）。可通过 RL 学习。
 
+% \emph{\textbf{Review:} Chapter~\ref{sec:agentic-memory} (Agentic Memory Systems).}
 \emph{\textbf{复习：}第 19 章（Agent 记忆系统）。}
 \end{questionbox}
 
@@ -2909,6 +2930,7 @@ $K$ 因子控制更新幅度（$K$ 越大对近期结果反应越敏感）。
 % \textbf{Challenge}: Delayed reward --- storing information now may only help 100 steps later. Requires long-horizon credit assignment (GAE with high $\lambda$).
 \textbf{挑战}：延迟 Reward——现在存储的信息可能 100 步后才有用。需要长期信用分配（高 $\lambda$ 的 GAE）。
 
+% \emph{\textbf{Review:} Chapters~\ref{llm-agentic-training} and~\ref{sec:agentic-memory} (LLM Agentic Training; Agentic Memory Systems).}
 \emph{\textbf{复习：}第 13 章与第 19 章（LLM Agent 训练；Agent 记忆系统）。}
 \end{questionbox}
 
@@ -2959,7 +2981,7 @@ C = S + M + T + H + R \leq L
 % \textbf{Pre-flight check}: Always count tokens BEFORE calling the LLM. Never discover overflow at inference time.
 \textbf{飞行前检查}：调用 LLM 之前始终先统计 token 数。绝不要在推理时才发现溢出。
 
-% \emph{\textbf{Review:} Chapter~18 (Agent Harness -- Context Management and Orchestration).}
+% \emph{\textbf{Review:} Chapter~\ref{sec:agent-harness} (Agent Harness -- Context Management and Orchestration).}
 \emph{\textbf{复习：}第 21 章（Agent Harness——上下文管理与编排）。}
 \end{questionbox}
 
@@ -3009,7 +3031,7 @@ C = S + M + T + H + R \leq L
   \item \textbf{混合}：高层做规划，在每个规划步内用 ReAct（一种常见组合，在 LangGraph 等框架中很容易表示为图）
 \end{itemize}
 
-% \emph{\textbf{Review:} Chapters~18 and~20 (Agent Harness; Agent Design Patterns).}
+% \emph{\textbf{Review:} Chapters~\ref{sec:agent-harness} and~\ref{sec:agent-design-patterns} (Agent Harness; Agent Design Patterns).}
 \emph{\textbf{复习：}第 21 章与第 24 章（Agent Harness；Agent 设计模式）。}
 \end{questionbox}
 
@@ -3049,6 +3071,7 @@ C = S + M + T + H + R \leq L
 % \textbf{Best practice}: Combine max iterations (safety net) + hash-based detection (early intervention) + graceful escalation (preserve user trust).
 \textbf{最佳实践}：组合最大迭代（安全网）+ 基于哈希的检测（早期干预）+ 优雅升级（维护用户信任）。
 
+% \emph{\textbf{Review:} Chapters~\ref{sec:agent-harness} and~\ref{sec:agent-design-patterns} (Agent Harness; Agent Design Patterns).}
 \emph{\textbf{复习：}第 21 章与第 24 章（Agent Harness；Agent 设计模式）。}
 \end{questionbox}
 
@@ -3083,7 +3106,7 @@ C = S + M + T + H + R \leq L
 % \textbf{Analogy}: USB standardized peripheral connections. Before USB: every device had a proprietary connector. After USB: one port fits all. MCP does the same for agent-tool connections.
 \textbf{类比}：USB 标准化了外设连接。USB 之前：每种设备都有专有接口。USB 之后：一个口适配所有。MCP 对 Agent–工具连接做了同样的事。
 
-% \emph{\textbf{Review:} Chapter~22 (Model Context Protocol).}
+% \emph{\textbf{Review:} Chapter~\ref{sec:mcp} (Model Context Protocol).}
 \emph{\textbf{复习：}第 26 章（模型上下文协议）。}
 \end{questionbox}
 
@@ -3121,6 +3144,10 @@ Sampling & 服务器 $\to$ 客户端 & 请求 LLM 生成 & 服务器请求 LLM �
   \item \textbf{Prompts} 是元数据（可复用模板），而不是执行本身。它们是供用户选择的模板化消息与工作流，例如以斜杠命令的形式提供。
 \end{itemize}
 
+% Strictly, the two revisions before the current one list three server features (tools, resources, prompts) and three client features (sampling, roots, elicitation)~\cite{anthropic-mcp-2024}; the current revision deprecates sampling and roots, which leaves elicitation as the only client feature. This answer, like the chapter, counts sampling as the fourth core primitive.
+严格来说，当前修订之前的两个修订版本列出了三项服务器特性（tools、resources、prompts）和三项客户端特性（sampling、roots、elicitation）~\cite{anthropic-mcp-2024}；当前修订已弃用 sampling 和 roots，因此客户端特性只剩 elicitation。与本章一样，本题仍把 sampling 计为第四个核心原语。
+
+% \emph{\textbf{Review:} Chapter~\ref{sec:mcp} (Model Context Protocol).}
 \emph{\textbf{复习：}第 26 章（模型上下文协议）。}
 \end{questionbox}
 
@@ -3166,7 +3193,7 @@ Sampling & 服务器 $\to$ 客户端 & 请求 LLM 生成 & 服务器请求 LLM �
 % \textbf{Architecture}: A2A sits at the \emph{inter-agent} layer; MCP sits at the \emph{agent-tool} layer. A complete system uses both: A2A for coordination between agents and MCP for each agent’s tool access.
 \textbf{架构}：A2A 位于\emph{Agent 间}层；MCP 位于\emph{Agent–工具}层。完整系统两者并用：A2A 用于 Agent 间协调，MCP 用于每个 Agent 的工具访问。
 
-% \emph{\textbf{Review:} Chapters~22 and~24 (MCP; Agent-to-Agent Communication).}
+% \emph{\textbf{Review:} Chapters~\ref{sec:mcp} and~\ref{sec:a2a} (MCP; Agent-to-Agent Communication).}
 \emph{\textbf{复习：}第 26 章与第 28 章（MCP；Agent 到 Agent 通信）。}
 \end{questionbox}
 
@@ -3208,7 +3235,7 @@ Sampling & 服务器 $\to$ 客户端 & 请求 LLM 生成 & 服务器请求 LLM �
 % \textbf{Limitation for LLMs}: LLMs often overestimate their capabilities (hallucinate confidence). Bids should incorporate track record (historical success rate on similar tasks) not just self-reported confidence.
 \textbf{LLM 的局限}：LLM 常常高估自身能力（幻觉置信度）。投标应纳入历史记录（相似任务的历史成功率），而不仅是自报置信度。
 
-% \emph{\textbf{Review:} Chapters~24 and~25 (A2A; Multi-Agent Systems).}
+% \emph{\textbf{Review:} Chapters~\ref{sec:a2a} and~\ref{sec:multi-agent-systems} (A2A; Multi-Agent Systems).}
 \emph{\textbf{复习：}第 28 章与第 29 章（A2A；多智能体系统）。}
 \end{questionbox}
 
@@ -3255,7 +3282,7 @@ Sampling & 服务器 $\to$ 客户端 & 请求 LLM 生成 & 服务器请求 LLM �
 % \textbf{Decision framework}: Use centralized if you need predictability and auditability. Use decentralized if you need resilience and creativity. Use hierarchical for large ($>$10 agent) systems.
 \textbf{决策框架}：需要可预测性和可审计性时用中心化。需要弹性和创造性时用去中心化。大型（$>$10 个 Agent）系统用层次化。
 
-% \emph{\textbf{Review:} Chapter~25 (Multi-Agent Systems).}
+% \emph{\textbf{Review:} Chapter~\ref{sec:multi-agent-systems} (Multi-Agent Systems).}
 \emph{\textbf{复习：}第 29 章（多智能体系统）。}
 \end{questionbox}
 
@@ -3283,6 +3310,7 @@ Sampling & 服务器 $\to$ 客户端 & 请求 LLM 生成 & 服务器请求 LLM �
 % \textbf{Practical challenge}: Full CTDE requires all agents to train simultaneously with shared state --- expensive for LLMs. Approximations: train agents in rounds (freeze others and train one) or use population-based training with periodic synchronization.
 \textbf{实际挑战}：完整 CTDE 要求所有 Agent 在共享状态下同时训练——对 LLM 而言代价昂贵。近似方法：分轮训练 Agent（冻结其余 Agent 训练一个），或使用具有周期同步的种群训练。
 
+% \emph{\textbf{Review:} Chapter~\ref{sec:multi-agent-systems} (Multi-Agent Systems).}
 \emph{\textbf{复习：}第 29 章（多智能体系统）。}
 \end{questionbox}
 
@@ -3327,7 +3355,7 @@ Sampling & 服务器 $\to$ 客户端 & 请求 LLM 生成 & 服务器请求 LLM �
 % \textbf{Choose none (custom) when}: You need maximum performance/control; don’t want framework lock-in; or have non-standard orchestration patterns.
 \textbf{都不选（自定义）当}：需要最大性能/控制；不希望被框架锁定；或有非标准的编排模式。
 
-% \emph{\textbf{Review:} Chapter~26 (Agent Development Frameworks).}
+% \emph{\textbf{Review:} Chapter~\ref{sec:agent-development-frameworks} (Agent Development Frameworks).}
 \emph{\textbf{复习：}第 30 章（Agent 开发框架）。}
 \end{questionbox}
 
@@ -3389,7 +3417,7 @@ Sampling & 服务器 $\to$ 客户端 & 请求 LLM 生成 & 服务器请求 LLM �
 % \textbf{Key metric}: \textbf{Task Success Rate} (TSR) --- fraction of tasks the agent completes correctly without human intervention.
 \textbf{关键指标}：\textbf{任务成功率}（Task Success Rate, TSR）——Agent 在无人干预下正确完成任务的比例。
 
-% \emph{\textbf{Review:} Chapters~14 and~26 (LLM Evaluation; Agent Development Frameworks).}
+% \emph{\textbf{Review:} Chapters~\ref{sec:llm-evaluation} and~\ref{sec:agent-development-frameworks} (LLM Evaluation; Agent Development Frameworks).}
 \emph{\textbf{复习：}第 16 章与第 30 章（LLM 评估；Agent 开发框架）。}
 \end{questionbox}
 
@@ -3432,6 +3460,7 @@ r_{\text{shaped}}(s, a, s') = r(s, a, s') + \gamma \Phi(s') - \Phi(s)
 % \textbf{Challenges}: Partial observability (can’t always tell if you’re closer to goal); stochastic environments (page content changes); reward hacking (agent finds shortcuts that satisfy reward but not user intent).
 \textbf{挑战}：部分可观察（无法总是判断是否更接近目标）；随机环境（页面内容会变）；Reward hacking（Agent 找到满足 Reward 但不满足用户意图的捷径）。
 
+% \emph{\textbf{Review:} Chapters~\ref{llm-agentic-training} and~\ref{sec:agentic-environments} (LLM Agentic Training; Agentic Environments).}
 \emph{\textbf{复习：}第 13 章与第 25 章（LLM Agent 训练；Agent 环境）。}
 \end{questionbox}
 
@@ -3462,7 +3491,7 @@ r_{\text{shaped}}(s, a, s') = r(s, a, s') + \gamma \Phi(s') - \Phi(s)
 % \textbf{Key insight for training}: SWE-bench exposes the gap between ``coding ability'' (writing correct functions) and ``software engineering ability'' (understanding systems; navigating codebases; making minimal changes). RL training on SWE-bench-style environments teaches agents exploration and planning strategies not just code generation.
 \textbf{对训练的关键洞见}：SWE-bench 揭示了“编程能力”（编写正确函数）与“软件工程能力”（理解系统；导航代码库；做最小改动）之间的差距。在 SWE-bench 风格环境上的 RL 训练教会 Agent 探索和规划策略，而不仅是代码生成。
 
-% \emph{\textbf{Review:} Chapter~21 (Agentic Environments and Benchmarks).}
+% \emph{\textbf{Review:} Chapter~\ref{sec:agentic-environments} (Agentic Environments and Benchmarks).}
 \emph{\textbf{复习：}第 25 章（Agent 环境与基准）。}
 \end{questionbox}
 
@@ -3514,7 +3543,7 @@ r_{\text{shaped}}(s, a, s') = r(s, a, s') + \gamma \Phi(s') - \Phi(s)
 % \textbf{For agent training}: The UI paradigm affects the reward signal. Canvas UIs provide explicit edit feedback (user modifies the artifact) which can be used for online learning.
 \textbf{对 Agent 训练而言}：UI 范式影响 Reward 信号。画布式 UI 提供显式的编辑反馈（用户修改 artifact），可用于在线学习。
 
-% \emph{\textbf{Review:} Chapter~27 (Agentic UI Frameworks).}
+% \emph{\textbf{Review:} Chapter~\ref{sec:agentic-ui} (Agentic UI Frameworks).}
 \emph{\textbf{复习：}第 32 章（Agent UI 框架）。}
 \end{questionbox}
 
@@ -3554,7 +3583,7 @@ r_{\text{shaped}}(s, a, s') = r(s, a, s') + \gamma \Phi(s') - \Phi(s)
 % \textbf{Implementation}: Tool annotations (MCP’s \texttt{destructiveHint} and \texttt{readOnlyHint}) drive automatic gate assignment. Custom rules can override based on context.
 \textbf{实现}：工具注解（MCP 的 \texttt{destructiveHint} 和 \texttt{readOnlyHint}）驱动关卡的自动分配。自定义规则可根据上下文覆盖。
 
-% \emph{\textbf{Review:} Chapters~18 and~27 (Agent Harness; Agentic UI Frameworks).}
+% \emph{\textbf{Review:} Chapters~\ref{sec:agent-harness} and~\ref{sec:agentic-ui} (Agent Harness; Agentic UI Frameworks).}
 \emph{\textbf{复习：}第 21 章与第 32 章（Agent Harness；Agent UI 框架）。}
 \end{questionbox}
 
@@ -3589,7 +3618,7 @@ r_{\text{shaped}}(s, a, s') = r(s, a, s') + \gamma \Phi(s') - \Phi(s)
 % \textbf{In practice}: hybrid retrieval (BM25 + dense + RRF) is a strong default, because the two retrievers tend to fail on different queries.
 \textbf{实践中}：混合检索（BM25 + 稠密 + RRF）是稳妥的默认选择，因为两种检索器往往在不同查询上失败。
 
-% \emph{\textbf{Review:} Chapter~16 (Retrieval-Augmented Generation).}
+% \emph{\textbf{Review:} Chapter~\ref{retrieval-augmented-generation-rag} (Retrieval-Augmented Generation).}
 \emph{\textbf{复习：}第 18 章（检索增强生成）。}
 \end{questionbox}
 
@@ -3631,7 +3660,7 @@ r_{\text{shaped}}(s, a, s') = r(s, a, s') + \gamma \Phi(s') - \Phi(s)
 % \textbf{Trade-off}: Agentic RAG is more accurate on complex queries but adds latency (multiple LLM calls for routing/grading). Use standard RAG for simple factual lookups; agentic RAG for multi-hop or ambiguous queries.
 \textbf{权衡}：智能体 RAG 在复杂查询上更准确，但增加延迟（多次 LLM 调用用于路由/评分）。简单事实查询用标准 RAG；多跳或歧义查询用智能体 RAG。
 
-% \emph{\textbf{Review:} Chapters~16 and~18 (RAG; Agent Harness).}
+% \emph{\textbf{Review:} Chapters~\ref{retrieval-augmented-generation-rag} and~\ref{sec:agent-harness} (RAG; Agent Harness).}
 \emph{\textbf{复习：}第 18 章与第 21 章（RAG；Agent Harness）。}
 \end{questionbox}
 
@@ -3674,6 +3703,7 @@ r_{\text{shaped}}(s, a, s') = r(s, a, s') + \gamma \Phi(s') - \Phi(s)
 % \textbf{Key difference}: Self-RAG embeds retrieval decisions into the LLM itself (requires training). CRAG is a pipeline approach that wraps around any LLM (no training needed). Self-RAG is more elegant; CRAG is more practical for production with existing models.
 \textbf{关键差异}：Self-RAG 把检索决策嵌入 LLM 自身（需要训练）。CRAG 是包裹在任意 LLM 周围的流水线方法（无需训练）。Self-RAG 更优雅；CRAG 在现有模型的生产环境中更实用。
 
+% \emph{\textbf{Review:} Chapter~\ref{retrieval-augmented-generation-rag} (Retrieval-Augmented Generation).}
 \emph{\textbf{复习：}第 18 章（检索增强生成）。}
 \end{questionbox}
 
@@ -3706,6 +3736,7 @@ r_{\text{shaped}}(s, a, s') = r(s, a, s') + \gamma \Phi(s') - \Phi(s)
 % \textbf{Best practice}: Retrieve many (20+), re-rank to top 3--5, order by relevance (best first). This sidesteps the problem entirely for most use cases.
 \textbf{最佳实践}：检索很多（20+），重排序到 top 3--5，按相关性排序（最佳在前）。这在大多数用例中完全绕开此问题。
 
+% \emph{\textbf{Review:} Chapter~\ref{retrieval-augmented-generation-rag} (Retrieval-Augmented Generation).}
 \emph{\textbf{复习：}第 18 章（检索增强生成）。}
 \end{questionbox}
 
@@ -3731,9 +3762,9 @@ r_{\text{shaped}}(s, a, s') = r(s, a, s') + \gamma \Phi(s') - \Phi(s)
 \end{enumerate}
 
 % \textbf{Why this matters}: Each primitive has an RL counterpart, which is why the chapter treats loop engineering as inference-time RL without weight updates. Inside each run the loop still needs explicit exit conditions (verifier passes, budget exhausted, stagnation detected) and an escalation path to a human, covered in Section~\ref{sec:termination-engineering}.
-\textbf{为什么这很重要}：每个原语都有对应的 RL 组件，这正是本章把循环工程视为不做权重更新的推理时 RL 的原因。每次运行内部，循环仍然需要明确的退出条件（验证器通过、预算耗尽、检测到停滞）以及升级给人的路径，详见第~\ref{sec:termination-engineering}~节。
+\textbf{为什么这很重要}：每个原语都有对应的 RL 类比，这正是本章把循环工程视为不做权重更新的推理时 RL 的原因。每次运行内部，循环仍然需要明确的退出条件（验证器通过、预算耗尽、检测到停滞）以及升级给人的路径，详见第~\ref{sec:termination-engineering}~节。
 
-% \emph{\textbf{Review:} Chapter~19 (Loop Engineering).}
+% \emph{\textbf{Review:} Chapter~\ref{sec:loop-engineering} (Loop Engineering).}
 \emph{\textbf{复习：}第 22 章（循环工程）。}
 \end{questionbox}
 
@@ -3758,7 +3789,7 @@ r_{\text{shaped}}(s, a, s') = r(s, a, s') + \gamma \Phi(s') - \Phi(s)
 % \textbf{Budget management}: Each agent needs an individual cap (steps, tokens, wall-clock) plus a fleet-level budget. When the fleet budget is exhausted, synthesize from completed results rather than waiting.
 \textbf{预算管理}：每个 Agent 都需要单独的配额上限（步数、token、墙钟时间），外加一个集群级预算。当集群预算耗尽时，应从已完成的结果进行综合，而不是继续等待。
 
-% \emph{\textbf{Review:} Chapter~19 (Loop Engineering).}
+% \emph{\textbf{Review:} Chapter~\ref{sec:loop-engineering} (Loop Engineering).}
 \emph{\textbf{复习：}第 22 章（循环工程）。}
 \end{questionbox}
 
@@ -3791,7 +3822,7 @@ C \geq S_{\text{system}} + M_{\text{memory/RAG}} + T_{\text{tool defs}} + H_{\te
   \item \textbf{外部记忆}：把中间结果写入文件；上下文中只保留引用。
 \end{itemize}
 
-% \emph{\textbf{Review:} Chapter~19 (Loop Engineering).}
+% \emph{\textbf{Review:} Chapter~\ref{sec:loop-engineering} (Loop Engineering).}
 \emph{\textbf{复习：}第 22 章（循环工程）。}
 \end{questionbox}
 
@@ -3829,7 +3860,7 @@ C \geq S_{\text{system}} + M_{\text{memory/RAG}} + T_{\text{tool defs}} + H_{\te
 % \textbf{Key principle}: Stagnation is not failure---it is a signal. The correct response is escalation, not continued iteration.
 \textbf{关键原则}：停滞不是失败——它是一个信号。正确的响应是升级，而不是继续迭代。
 
-% \emph{\textbf{Review:} Chapter~19 (Loop Engineering).}
+% \emph{\textbf{Review:} Chapter~\ref{sec:loop-engineering} (Loop Engineering).}
 \emph{\textbf{复习：}第 22 章（循环工程）。}
 \end{questionbox}
 
@@ -3860,7 +3891,7 @@ C \geq S_{\text{system}} + M_{\text{memory/RAG}} + T_{\text{tool defs}} + H_{\te
 % \textbf{Always-on orchestrator}: A persistent meta-agent with a heartbeat cycle that responds to events within minutes. Requires a durable state database with crash recovery---if the orchestrator fails mid-cycle, it resumes from its last checkpoint. Most complex to operate but provides the lowest latency response to new events.
 \textbf{常驻编排器}：一个持久化的元 Agent，带心跳周期，能在数分钟内响应事件。需要带崩溃恢复的持久化状态数据库——如果编排器在一个周期中途失败，它会从最后一个检查点恢复。运维最复杂，但对新事件的响应延迟最低。
 
-% \emph{\textbf{Review:} Chapter~19 (Loop Engineering).}
+% \emph{\textbf{Review:} Chapter~\ref{sec:loop-engineering} (Loop Engineering).}
 \emph{\textbf{复习：}第 22 章（循环工程）。}
 \end{questionbox}
 
@@ -3904,7 +3935,7 @@ C \geq S_{\text{system}} + M_{\text{memory/RAG}} + T_{\text{tool defs}} + H_{\te
 % \textbf{When to use graphs over loops}: When the workflow has conditional branching (different paths for different outcomes), parallel subtasks, reusable subgraphs, or human-in-the-loop interrupt points that a simple loop cannot express cleanly.
 \textbf{何时用图而非循环}：当工作流具有条件分支（不同结果走不同路径）、并行子任务、可复用子图，或简单循环无法清晰表达的人机协同中断点时。
 
-% \emph{\textbf{Review:} Chapter~20 (Graph Engineering).}
+% \emph{\textbf{Review:} Chapter~\ref{sec:graph-engineering} (Graph Engineering).}
 \emph{\textbf{复习：}第 23 章（图工程）。}
 \end{questionbox}
 
@@ -3930,7 +3961,7 @@ C \geq S_{\text{system}} + M_{\text{memory/RAG}} + T_{\text{tool defs}} + H_{\te
 % \textbf{Design principles}: (1) Include only what nodes need to share---not everything. (2) Use typed fields, not raw dicts. (3) Separate \emph{task inputs} (immutable) from \emph{working state} (mutable) from \emph{outputs} (append-only). (4) Validate at the graph's entry point.
 \textbf{设计原则}：(1) 只包含节点需要共享的内容——而不是全部。(2) 使用类型化字段，而非原始 dict。(3) 把\emph{任务输入}（不可变）、\emph{工作状态}（可变）与\emph{输出}（仅追加）分开。(4) 在图的入口点做校验。
 
-% \emph{\textbf{Review:} Chapter~20 (Graph Engineering).}
+% \emph{\textbf{Review:} Chapter~\ref{sec:graph-engineering} (Graph Engineering).}
 \emph{\textbf{复习：}第 23 章（图工程）。}
 \end{questionbox}
 
@@ -3956,7 +3987,7 @@ C \geq S_{\text{system}} + M_{\text{memory/RAG}} + T_{\text{tool defs}} + H_{\te
 % \textbf{Key property}: Conditional edges make control flow \emph{explicit and inspectable}. In a loop, the branching logic is buried in imperative code. In a graph, it is a named function attached to a named edge---readable, testable, and visualizable.
 \textbf{关键性质}：条件边使控制流\emph{显式且可检查}。在循环中，分支逻辑埋没在命令式代码里。在图中，它是附着在具名边上、有名字的函数——可读、可测试、可可视化。
 
-% \emph{\textbf{Review:} Chapter~20 (Graph Engineering).}
+% \emph{\textbf{Review:} Chapter~\ref{sec:graph-engineering} (Graph Engineering).}
 \emph{\textbf{复习：}第 23 章（图工程）。}
 \end{questionbox}
 
@@ -3986,7 +4017,7 @@ C \geq S_{\text{system}} + M_{\text{memory/RAG}} + T_{\text{tool defs}} + H_{\te
 % \textbf{Failure handling}: If one branch fails, the fan-in node should handle partial results gracefully---synthesize from $k$-of-$N$ completions rather than failing entirely.
 \textbf{失败处理}：如果某个分支失败，扇入节点应优雅地处理部分结果——从 $N$ 个中完成的 $k$ 个进行综合，而不是整体失败。
 
-% \emph{\textbf{Review:} Chapter~20 (Graph Engineering).}
+% \emph{\textbf{Review:} Chapter~\ref{sec:graph-engineering} (Graph Engineering).}
 \emph{\textbf{复习：}第 23 章（图工程）。}
 \end{questionbox}
 
@@ -4015,7 +4046,7 @@ C \geq S_{\text{system}} + M_{\text{memory/RAG}} + T_{\text{tool defs}} + H_{\te
 % \textbf{Design implication}: Checkpointing requires that all state is serializable. Avoid storing non-serializable objects (open file handles, live connections) in the graph state; store references (file paths, connection strings) instead.
 \textbf{设计含义}：检查点要求所有状态都是可序列化的。避免在图状态中存储不可序列化对象（打开的文件句柄、活跃连接）；改为存储引用（文件路径、连接字符串）。
 
-% \emph{\textbf{Review:} Chapter~20 (Graph Engineering).}
+% \emph{\textbf{Review:} Chapter~\ref{sec:graph-engineering} (Graph Engineering).}
 \emph{\textbf{复习：}第 23 章（图工程）。}
 \end{questionbox}
 
@@ -4078,7 +4109,7 @@ P(a_k \mid s) = \mathrm{softmax}_k(\mathbf{s}^\top \mathbf{a}_k)
 \textbf{答}：Li 与 Wagle~\cite{llmasjev2026} 表明，正确使用时，标准 LLM 已经表现得像 Jev 式决策模型。\textbf{LLM-as-Jev 模式}分三步：
 \begin{enumerate}
   \item \textbf{给选项编号}：在一个 Prompt 中把 $K$ 个候选答案列为 [1], \ldots, [$K$]，使模型同时看到所有备选并加以比较。
-  \item \textbf{为每个选项打分}：以固定前缀（如 “Best answer: ['’）为条件，按求和的对数概率为每个候选续写 “$k$]” 打分。因为每个标签都以右括号结尾，打分是前缀无关的，适用于任意数量的选项。代价是一次预填充加若干短前向步骤，无需自由形式生成。
+  \item \textbf{为每个选项打分}：以固定前缀（如 “Best answer: [”）为条件，按求和的对数概率为每个候选续写 “$k$]” 打分。因为每个标签都以右括号结尾，打分是前缀无关的，适用于任意数量的选项。代价是一次预填充加若干短前向步骤，无需自由形式生成。
   \item \textbf{归一化}：对 $K$ 个分数做 softmax 即得到类型化概率分布，无需任何架构改动。分布直接使用，不做事后温度缩放。
 \end{enumerate}
 
@@ -4200,7 +4231,7 @@ P(a_k \mid s) = \mathrm{softmax}_k(\mathbf{s}^\top \mathbf{a}_k)
 
 \textbf{语义何时有害}：Sourati 等人~\cite{sourati2026samecontext} 发现，同一语义层帮助了倾向过早停止的 Agent，但习惯深入调查数据的 Agent 开始信任该层并停止检查；在受影响的运行中，其准确率从 68\% 跌到 31\%。因此上下文变更既需要准确率测试，也需要行为测试：Agent 回答前运行多少次查询、是否仍检查数据，以及准确率是否在不同 Agent 配置下出现不同变化。
 
-\textbf{经验法则}：从语义文档开始，把关键指标（收入、安全阈值）迁移到工具之后。
+\textbf{经验法则}：从语义文档开始，把关键指标（收入、安全阈值）交给工具层强制执行。
 
 \emph{\textbf{复习：}第~\ref{ch:context-semantics} 章（上下文工程与企业语义），第~\ref{sec:ce-semantic-layers}~节。}
 \end{questionbox}
@@ -4211,7 +4242,7 @@ P(a_k \mid s) = \mathrm{softmax}_k(\mathbf{s}^\top \mathbf{a}_k)
   \item \textbf{缺失映射}主要损失召回：本应链接到某概念的术语未被消解，Agent 因而拒绝或提问。这是可见且可恢复的。
   \item \textbf{错误映射}损失精确率：术语被链接到相关但错误的概念（如更宽泛的概念），通过该映射计算的每个数字都悄无声息地错误。这才是危险的一类。
 \end{itemize}
-\textbf{生产模式}：LLM 为每个映射提出证据，由人批准每个会改变指标或安全规则计算方式的映射。输出也可检查：基于本体的查询检查（Ontology-based Query Check, OBQC）~\cite{allemang2024ontologies} 用定义域与值域规则测试生成的 SPARQL 查询，并把违规反馈用于修复，在三次尝试失败后回答“我不知道”。形式良好的拒绝胜过自信的错数。
+\textbf{生产模式}：LLM 为每个映射提出建议并附上证据，由人批准每个会改变指标或安全规则计算方式的映射。输出也可检查：基于本体的查询检查（Ontology-based Query Check, OBQC）~\cite{allemang2024ontologies} 用定义域与值域规则测试生成的 SPARQL 查询，并把违规反馈用于修复，在三次尝试失败后回答“我不知道”。形式良好的拒绝胜过自信的错数。
 
 \emph{\textbf{复习：}第~\ref{ch:context-semantics} 章（上下文工程与企业语义），第~\ref{subsec:ce-matching}~节。}
 \end{questionbox}
@@ -4259,7 +4290,7 @@ LangGraph 检查点是更弱的保证：从较旧检查点“时间旅行”会�
 \textbf{发现}：
 \begin{itemize}
   \item 在 AgentChaos~\cite{tan2026agentchaos} 中，故障使某些多智能体系统的 pass@1 下降最多约 50 个点，约 22\% 至 66\% 的失败运行在没有任何可见错误的情况下失败，而且稳健性排名在不同骨干模型间保持一致，指向系统设计。
-  \item 在 MAS-FIRE~\cite{jia2026masfire} 中，带反馈的闭环设计吸收了线性流水线崩溃的故障中的 40\% 以上。
+  \item 在 MAS-FIRE~\cite{jia2026masfire} 中，带反馈的闭环设计吸收了超过 40\% 的、足以令线性流水线崩溃的故障。
   \item 在 ReliabilityBench~\cite{gupta2026reliabilitybench} 中，速率限制是危害最大的基础设施故障，而 Agent 往往直接放弃而不是重试。
 \end{itemize}
 
@@ -4296,7 +4327,7 @@ LangGraph 检查点是更弱的保证：从较旧检查点“时间旅行”会�
 
 \textbf{遥测}：发出 OpenTelemetry GenAI 属性~\cite{otel2026genai}（仍在开发中，需固定版本），在每个 span 上写入工作流标识符与捆绑包版本，并把结果记录为一等事件。
 
-\textbf{故障安全，而非静默失败}：最危险的故障不会抛出错误。返回空数据的工具、基于截断上下文作答的模型、突然不再命中的缓存，在延迟仪表盘上都显得健康。每个影响人的 Agent 都需要具有已知行为的显式降级模式（对 GAS：确定性阈值警报，以及给照护者的“监测已降级”消息），并对预期事件的\emph{缺失}告警，例如 15 分钟没有 CGM 读数。事故发生时：用按工具与按捆绑包的紧急停止开关遏制；从事務历史列出副作用；在沙箱中重放受影响的运行；把每次事故转化为回归轨迹与故障注入用例。
+\textbf{故障安全，而非静默失败}：最危险的故障不会抛出错误。返回空数据的工具、基于截断上下文作答的模型、突然不再命中的缓存，在延迟仪表盘上都显得健康。每个影响人的 Agent 都需要具有已知行为的显式降级模式（对 GAS：确定性阈值警报，以及给照护者的“监测已降级”消息），并对预期事件的\emph{缺失}告警，例如 15 分钟没有 CGM 读数。事故发生时：用按工具与按捆绑包的紧急停止开关遏制；从事务历史列出副作用；在沙箱中重放受影响的运行；把每次事故转化为回归轨迹与故障注入用例。
 
 \emph{\textbf{复习：}第~\ref{ch:agent-runtimes-ops} 章（持久化 Agent 运行时与 AgentOps），第~\ref{sec:ao-slos} 与~\ref{sec:ao-incidents}~节。}
 \end{questionbox}
@@ -4360,7 +4391,7 @@ Repetition penalty & 对每个已出现的 $v$：若 $\text{logit}_v$ 为正，�
 
 \noindent\begin{tabularx}{\linewidth}{@{}l Z{1.07} Z{0.93}@{}}
 \toprule
-\textbf{公式} & \textbf{取值 (70B, BF16)} & \textbf{说明} \\
+\textbf{项目} & \textbf{公式} & \textbf{取值 (70B, BF16)} \\
 \midrule
 模型显存 & $2P$ 字节 & $140$ GB（仅权重） \\
 Adam 优化器 & $2 \times 2P$ 字节（m + v，BF16） & $280$ GB \\
@@ -4848,7 +4879,7 @@ SLO & 结果 SLO（成功率、pass$^k$、升级次数、CPST）加延迟；错�
 \label{subsec:reasoning-vs-scale}
 
 % One of the most practically important open questions in LLM development is whether reasoning capability scales predictably with model size---or whether architectural choices matter as much as, or more than, parameter count.
-LLM 开发中最具实际重要性的开放问题之一，是\emph{推理能力是否会随模型规模可预测地扩展}——还是架构选择与参数数量同等重要，甚至更重要。
+LLM 开发中最具实际重要性的开放问题之一，是\textbf{推理能力是否会随模型规模可预测地扩展}——还是架构选择与参数数量同等重要，甚至更重要。
 
 % The evidence from 2025--2026 is mixed. On one hand, scaling laws~\cite{kaplan2020scaling,hoffmann2022chinchilla} predict that larger models trained on more tokens will be more capable across the board, and this holds for many standard benchmarks. On the other hand, the emergence of dedicated reasoning architectures---models trained with extended chain-of-thought via GRPO~\cite{shao2024deepseekmath} or process reward models~\cite{lightman2023lets}---has shown that a smaller model with the right training recipe can match or exceed a much larger model on reasoning-intensive tasks. DeepSeek-R1~\cite{deepseek2025r1} demonstrated this concretely: a 7B model distilled from DeepSeek-R1's reasoning traces outperformed GPT-4o and the much larger QwQ-32B-Preview on mathematical benchmarks.
 2025--2026 年的证据是混合的。一方面，scaling laws~\cite{kaplan2020scaling, hoffmann2022chinchilla} 预测：用更多 token 训练的更大模型会全面更强，这在许多标准基准上成立。另一方面，专用推理架构的出现——通过 GRPO~\cite{shao2024deepseekmath} 或过程奖励模型~\cite{lightman2023lets} 以扩展思维链训练的模型——表明一个更小的模型只要训练配方正确，就能在推理密集型任务上匹敌甚至超过大得多的模型。DeepSeek-R1~\cite{deepseek2025r1} 具体地证明了这一点：一个从 DeepSeek-R1 推理轨迹中蒸馏出的 7B 模型，在数学基准上超过了 GPT-4o 以及规模大得多的 QwQ-32B-Preview。
@@ -4956,19 +4987,18 @@ A2A 协议~\cite{google-a2a-2025} 与多智能体框架预示着这样一种未�
 \subsection{效率与可获得性}
 \label{efficiency-and-accessibility}
 
-% Training a 70B model with RLHF costs $10K--$100K. Running autonomous agents costs $1--$50 per complex task. For agentic AI to achieve broad impact:
 % By the estimate in Section~\ref{rlhf-training-cost-estimation}, one RLHF run on a 70B model costs roughly \$8K--\$10K in spot GPU time, and ablations and reruns multiply that. A frontier agent can spend several dollars of model calls on one complex task~\cite{zeng2026freehand}. For agentic AI to achieve broad impact:
 根据第~\ref{rlhf-training-cost-estimation}~节的估算，对 70B 模型做一次 RLHF 训练，仅按竞价 GPU 时长计就约需 \$8K--\$10K，而消融与重跑还会成倍增加。一个前沿 Agent 可能在单个复杂任务上花费数美元的模型调用~\cite{zeng2026freehand}。要让智能体 AI 产生广泛影响，需要：
 
 \begin{itemize}
-  % \item Distillation of agentic capabilities from large to small models~\cite{hinton2015distilling, kim2024distillation}.
-  \item 将智能体能力从大模型蒸馏到小模型~\cite{hinton2015distilling, kim2024distillation}。
+  % \item Distillation of agentic capabilities from large to small models~\cite{hinton2015distilling,kim2024distillation}.
+  \item 将智能体能力从大模型蒸馏到小模型~\cite{hinton2015distilling,kim2024distillation}。
   % \item \textbf{Harness distillation}: baking specialized scaffolding into model weights so runtime overhead can be eliminated at deployment~\cite{ye2026harnesszero} (Section~\ref{sec:harness-distillation}).
   \item \textbf{Harness 蒸馏}：把专门化脚手架“烘焙”进模型权重，使部署时可以移除运行时开销~\cite{ye2026harnesszero}（第~\ref{sec:harness-distillation} 节）。
   % \item \textbf{Self-retrospection}: improvement without RL by fine-tuning the agent on its own retrospective explanations of past trajectories~\cite{retrospection2026} (Section~\ref{sec:self-retrospection}); on SWE-bench Verified and SWE-bench Pro~\cite{jimenez2024swebench,deng2025swebenchpro} it matches GRPO with half as many updates.
-  \item \textbf{自反思（Self-Retrospection）}：在 Agent 对自己过往轨迹的回顾性解释上微调，无需 RL 即获得改进~\cite{retrospection2026}；在 SWE-bench Verified 与 SWE-bench Pro~\cite{jimenez2024swebench,deng2025swebenchpro} 上以一半更新次数达到 GRPO 的水平。
+  \item \textbf{自反思（Self-Retrospection）}：在 Agent 对自己过往轨迹的回顾性解释上微调，无需 RL 即获得改进~\cite{retrospection2026}（第~\ref{sec:self-retrospection}~节）；在 SWE-bench Verified 与 SWE-bench Pro~\cite{jimenez2024swebench,deng2025swebenchpro} 上以一半更新次数达到 GRPO 的水平。
   % \item \textbf{Harness continual learning}: adapting harness components continuously as task distributions shift, without model retraining~\cite{harnesscl2026} (Section~\ref{sec:harness-continual-learning}).
-  \item \textbf{Harness 持续学习}：随着任务分布变化持续调整 harness 组件，无需重新训练模型~\cite{harnesscl2026}。
+  \item \textbf{Harness 持续学习}：随着任务分布变化持续调整 harness 组件，无需重新训练模型~\cite{harnesscl2026}（第~\ref{sec:harness-continual-learning}~节）。
   % \item More efficient RL algorithms (fewer samples, lower variance)~\cite{schulman2017proximal}.
   \item 更高效的 RL 算法（更少样本、更低方差）~\cite{schulman2017proximal}。
   % \item On-device agents that operate without cloud round-trips.
@@ -5151,17 +5181,14 @@ EU AI Act~\cite{euaiact2024} 于 2024 年 8 月生效，采用分阶段的合规
   \item \textbf{LangGraph}：\href{https://github.com/langchain-ai/langgraph}{https://github.com/langchain-ai/langgraph} --- Agent 工作流图。
   % \item \textbf{OpenAI Agents SDK}: \href{https://github.com/openai/openai-agents-python}{https://github.com/openai/openai-agents-python} --- Official agent framework.
   \item \textbf{OpenAI Agents SDK}：\href{https://github.com/openai/openai-agents-python}{https://github.com/openai/openai-agents-python} --- 官方 Agent 框架。
-  % \item \textbf{DeepSpeed-Chat}: \href{https://github.com/microsoft/DeepSpeedExamples}{https://github.com/microsoft/DeepSpeedExamples} --- End-to-end RLHF pipeline.
   % \item \textbf{DeepSpeed-Chat}: \href{https://github.com/deepspeedai/DeepSpeedExamples}{https://github.com/deepspeedai/DeepSpeedExamples} --- End-to-end RLHF pipeline.
   \item \textbf{DeepSpeed-Chat}：\href{https://github.com/deepspeedai/DeepSpeedExamples}{https://github.com/deepspeedai/DeepSpeedExamples} --- 端到端 RLHF 流水线。
   % \item \textbf{DSPy}: \href{https://github.com/stanfordnlp/dspy}{https://github.com/stanfordnlp/dspy} --- Declarative prompt optimization.
   \item \textbf{DSPy}：\href{https://github.com/stanfordnlp/dspy}{https://github.com/stanfordnlp/dspy} --- 声明式 prompt 优化。
-  % \item \textbf{AutoGen}: \href{https://github.com/microsoft/autogen}{https://github.com/microsoft/autogen} --- Multi-agent conversation framework.
   % \item \textbf{AutoGen}: \href{https://github.com/microsoft/autogen}{https://github.com/microsoft/autogen} --- Multi-agent conversation framework; now archived and no longer maintained, with Microsoft pointing new projects to Microsoft Agent Framework.
   \item \textbf{AutoGen}：\href{https://github.com/microsoft/autogen}{https://github.com/microsoft/autogen} --- 多智能体对话框架；现已归档、不再维护，Microsoft 将新项目指向 Microsoft Agent Framework。
   % \item \textbf{Pydantic AI}: \href{https://ai.pydantic.dev}{https://ai.pydantic.dev} --- Type-safe agent framework with structured outputs and dependency injection.
   \item \textbf{Pydantic AI}：\href{https://ai.pydantic.dev}{https://ai.pydantic.dev} --- 具备结构化输出与依赖注入的类型安全 Agent 框架。
-  % \item \textbf{AG2 (AutoGen 3.0)}: \href{https://github.com/ag2ai/ag2}{https://github.com/ag2ai/ag2} --- Actor-based multi-agent runtime; the community-driven AutoGen rewrite.
   % \item \textbf{AG2 (formerly AutoGen)}: \href{https://github.com/ag2ai/ag2}{https://github.com/ag2ai/ag2} --- Community-maintained continuation of the original AutoGen multi-agent framework; since v1.0 this repository ships a new framework, and the classic AutoGen-style API lives on as AG2 Classic (ag2ai/ag2-classic).
   \item \textbf{AG2（原名 AutoGen）}：\href{https://github.com/ag2ai/ag2}{https://github.com/ag2ai/ag2} --- 原 AutoGen 多智能体框架的社区维护延续；自 v1.0 起该仓库交付新框架，经典 AutoGen 风格 API 以 AG2 Classic（ag2ai/ag2-classic）继续存在。
 \end{itemize}

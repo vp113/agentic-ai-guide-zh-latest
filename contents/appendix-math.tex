@@ -82,7 +82,7 @@ $\ell_2$ 范数出现在权重衰减正则化（$\lambda\|\theta\|_2^2$）、梯
 \]
 其中 $\mathbf{U} \in \mathbb{R}^{m \times m}$ 与 $\mathbf{V} \in \mathbb{R}^{n \times n}$ 是正交矩阵，$\boldsymbol{\Sigma} \in \mathbb{R}^{m \times n}$ 是对角矩阵，其非负对角元素 $\sigma_1 \geq \sigma_2 \geq \cdots \geq 0$ 称为\textbf{奇异值}。$\mathbf{U}$ 的各列是\textbf{左奇异向量}；$\mathbf{V}$ 的各列是\textbf{右奇异向量}。
 
-这是 LoRA 的数学基础：保留最大的 $r$ 个奇异值可得到矩阵的最佳秩-$r$ 近似；LoRA 假设适配所需的权重更新具有较低的内在秩，因此这些更新可以高效地参数化为 $\Delta\mathbf{W} = \mathbf{B}\mathbf{A}$，且 $\mathrm{rank}(\Delta\mathbf{W}) = r$。% v1.5 改写；LoRA 位置勘误：见第 1 章。
+这是 LoRA 的数学基础：保留最大的 $r$ 个奇异值可得到矩阵的最佳秩-$r$ 近似；LoRA 假设适配所需的权重更新具有较低的内在秩，因此这些更新可以高效地参数化为 $\Delta\mathbf{W} = \mathbf{B}\mathbf{A}$，且 $\mathrm{rank}(\Delta\mathbf{W}) \leq r$。% v1.5 改写；LoRA 位置勘误：见第 1 章。
 
 \paragraph{张量。}
 \textbf{张量}是向量（1D）与矩阵（2D）的多维推广。三维张量 $\mathcal{X} \in \mathbb{R}^{a \times b \times c}$ 有三个轴。在深度学习中，激活值通常是形状为 $(\text{batch}, \text{sequence}, \text{hidden})$ 的三维张量。注意力得分是四维的：$(\text{batch}, \text{heads}, \text{seq}, \text{seq})$。PyTorch 的 \texttt{torch.Tensor} 与 NumPy 的 \texttt{ndarray} 实现了带有自动广播的张量运算。
@@ -137,7 +137,7 @@ Transformer 中的自注意力机制本质上是一系列线性代数运算：
 它被用于每一次 softmax 计算内部，以防止溢出。
 
 \paragraph{Hessian 矩阵与二阶方法。}
-\textbf{Hessian 矩阵} $\mathbf{H} \in \mathbb{R}^{n \times n}$ 的元素为 $H_{ij} = \frac{\partial^2 \mathcal{L}}{\partial \theta_i \partial \theta_j}$。它描述损失曲面的曲率：大特征值表示尖锐曲率（对学习率敏感）；小特征值表示平坦区域。完整的二阶优化需要计算 $\mathbf{H}^{-1}$，这对十亿参数级模型不可行。实际中采用的近似包括对角 Hessian 估计（Adafactor）与 Kronecker 因子化曲率（K-FAC）。
+\textbf{Hessian 矩阵} $\mathbf{H} \in \mathbb{R}^{n \times n}$ 的元素为 $H_{ij} = \frac{\partial^2 \mathcal{L}}{\partial \theta_i \partial \theta_j}$。它描述损失曲面的曲率：大特征值表示尖锐曲率（对学习率敏感）；小特征值表示平坦区域。完整的二阶优化需要计算 $\mathbf{H}^{-1}$，这对十亿参数级模型不可行。实际中采用的近似包括对角 Hessian 估计（如 Sophia~\cite{liu2024sophia}）与 Kronecker 因子化曲率（K-FAC~\cite{martens2015kfac}）。
 
 %% ---------------------------------------------------------------
 \section{概率与统计学}
@@ -160,7 +160,7 @@ Transformer 中的自注意力机制本质上是一系列线性代数运算：
 策略梯度方法最大化 $\mathbb{E}_{\tau \sim \pi_\theta}[R(\tau)]$。通过基线与优势估计进行方差缩减是核心关切，因为高方差的梯度估计会减慢收敛。
 
 \paragraph{条件概率与贝叶斯定理。}
-$p(A \mid B) = p(A \cap B)/p(B)$。\textbf{贝叶斯定理}：$p(\theta \mid \mathcal{D}) = p(\mathcal{D} \mid \theta)\,p(\theta) / p(\mathcal{D})$，它将后验、似然与先验联系起来。用于认知升级中的贝叶斯置信度跟踪（第~22 章），以及 DPO 背后的 KL 正则化最优解（第~6 章）。
+$p(A \mid B) = p(A \cap B)/p(B)$。\textbf{贝叶斯定理}：$p(\theta \mid \mathcal{D}) = p(\mathcal{D} \mid \theta)\,p(\theta) / p(\mathcal{D})$，它将后验、似然与先验联系起来。用于认知升级中的贝叶斯置信度跟踪（第~22 章“循环工程”），以及 DPO 背后的 KL 正则化最优解（第~6 章）：$\pi^*(y \mid x) \propto \pi_{\mathrm{ref}}(y \mid x)\exp(r(x,y)/\beta)$，它具有与“先验乘似然”相同的形式。
 
 \paragraph{对数似然与最大似然估计。}
 给定数据 $\{x_1,\ldots,x_N\}$ 时，参数 $\theta$ 的\textbf{对数似然}为：
@@ -182,7 +182,7 @@ $H(p, q) = -\sum_x p(x)\log q(x) = H(p) + D_{\mathrm{KL}}(p\|q)$。对于独热�
 $\mathrm{softmax}(\mathbf{z})_i = e^{z_i}/\sum_j e^{z_j}$；温度缩放使用 $\mathbf{z}/T$。\emph{关于所有采样策略（top-$k$、top-$p$、min-$p$、对比解码）的完整论述见第~1 章“文本生成”。}
 
 \paragraph{重要性采样与蒙特卡洛估计。}
-$\mathbb{E}_{x\sim p}[f(x)] = \mathbb{E}_{x\sim q}[(p(x)/q(x))f(x)]$；比值 $p/q$ 即重要性权重。在 PPO 中，$r_t(\theta) = \pi_\theta/\pi_{\theta_{\mathrm{old}}}$ 被裁剪到 $[1-\epsilon,1+\epsilon]$。蒙特卡洛估计在 $N$ 个样本上对 $f$ 取平均；方差按 $O(1/N)$ 下降，这促使人们对每个 prompt 执行多次 rollout（GRPO）。\emph{PPO 的完整推导见第~5 章；GRPO 见第~6 章。}
+$\mathbb{E}_{x\sim p}[f(x)] = \mathbb{E}_{x\sim q}[(p(x)/q(x))f(x)]$；比值 $p/q$ 即重要性权重。在 PPO 中，$r_t(\theta) = \pi_\theta/\pi_{\theta_{\mathrm{old}}}$ 被裁剪到 $[1-\epsilon,1+\epsilon]$。蒙特卡洛估计在 $N$ 个样本上对 $f$ 取平均；方差按 $O(1/N)$ 下降，这促使人们对每个 prompt 执行多次 rollout（GRPO）。\emph{PPO 的完整推导见第~5 章；GRPO 见第~7 章。}
 
 %% ---------------------------------------------------------------
 \section{信息论}
@@ -208,7 +208,6 @@ H(p, q) = H(p) + D_{\mathrm{KL}}(p \| q)
 $\mathrm{PPL} = \exp\!\left(-\frac{1}{N}\sum_t \log p(x_t \mid x_{<t})\right)$：即每个 Token 的平均负对数似然取指数。越低越好。\emph{包括跨分词器比较以及用作合理性检查的完整讨论，见第~16 章“困惑度”。}
 
 %% ---------------------------------------------------------------
-\newpage
 \section{关键符号汇总}
 \label{app:notation}
 
