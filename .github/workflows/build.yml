@@ -1,6 +1,6 @@
 name: Build Book
 
-# Build agentic-ai-guide-zh.pdf on every PR, push to main/development, or
+# Build agentic-ai-guide-zh.pdf on every PR, push to main/update-latest-zh, or
 # manual dispatch; publish it to GitHub Releases when a v* tag is pushed.
 #
 # The repository Makefile intentionally runs the explicit

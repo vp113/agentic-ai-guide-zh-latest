@@ -4,7 +4,7 @@
 
 [![License: CC BY-SA 4.0](https://img.shields.io/badge/License-CC%20BY--SA%204.0-blue.svg)](https://creativecommons.org/licenses/by-sa/4.0/)
 [![LaTeX](https://img.shields.io/badge/LaTeX-XeLaTeX-green.svg)](https://www.latex-project.org/)
-[![Pages](https://img.shields.io/badge/Pages-745-orange.svg)](#)
+[![Pages](https://img.shields.io/badge/Pages-779-orange.svg)](#)
 [![Version](https://img.shields.io/badge/English%20source-v1.5-blueviolet.svg)](#)
 [![Language](https://img.shields.io/badge/Language-中文-red.svg)](#)
 
@@ -22,13 +22,13 @@
 
 ### 质量与 AI 辅助
 
-本项目在翻译、勘误与开发过程中使用 AI 辅助。质量通过独立复验、自动检查（构建日志、引用与字体检查）以及重点页面人工审阅控制；**未对全书 745 页逐字人工校对**，仍可能存在错误，欢迎通过 Issues 反馈。
+本项目在翻译、勘误与开发过程中使用 AI 辅助。质量通过逐章对照英文 v1.5 源文、自动检查（构建日志、引用、字体与 PDF 抽取）以及重点页面复核控制；**未对全书 779 页逐字人工独立校对**，仍可能存在错误，欢迎通过 Issues 反馈。
 
 > **本次修订对应英文原书 Version 1.5**，即 arXiv [`2606.24937v4`](https://arxiv.org/abs/2606.24937)（2026-12-07）。中文文本在原 v1.4 中文修订版基础上增量同步至 v1.5，并继续沿用原有术语、勘误与结构标签约定；原作者、原译者成果与署名完整保留。
 
-> **v1.5 同步进度说明（2026-12-16）**：本书已完成 v1.5 的结构同步：新增第 9、14、20、31 章均已整章译入，测验已扩充到 138 题，书目与术语表已更新，最新 PDF 可正常构建。但这是一版**增量同步稿**：原有章节中仍有部分 v1.5 改写段落、个别新增小节及前言/GAS 示例的细节未逐段追平，尚不能视为与英文 v1.5 逐句对齐的定稿。已核实的完成范围、构建审计与后续缺口见 [`qa/v1.5-sync-report.md`](qa/v1.5-sync-report.md)。
+> **v1.5 同步状态（2026-12-28）**：计划内的逐章增量对齐已经完成。本次修订以 v1.4 中文修订稿为基础，对照英文 **Version 1.5** 的增删改补正正文、公式、表格、代码、引用与书目，保留既有中文勘误、术语与署名；新增第 9、14、20、31 章均已整章译入，测验扩充到 **138 题**，最终 PDF 为 **779 页**。同步经过逐章差异核对、静态检查、完整构建与重点页面 PDF 复核，但没有独立人工逐字通校；第一轮新增的 Q118–Q137 测验以及结论中新增的开放挑战／延伸阅读条目保留纯中文正文形式，未逐行附英文 `%` 来源注释。已核实的范围、限制、构建哈希和验收记录见 [`qa/v1.5-sync-report.md`](qa/v1.5-sync-report.md) 与 [`qa/independent-review.md`](qa/independent-review.md)。
 
-全书 35 章、6 个板块、745 页，并附数学基础附录，系统覆盖了从 Transformer 内部机制、GPU 训练系统、强化学习、对齐方法、推理模型，到智能体编排、图工程、多智能体协作、生产级 AgentOps 与 Agentic UI 的完整技术栈。v1.5 把校准决策训练重组为独立的第 9 章「System One 模型：决策智能」，新增第 14 章「合成数据引擎与自动化课程」、第 20 章「上下文工程与企业语义」和第 31 章「持久化 Agent 运行时与生产级 AgentOps」，并在架构、偏好优化、智能体训练、推理、记忆、Harness、循环工程、环境、MCP、多智能体、框架与评估等章节补充了多项新进展；测验题由 118 道扩充到 **138 道**。中文修订版面向希望快速建立"从底层硬件 → 训练算法 → 智能体系统"完整图景的中文读者。
+全书 35 章、6 个板块、779 页，并附数学基础附录，系统覆盖了从 Transformer 内部机制、GPU 训练系统、强化学习、对齐方法、推理模型，到智能体编排、图工程、多智能体协作、生产级 AgentOps 与 Agentic UI 的完整技术栈。v1.5 把校准决策训练重组为独立的第 9 章「System One 模型：决策智能」，新增第 14 章「合成数据引擎与自动化课程」、第 20 章「上下文工程与企业语义」和第 31 章「持久化 Agent 运行时与生产级 AgentOps」，并在架构、偏好优化、智能体训练、推理、记忆、Harness、循环工程、环境、MCP、多智能体、框架与评估等章节补充了多项新进展；测验题由 118 道扩充到 **138 道**。中文修订版面向希望快速建立"从底层硬件 → 训练算法 → 智能体系统"完整图景的中文读者。
 
 ---
 
@@ -128,7 +128,7 @@ make distclean            # 有 make 的环境
 
 仓库包含 GitHub Actions 工作流（`.github/workflows/build.yml`）：
 
-- 每次 Pull Request、推送到 `main` 或手动触发时，自动编译 PDF 并上传为 workflow artifact（`agentic-ai-guide-zh-pdf`）。
+- 每次 Pull Request、推送到 `main`／`update-latest-zh`、推送 `v*` 标签或手动触发时，自动编译 PDF 并上传为 workflow artifact（`agentic-ai-guide-zh-pdf`）。
 - 推送 `v*` 标签（例如 `v1.4-zh.1`）时，自动创建 GitHub Release 并附上 `agentic-ai-guide-zh.pdf`，读者可直接下载。
 - 构建使用 TeX Live 容器 + Noto CJK 字体，与本地 `make dist` 使用同一套源码和构建顺序。
 

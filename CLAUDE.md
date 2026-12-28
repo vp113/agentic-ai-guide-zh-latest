@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this repository is
 
-A Simplified-Chinese LaTeX edition of Haggai Roitman's *The Hitchhiker's Guide to Agentic AI: From Foundations to Systems*. The current Chinese text is an **incremental sync in progress toward English Version 1.5 / arXiv `2606.24937v4` (2026-12-07)**. The four new/restructured chapters, quiz expansion and bibliography are integrated and the PDF builds, but several v1.4-era paragraphs and some v1.5 additions in existing chapters are not yet fully aligned; see `qa/v1.5-sync-report.md` for the verified scope and known gaps before claiming full v1.5 parity.
+A Simplified-Chinese LaTeX edition of Haggai Roitman's *The Hitchhiker's Guide to Agentic AI: From Foundations to Systems*. The Chinese text completed an **AI-assisted incremental sync to English Version 1.5 / arXiv `2606.24937v4` (2026-12-07)** on 2026-12-28, starting from the prior v1.4 Chinese revision. All four new/restructured chapters (9, 14, 20 and 31), the expanded 138-question quiz, quick reference and bibliography are integrated. All planned Stage 1–3 per-chapter content audits are complete; the final local Windows build is 779 pages. Verification used per-chapter diffs, static counts, full builds and targeted PDF extraction, not an independent human line-by-line proofread. Known presentation caveat: first-round v1.5-only additions — quiz Q118–Q137 and the new open-problems/further-reading material in the conclusion — are Chinese-only active prose without per-line English `%` comments. Treat `qa/v1.5-sync-report.md` as the authoritative scope and evidence record; do not claim more than the verification it describes.
 
 The repository is the translation and build project, not the English source. The canonical English LaTeX lives on arXiv; there is no vendored copy under version control. `book.bib` is the shared bibliography and includes entries added for v1.4 and v1.5.
 
@@ -44,7 +44,7 @@ pdfinfo agentic-ai-guide-zh.pdf
 pdffonts agentic-ai-guide-zh.pdf
 ```
 
-Expected: zero undefined citations/references and zero missing characters. Two `TU/lmtt/bx/n` → `TU/lmtt/b/n` font-shape fallbacks for bold `\texttt` are known baseline noise, not regressions. Two tiny overfull boxes (0.111 pt in the glossary KTO row; 0.879 pt in a narrow table cell in `part5.tex`) are also baseline; treat new/larger overfull boxes as regressions. `pdftotext` in this Windows/Poppler setup does not extract CJK even though `pdffonts` reports embedded Unicode fonts; use a PDF library such as `pypdf` when checking Chinese copyability.
+Expected baseline for the accepted v1.5 local build (Windows/MiKTeX, 2026-12-28, 779 pages): zero undefined citations/references, multiply-defined labels and missing characters; exactly two `TU/lmtt/bx/n` → `TU/lmtt/b/n` font-shape fallbacks for bold `\texttt` (log lines 1555–1556 and 1815–1816); exactly two tiny overfull boxes: 0.111 pt in the glossary KTO row (log reports input lines 1214–1215 of `book.tex`) and 0.87877 pt in a narrow table cell at the end of a `tabularx` in `contents/part5.tex` (input line 7597). `book.blg` has only the two known empty-field warnings `nvidia_oo_agents_2026` (institution) and `watkins1989learning` (journal); BibTeX uses 707 of the 725 entries in `book.bib`. Treat any new or larger overfull box, missing glyph, unresolved reference, or BibTeX error as a regression. `pdftotext` in this Windows/Poppler setup does not extract CJK even though `pdffonts` reports embedded Unicode fonts; use a PDF library such as `pypdf` when checking Chinese copyability.
 
 `make arxiv-check` is intentionally obsolete: it invokes `pdflatex`, but `book.tex` depends on `xeCJK`/XeLaTeX. Do not use it.
 
@@ -59,9 +59,10 @@ CI (`.github/workflows/build.yml`) runs `make dist` in the pinned `texlive/texli
 - `book.bib` — shared bibliography.
 - `build.py`, `Makefile`, `.github/workflows/build.yml` — local and CI build paths.
 - `README.md` — reader-facing structure, build instructions, attribution.
-- `qa/independent-review.md` — tracked QA/acceptance reports; the latest round records PDF, layout, and build verification.
-- `qa/source-errata.md` — inherited English errata (v1.4 baseline, checked against v1.5 during the sync) and the corrections applied in the Chinese edition.
-- `qa/terminology.md` — terminology conventions, exceptions, and replacement-safety notes.
+- `qa/independent-review.md` — tracked QA and acceptance reports. Its top section records the v1.5 Stage 4 final acceptance (2026-12-28); the retained lower section is the historical eighth-round independent review of v1.4 and its 679-page counts must not be read as current.
+- `qa/source-errata.md` — inherited English errata (v1.4 baseline, checked and retained during the v1.5 sync) and the corrections applied in the Chinese edition.
+- `qa/terminology.md` — terminology conventions, exceptions, and replacement-safety notes, including the v1.5 additions.
+- `qa/v1.5-sync-report.md` — authoritative v1.5 scope, per-unit evidence, known caveats, final build hash, and acceptance record.
 
 ### Chapter numbering is a manual invariant
 
@@ -71,7 +72,9 @@ Chapter numbers are **not** generated into prose. Chinese prose, quiz “复习�
 
 ### Translation conventions
 
-The files use a bilingual layout: the English source is kept as a `%` comment immediately above the Chinese translation. These comments are source material, not stale comments to delete. Preserve labels, `\cite` keys, code identifiers, equations, table structures, and figure paths exactly; translate visible prose, captions, box titles, and code comments.
+The inherited files use a bilingual layout: the English source is kept as a `%` comment immediately above the Chinese translation. These comments are source material, not stale comments to delete. Preserve labels, `\cite` keys, code identifiers, equations, table structures, and figure paths exactly; translate visible prose, captions, box titles, and code comments.
+
+**Known first-round exception (v1.5):** the 20 new-only quiz questions Q118–Q137 and the newly added open-problems/further-reading prose in the conclusion were appended as Chinese-only active text without per-line `%` English scaffolding. They are complete translated content, not stale comments or accidental omissions; do not delete them for lacking comments, and do not fabricate source comments. Their equivalence to the independently extracted v4 text is recorded in `qa/v1.5-sync-report.md`. Keep the usual bilingual convention for other edits.
 
 Terminology is deliberately mixed: technical terms and proper names stay in English where the existing translation does so (`Agent`, `Transformer`, `Token`, `harness`, `policy`, `reward`, `schema`, `MCP`, `A2A`). Follow the surrounding chapter rather than introducing a new Chinese term for an established English one.
 
@@ -102,4 +105,4 @@ Do not hardcode a single macOS font, and do not reintroduce CI `sed` rewriting o
 
 ## Active branch
 
-Development work currently happens on `update-latest-zh`, pushed to `origin` (`vp113/agentic-ai-guide-zh-vp113`). `main` is left untouched unless explicitly requested; do not merge or force-push without instruction.
+The v1.5 alignment is developed and committed locally on `sync-v1.5-zh`; earlier development used `update-latest-zh`, whose upstream is `origin` (`vp113/agentic-ai-guide-zh-vp113`). Do not push, sync, access GitHub, open a PR, or modify remote branches during this task unless the user explicitly asks. Local commits are authorized; `main` and `update-latest-zh` are left untouched, and there is no merge or force-push without instruction.
