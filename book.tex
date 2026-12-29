@@ -116,7 +116,7 @@
 \usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
 \hypersetup{
   pdftitle={智能体 AI 漫游指南：从基础到系统},
-  pdfauthor={Haggai Roitman（原著）；Jiancong Zhu（中文翻译）},
+  pdfauthor={Haggai Roitman（原著）；Jiancong Zhu（原中文翻译）；Rhys Lin（中文修订）},
   pdfsubject={The Hitchhiker's Guide to Agentic AI 中文版（对应英文 Version 1.5，arXiv:2606.24937v4）},
   pdfkeywords={智能体 AI, Agentic AI, 大语言模型, LLM, 强化学习, RAG, MCP, 图工程}
 }
@@ -332,24 +332,26 @@
 \label{disclaimer}
 
 % This document is an independent survey and educational resource prepared solely by the author. The views, opinions, and conclusions expressed herein are those of the author alone and do not necessarily reflect the views of any employer, organization, or institution with which the author is or has been affiliated.
-本文档是作者独立撰写的综述与教育资源。文中表达的观点、意见与结论仅代表作者本人，并不必然反映作者目前或曾经服务的任何雇主、组织或机构的立场。
+\textbf{原作的免责声明。}英文原著是 Haggai Roitman 独立撰写的综述与教育资源。原著中表达的观点、意见与结论仅代表原作者本人，并不必然反映其目前或曾经服务的任何雇主、组织或机构的立场。
 
 % This work does not contain any proprietary, confidential, or trade-secret information. All referenced material is drawn from publicly available sources, including peer-reviewed publications, open-access preprints, official documentation, and open-source repositories.
-本作品不包含任何专有、机密或商业秘密信息。所有引用材料均取自公开来源，包括同行评审出版物、开放获取的预印本、官方文档以及开源代码仓库。
+英文原著不包含任何专有、机密或商业秘密信息。原著所引材料均取自公开来源，包括同行评审出版物、开放获取的预印本、官方文档以及开源代码仓库。
 
 % The content is provided ``as is'' without warranty of any kind, express or implied. The author makes no representations regarding the accuracy, completeness, or suitability of the information for any particular purpose. Readers should independently verify any claims, formulas, or implementation details before applying them in production systems.
-本内容按“原样”提供，不附带任何明示或暗示的保证。作者不就信息对任何特定用途的准确性、完整性或适用性作出任何陈述。读者在将任何论断、公式或实现细节应用于生产系统之前，应当独立核实。
+英文原著内容按“原样”提供，不附带任何明示或暗示的保证；原作者不就信息对任何特定用途的准确性、完整性或适用性作出任何陈述。读者在将任何论断、公式或实现细节应用于生产系统之前，应当独立核实。
 
 % \textbf{Feedback welcome.} If you find any mistakes, inaccuracies, or have suggestions for improvement, you are encouraged to send feedback to \texttt{[first\_name]r@gmail.com}.
-\textbf{欢迎反馈。}如果您发现任何错误、不准确之处或有改进建议，欢迎将反馈发送至 \texttt{[first\_name]r@gmail.com}。
+\textbf{反馈。}本修订版由 Rhys Lin（\href{https://github.com/vp113}{@vp113}）独立维护。如发现修订版的翻译错误、排印问题或有改进建议，请通过本项目的 \href{https://github.com/vp113/agentic-ai-guide-zh-latest/issues}{GitHub Issues} 反馈；请勿将本修订版的问题发送给原作者或原译者。
 
 % \textbf{AI Disclosure.} Large language models were used as a research and drafting aid. All content was edited and verified by the author on a best-effort basis.
-\textbf{AI 使用披露。}本书使用大语言模型作为研究与起草辅助工具。所有内容均由作者尽最大努力进行了编辑与核实。
+\textbf{原作的 AI 使用披露。}英文原著使用大语言模型作为研究与起草辅助工具，所有内容均由原作者尽最大努力进行了编辑与核实。该声明说明英文原作的创作过程；本修订版由独立维护者制作，并非原作者审定或背书的版本。
 
 % \textbf{License.} This work is licensed under the \textbf{Creative Commons Attribution-ShareAlike 4.0 International License} (CC~BY-SA~4.0). You are free to share (copy and redistribute) and adapt (remix, transform, and build upon) this material for any purpose, including commercially, provided you give appropriate credit, provide a link to the license, indicate if changes were made, and distribute any derivative works under the same license. Full license text: \href{https://creativecommons.org/licenses/by-sa/4.0/}{https://creativecommons.org/licenses/by-sa/4.0/}.
-\textbf{许可证。}本作品采用 \textbf{Creative Commons Attribution-ShareAlike 4.0 International License}（CC~BY-SA~4.0）授权。您可以自由分享（复制与再分发）及改编（混编、转换、在其基础上创作）本材料，可用于任何目的（包括商业用途），前提是给予适当的署名、提供许可证的链接、指明是否做了修改，并以相同许可证分发任何衍生作品。完整许可证文本：\href{https://creativecommons.org/licenses/by-sa/4.0/}{https://creativecommons.org/licenses/by-sa/4.0/}。
+\textbf{许可证。}本修订版作为原作的衍生作品，采用 \textbf{Creative Commons Attribution-ShareAlike 4.0 International License}（CC~BY-SA~4.0）授权。您可以自由分享（复制与再分发）及改编（混编、转换、在其基础上创作）本材料，可用于任何目的（包括商业用途），前提是给予适当的署名、提供许可证的链接、注明是否及如何修改，并以相同许可证分发任何衍生作品。本修订版的署名须保留原作者 Haggai Roitman、原中文译者 Jiancong Zhu（@Chasing1020）与修订维护者 Rhys Lin（@vp113）。完整许可证文本：\href{https://creativecommons.org/licenses/by-sa/4.0/}{https://creativecommons.org/licenses/by-sa/4.0/}。
 
-\textbf{翻译声明。}本中文版由 \textbf{Jiancong Zhu}（\href{https://github.com/Chasing1020}{@Chasing1020}）借助大语言模型辅助翻译完成，并经人工审校。翻译过程中保留原文的论述结构、技术内容与引用关系。本中文译本作为原作的衍生作品，同样依据 \textbf{Creative Commons Attribution-ShareAlike 4.0 International License}（CC~BY-SA~4.0）发布；任何对本译本的再分发或改编必须保留对原作者 Haggai Roitman 与原作的署名，并以相同许可证授权。译本仓库与勘误：\href{https://github.com/Chasing1020/agentic-ai-guide-zh}{github.com/Chasing1020/agentic-ai-guide-zh}；如发现翻译错误或表达不当，欢迎通过 \href{https://github.com/Chasing1020/agentic-ai-guide-zh/issues}{GitHub Issue} 或 \texttt{chasing1020@gmail.com} 反馈以便修订。
+\textbf{原中文译本。}据原项目说明，原中文译本由 \textbf{Jiancong Zhu}（\href{https://github.com/Chasing1020}{@Chasing1020}）借助大语言模型辅助翻译完成，并经原译者人工审校；原译本仓库为 \href{https://github.com/Chasing1020/agentic-ai-guide-zh}{github.com/Chasing1020/agentic-ai-guide-zh}。原译者的人工审校适用于原译本，不覆盖本修订版的新增或改动内容。
+
+\textbf{中文修订版声明。}本 PDF 是 \textbf{Rhys Lin}（\href{https://github.com/vp113}{@vp113}）基于原中文译本独立维护的\textbf{非官方中文修订版}。修订版对照英文 \textbf{Version 1.5}（arXiv:\href{https://arxiv.org/abs/2606.24937}{2606.24937v4}）逐章增量修订、重译、勘误并更新参考文献；原作者 Haggai Roitman 与原译者 Jiancong Zhu 均未参与本修订版的制作、审定或背书。修订使用大语言模型辅助，并经过逐章差异核对、自动检查、完整构建及独立只读复验，但\textbf{未经全书逐字人工校对}，仍可能存在错误；修订错误由维护者负责。本修订版同样按“原样”提供，不对特定用途的准确性、完整性或适用性作出保证。项目仓库、勘误与反馈：\href{https://github.com/vp113/agentic-ai-guide-zh-latest}{github.com/vp113/agentic-ai-guide-zh-latest}。
 
 \chapter*{关于作者}
 \addcontentsline{toc}{chapter}{关于作者}
