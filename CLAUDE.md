@@ -106,4 +106,4 @@ Do not hardcode a single macOS font, and do not reintroduce CI `sed` rewriting o
 
 ## Active branch
 
-The v1.5 alignment is developed and committed locally on `sync-v1.5-zh`; earlier development used `update-latest-zh`, whose upstream is `origin` (`vp113/agentic-ai-guide-zh-vp113`). Do not push, sync, access GitHub, open a PR, or modify remote branches during this task unless the user explicitly asks. Local commits are authorized; `main` and `update-latest-zh` are left untouched, and there is no merge or force-push without instruction.
+The v1.5 alignment is developed and committed locally on `sync-v1.5-zh`; earlier development used `update-latest-zh`, whose upstream is `origin` (`vp113/agentic-ai-guide-zh-latest`). Do not push, sync, access GitHub, open a PR, or modify remote branches during this task unless the user explicitly asks. Local commits are authorized; `main` and `update-latest-zh` are left untouched, and there is no merge or force-push without instruction.

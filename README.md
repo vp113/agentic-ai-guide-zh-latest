@@ -12,9 +12,9 @@
 
 - **原著**：Haggai Roitman，*The Hitchhiker's Guide to Agentic AI: From Foundations to Systems*
 - **原中文翻译**：Jiancong Zhu（@Chasing1020），[原中文项目](https://github.com/Chasing1020/agentic-ai-guide-zh)
-- **修订与维护**：Rhys Lin（@vp113），[本项目仓库](https://github.com/vp113/agentic-ai-guide-zh-vp113)
+- **修订与维护**：Rhys Lin（@vp113），[本项目仓库](https://github.com/vp113/agentic-ai-guide-zh-latest)
 
-本修订版对应英文 **Version 1.5**（arXiv [`2606.24937v4`](https://arxiv.org/abs/2606.24937)，2026-12-07），全书 **35 个编号章、6 个板块、779 页**，并附数学基础附录。相比 v1.4 中文修订版，本版新增／重组第 9、14、20、31 章，测验扩充至 **138 题**，并更新其余章节、速查表、结论与附录。最新成品见 [Releases](https://github.com/vp113/agentic-ai-guide-zh-vp113/releases/latest)。
+本修订版对应英文 **Version 1.5**（arXiv [`2606.24937v4`](https://arxiv.org/abs/2606.24937)，2026-12-07），全书 **35 个编号章、6 个板块、779 页**，并附数学基础附录。相比 v1.4 中文修订版，本版新增／重组第 9、14、20、31 章，测验扩充至 **138 题**，并更新其余章节、速查表、结论与附录。最新成品见 [Releases](https://github.com/vp113/agentic-ai-guide-zh-latest/releases/latest)。
 
 > **质量与 AI 辅助**：翻译、修订和验收使用 AI 辅助，并经过逐章差异核对、完整构建、自动检查与独立只读复验；**未对全书逐字人工校对**，仍可能存在错误。第一轮新增的四章、若干新小节以及 Q118–Q137 和结论新增内容主要以纯中文加入，未逐行保留英文 `%` 来源对照；继承的双语段落保留英文注释，这属于形式差异，不是漏译。验证明细、已知限制与上游待核项见 [验收总览](qa/independent-review.md)、[独立复验报告](qa/v1.5-pre-release-independent-recheck.md) 与 [同步记录](qa/v1.5-sync-report.md)。
 
@@ -81,7 +81,7 @@ make dist          # 或 python3 build.py
 
 ## 🤝 反馈与贡献
 
-- 翻译错误、修订版问题或术语不一致，请提交 [GitHub Issue](https://github.com/vp113/agentic-ai-guide-zh-vp113/issues)；欢迎 Pull Request，并尽量注明章节、段落与原文位置。
+- 翻译错误、修订版问题或术语不一致，请提交 [GitHub Issue](https://github.com/vp113/agentic-ai-guide-zh-latest/issues)；欢迎 Pull Request，并尽量注明章节、段落与原文位置。
 - 本修订版由 @vp113 独立维护，请勿联系原作者或原译者；书内保留的历史联系方式不用于本修订版支持。
 - 原作如有更新，欢迎参与增量同步与审阅。
 
