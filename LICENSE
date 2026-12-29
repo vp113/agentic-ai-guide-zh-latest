@@ -2,35 +2,42 @@
 Copyright & Attribution
 =======================================================================
 
-This repository contains a Chinese translation of:
+This repository contains a Simplified-Chinese revised edition of:
 
     "The Hitchhiker's Guide to Agentic AI: From Foundations to Systems"
     Copyright (c) 2026 Haggai Roitman
     Originally licensed under CC BY-SA 4.0.
 
-Chinese translation:
+Original Chinese translation:
     Copyright (c) 2026 Chasing1020 (Jiancong Zhu)
     Licensed under CC BY-SA 4.0 (the same license as the original work).
 
-Revised edition:
+Revised edition (Chinese Version 1.5; release v1.5-zh.1):
     Copyright (c) 2026 Rhys Lin (@vp113)
     Independently maintained; licensed under CC BY-SA 4.0.
+    Based on the original Chinese translation and incrementally revised
+    against the English source; not endorsed by the original author or
+    the original translator.
 
 This translation and revised edition were produced with the assistance of
-large language models. Quality is controlled through independent review,
-automated checks, and targeted manual review of key pages; this revision
-does not claim that all 679 pages were manually proofread, and errors may
-remain. Revision errors are the responsibility of the revision maintainer,
-not the original author or translator. Neither the original author nor the
-original translator has officially endorsed or reviewed this revised
-edition.
+large language models. Quality of the revised edition is supported by
+chapterwise source comparison, full builds, automated checks, targeted
+PDF inspection, and a separate read-only AI recheck. These checks are not
+an independent human line-by-line proofread of all 779 pages, and errors
+may remain. Neither the original author nor the original translator has
+officially endorsed, reviewed, or approved this revised edition. Errors
+in the revision are the responsibility of the revision maintainer, not
+the original author or original translator.
 
-If you redistribute or build upon this translation, you must:
+If you redistribute or build upon this translation or revised edition,
+you must:
   1. Give appropriate credit to the original author (Haggai Roitman), the
-     translator (Chasing1020 / Jiancong Zhu), and the revision maintainer
-     (Rhys Lin / @vp113).
-  2. Provide a link to this license.
-  3. Indicate if any changes were made.
+     original Chinese translator (Chasing1020 / Jiancong Zhu), and the
+     revision maintainer (Rhys Lin / @vp113).
+  2. Provide a link to the CC BY-SA 4.0 license.
+  3. Indicate that changes were made. This revised edition changes,
+     updates, corrects, and redistributes material from the original work
+     and its Chinese translation; modification history is recorded in Git.
   4. Distribute your derivative work under the same CC BY-SA 4.0 license.
 
 Original source repository:
